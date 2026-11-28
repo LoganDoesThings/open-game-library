@@ -1,40 +1,65 @@
-# Open Game Library
+<p align="center">
+  <img src="assets/project-banner.svg" alt="Project Savepoint — a game library project, built for Linux first with cross-platform goals" width="100%">
+</p>
 
-An early desktop game-library frontend for Linux, Windows and macOS. It organizes your own game files and launches them with separately installed emulators or RetroArch/libretro cores. This project does **not** include an emulator, cores, game files, firmware, BIOS files, or decryption tools. Console support depends on the emulator and game; adding an extension here does not guarantee it will work.
+<p align="center">
+  <strong>A calm, personal home for your game collection.</strong><br>
+  A desktop frontend for organizing games and launching the emulators you choose.
+</p>
 
-## Run
+<p align="center">
+  <a href="#getting-started">Getting started</a> &nbsp;·&nbsp;
+  <a href="#what-works-today">Features</a> &nbsp;·&nbsp;
+  <a href="ROADMAP.md">Roadmap</a> &nbsp;·&nbsp;
+  <a href="docs/getting-started.md">Setup guide</a>
+</p>
 
-Install Python 3.10 or newer with Tk support. On Ubuntu, if Tk is missing, install `python3-tk`. From this folder run:
+> **Early prototype** · Project Savepoint is a temporary working title. The app currently calls itself **Open Game Library**. Linux is the first development target; Windows and macOS remain untested.
 
-```sh
+---
+
+## The idea
+
+Bring games from different systems into one simple library, with accessible controls and an experience that feels at home on Linux. The longer-term goal is a polished, cross-platform frontend that makes emulator setup, controllers, and performance easier to manage.
+
+The project uses separately installed emulators or compatible RetroArch cores to run games. It does not currently include an emulator, cores, games, firmware, BIOS files, or decryption tools. Compatibility depends on the emulator, its configuration, and the individual game.
+
+## What works today
+
+| Area | Current prototype |
+| :--- | :--- |
+| **Library** | Add and search folders, scan in the background, refresh remembered folders, and launch a selected game. |
+| **Systems** | Recognizes selected file extensions for Game Boy / Color, Game Boy Advance, Nintendo DS, Nintendo 3DS, GameCube, and Wii. File recognition is not a compatibility guarantee. |
+| **Emulators** | Save launch commands per system; look for mGBA or Dolphin on the system PATH, or choose an executable. |
+| **Input** | Test SDL2-recognized controllers, keyboard, and mouse; open an emulator to configure its controls. |
+| **Computer** | Show basic operating-system, CPU, and memory information with a conservative starting recommendation. |
+
+## Getting started
+
+You need Python 3.10+ with Tk, an emulator installed separately, and your own game files. SDL2 is optional for controller testing.
+
+```bash
+git clone https://github.com/LoganDoesThings/open-game-library.git
+cd open-game-library
 python3 -m emulator_frontend.app
 ```
 
-1. In **Library**, select a console under **System for new folder**. Choose **Add folder** and select a folder containing games for that console. Scanning is recursive and does not follow directory symlinks. GameCube and Wii share extensions, so select the correct console and folder for each.
-   Scans run in the background and can be cancelled. Successfully scanned folders are remembered; **Refresh folders** scans them again and adds new games. Refresh does not remove missing games, and a game manually removed from the library can be added again by a refresh. Use **Manage remembered folders** to stop scanning a folder. If any folder is unavailable, refresh reports an error and leaves the library unchanged.
-2. Install an emulator separately. In **Emulators**, **Find emulator** looks for mGBA on PATH for Game Boy systems and Dolphin on PATH for GameCube and Wii; it does not install software. **Browse** can select another executable, whose command may need additional arguments. Review and save a command for each console you use. `{game}` must appear exactly once as a separate argument. For example:
-   - Standalone: `dolphin-emu -e {game}` (check the options supported by your installed version).
-   - RetroArch on Linux: `retroarch -L "/path/to/dolphin_libretro.so" {game}`. Choose a core appropriate to that system. Windows cores commonly use `.dll` and macOS cores `.dylib`; paths and availability vary.
-3. Select a game and press **Play selected**. Configuration and the list of file paths are saved in your user configuration directory (`~/.config/open-game-library` on Linux by default). Game files stay where they are.
+On Ubuntu, install `python3-tk` if Tk is missing. In the app, choose a system and add a game folder, then use **Emulators** to save the matching launch command. The [setup guide](docs/getting-started.md) walks through emulator commands, controller testing, and library behavior.
 
-### Controllers and input
+## Where it's going
 
-Open **Controllers** and choose a system. The controller tester uses the SDL2 runtime, if installed, to show devices and button, axis, and hat activity. Connect a controller and select **Refresh devices**. It can test controllers that SDL2 and your operating system recognize, including compatible Xbox and Switch controllers and GameCube controllers connected through supported adapters. Detection does not guarantee that an emulator supports a device or adapter; some GameCube USB adapters use a special mode that is not exposed as an SDL joystick. Bluetooth, drivers, permissions, and adapter mode may require separate setup. On Linux, install your distribution's SDL2 runtime if the tester reports it missing. SDL2 is optional for launching games.
+- **A smoother first run** — guided emulator and core discovery, clearer diagnostics, and easier setup.
+- **Better input** — real per-emulator binding integration and controller testing on physical Xbox, Switch, and GameCube hardware.
+- **A richer library** — artwork, incremental scans, missing-file handling, and per-game settings.
+- **Performance that makes sense** — GPU-aware recommendations and measured, transparent adjustments.
+- **More platforms** — real-device testing and packaged releases for Linux, Windows, and macOS.
 
-The keyboard and mouse field shows input received while that field has focus. To change gameplay bindings, player assignments, motion controls, or keyboard/mouse settings, enter and save a command to open the selected system's emulator, select **Open emulator**, and use that emulator's input settings. For example, if Dolphin is on PATH, the settings command can be `dolphin-emu`; then open its controller settings. The command is remembered separately for each system. Emulator commands may differ by installation. These settings are managed by the emulator: this frontend does not yet apply universal binding profiles, translate inputs, or verify that a game supports a particular input device.
+See the [full roadmap](ROADMAP.md) for the current priorities and outstanding work.
 
-At startup the app reads basic OS, CPU thread count and memory information and suggests a conservative starting profile. It does not change emulator settings or benchmark the GPU; tune settings in the emulator for each game. It does not scan your whole disk automatically. The user explicitly chooses each library folder.
+## Develop
 
-Only use games and firmware you are entitled to use. Some emulators and games require separately obtained firmware or additional configuration. Check each emulator's documentation and license before redistribution.
-
-## Project status
-
-This is an initial prototype, not a finished RetroArch replacement. It has no bundled cores, universal binding profiles, save-state manager, artwork, automatic performance tuning, installers, or tested console compatibility. Linux is the initial development target; Windows and macOS are supported by design but have not yet been tested. Finding and displaying a very large library can still take time.
-
-## Development
-
-```sh
+```bash
 python3 -m unittest discover -s tests -v
 ```
 
-See [ROADMAP.md](ROADMAP.md) for the next steps.
+Configuration is stored in the user's configuration directory; game files stay in their original locations. This project is in active development and has not been validated for game compatibility across its listed systems. Use game files and firmware you are entitled to use, and check third-party emulator and core licenses before redistribution.

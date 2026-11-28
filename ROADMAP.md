@@ -1,10 +1,45 @@
-# Roadmap
+# Project Savepoint roadmap
 
-- Validate Linux usability with real emulators, representative games, controllers, and accessibility tools.
-- Improve the background library scanner with progress reporting, missing-file reconciliation, and incremental updates.
-- Expand emulator discovery beyond mGBA and Dolphin; add core selection, guided setup, and launch diagnostics.
-- Add optional, transparent performance recommendations based on GPU capabilities and measured game performance; never apply unsafe system changes.
-- Add real per-emulator controller and keyboard binding integration, player assignments, and per-game profiles. Validate Switch, Xbox, and GameCube adapters on real hardware before claiming support.
-- Add per-game configuration, saves and backups, artwork, and search.
-- Test Windows and macOS in CI and on real devices; create signed platform packages.
-- Review third-party licenses, distribution permissions, BIOS/firmware requirements, and core security before bundling any dependencies.
+Project Savepoint is a working title. This roadmap tracks the prototype's direction, not a promise that every feature already works.
+
+## Foundation — available in the prototype
+
+- [x] Linux-first Python desktop interface with library, emulator, controller, and computer sections.
+- [x] Add, search, and launch recognized game files through user-configured emulator commands.
+- [x] Remember game folders and scan or refresh them in a cancellable background task.
+- [x] Discover mGBA and Dolphin on PATH for supported systems.
+- [x] Test SDL2 joystick input and keyboard / mouse input; open emulator control settings.
+- [x] Display basic system details and a conservative recommendation.
+
+## Next priorities
+
+### Make playing a game easier
+
+- [ ] Test the full Linux setup with real emulators and representative games.
+- [ ] Guide users through emulator and core discovery, selection, configuration, and launch errors.
+- [ ] Improve scanning with progress, incremental updates, and missing-file handling.
+- [ ] Add game details, artwork, and per-game settings.
+
+### Make input feel seamless
+
+- [ ] Integrate actual controller and keyboard bindings with supported emulators.
+- [ ] Add player assignments and per-game profiles.
+- [ ] Test Xbox and Switch controllers and GameCube adapters on real hardware, including connection and adapter modes.
+- [ ] Check keyboard navigation and accessibility throughout the interface.
+
+### Improve performance and reliability
+
+- [ ] Add GPU-aware information and measured, transparent recommendations before attempting automatic tuning.
+- [ ] Design save and backup management without overwriting existing emulator saves.
+- [ ] Add broader integration tests and clear diagnostics.
+- [ ] Review third-party licenses, redistribution permissions, firmware requirements, and core security before bundling dependencies.
+
+### Bring the app to more devices
+
+- [ ] Test Windows and macOS on real devices and in CI.
+- [ ] Create platform packages and installers; investigate signing and updates.
+- [ ] Validate Linux desktop compatibility and packaging across distributions.
+
+## Known limits
+
+No emulators or cores are bundled today. Controllers and games may behave differently between emulators; input profiles are not yet applied by the frontend. The system recommendation is not a benchmark and does not change settings. Windows and macOS have not been tested.

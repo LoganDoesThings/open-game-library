@@ -1,0 +1,120 @@
+"""Library, machine information and safe emulator launch helpers."""
+from __future__ import annotations
+
+import json
+import os
+import platform
+import shlex
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+SYSTEMS = {
+    "Game Boy / Color": (".gb", ".gbc"),
+    "Game Boy Advance": (".gba",),
+    "Nintendo DS": (".nds",),
+    "Nintendo 3DS": (".3ds", ".3dsx", ".cia"),
+    "GameCube": (".gcm", ".rvz", ".gcz", ".iso"),
+    "Wii": (".wbfs", ".rvz", ".gcz", ".iso"),
+}
+
+
+def data_dir() -> Path:
+    if sys.platform == "win32":
+        root = Path(os.environ.get("APPDATA", Path.home() / "AppData/Roaming"))
+    elif sys.platform == "darwin":
+        root = Path.home() / "Library/Application Support"
+    else:
+        root = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+    return root / "open-game-library"
+
+
+def machine_info() -> dict:
+    memory = None
+    try:
+        if sys.platform == "linux":
+            for line in Path('/proc/meminfo').read_text().splitlines():
+                if line.startswith('MemTotal:'):
+                    memory = int(line.split()[1]) * 1024
+                    break
+        elif sys.platform == "darwin":
+            memory = int(subprocess.check_output(["sysctl", "-n", "hw.memsize"], text=True).strip())
+        elif sys.platform == "win32":
+            import ctypes
+            class MEMORYSTATUSEX(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong)] + [(x, ctypes.c_ulonglong) for x in ("ullTotalPhys", "ullAvailPhys", "ullTotalPageFile", "ullAvailPageFile", "ullTotalVirtual", "ullAvailVirtual", "ullAvailExtendedVirtual")]
+            status = MEMORYSTATUSEX()
+            status.dwLength = ctypes.sizeof(status)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+                memory = status.ullTotalPhys
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return {"os": platform.platform(), "architecture": platform.machine(),
+            "processor": platform.processor() or "Unknown", "threads": os.cpu_count(), "memory_bytes": memory}
+
+
+def recommendation(info: dict) -> str:
+    # An intentionally conservative starting point, not a benchmark.
+    ram = info.get("memory_bytes")
+    threads = info.get("threads")
+    if not ram or not threads:
+        return "Unknown hardware: start at native resolution and adjust per game."
+    if ram < 8 * 1024**3 or threads < 4:
+        return "Conservative: start at native resolution; close background apps."
+    return "Balanced: start at native resolution, then raise settings if games run smoothly."
+
+
+def load_config(path: Path | None = None) -> dict:
+    path = path or data_dir() / "config.json"
+    if not path.exists():
+        return {"games": [], "commands": {}}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or not isinstance(data.get("games", []), list) or not isinstance(data.get("commands", {}), dict):
+            raise ValueError("Invalid configuration structure")
+        return {"games": data.get("games", []), "commands": data.get("commands", {})}
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"Could not read configuration {path}: {exc}") from exc
+
+
+def save_config(config: dict, path: Path | None = None) -> None:
+    path = path or data_dir() / "config.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(config, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+
+
+def scan_folder(folder: str, system: str) -> list[dict]:
+    if system not in SYSTEMS:
+        raise ValueError("Choose a supported system")
+    root = Path(folder)
+    if not root.is_dir():
+        raise ValueError("Choose an existing folder")
+    # Don't follow directory symlinks, so scanning can't loop through a link.
+    games = []
+    for directory, _, files in os.walk(root, followlinks=False):
+        for filename in files:
+            path = Path(directory) / filename
+            if path.suffix.lower() in SYSTEMS[system]:
+                games.append({"name": path.stem, "system": system, "path": str(path.absolute())})
+    return sorted(games, key=lambda game: (game["name"].casefold(), game["path"]))
+
+
+def build_command(template: str, game_path: str) -> list[str]:
+    """Expand a command without invoking a shell. {game} must be its own argument."""
+    args = shlex.split(template, posix=sys.platform != "win32")
+    if sys.platform == "win32":
+        # shlex retains wrapping quotes in Windows mode.
+        args = [a[1:-1] if len(a) >= 2 and a[0] == a[-1] and a[0] in "\"'" else a for a in args]
+    if args.count("{game}") != 1:
+        raise ValueError('Command must contain {game} exactly once as a separate argument.')
+    if not args or args[0] == "{game}":
+        raise ValueError("Choose an emulator executable.")
+    if not Path(game_path).is_file():
+        raise ValueError("Game file no longer exists.")
+    executable = args[0]
+    if not (Path(executable).is_file() or shutil.which(executable)):
+        raise ValueError(f"Emulator executable not found: {executable}")
+    return [game_path if arg == "{game}" else arg for arg in args]

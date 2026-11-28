@@ -12,8 +12,9 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Open Game Library")
-        self.geometry("920x650")
-        self.minsize(650, 480)
+        self.protocol("WM_DELETE_WINDOW", self.destroy)
+        self.geometry("1060x720")
+        self.minsize(800, 560)
         try:
             self.config_data = load_config()
         except ValueError as exc:
@@ -29,52 +30,166 @@ class App(tk.Tk):
         self.change_system()
         self.refresh()
 
+    def destroy(self):
+        if getattr(self, "input_timer", None) is not None:
+            self.after_cancel(self.input_timer)
+            self.input_timer = None
+        if getattr(self, "input_monitor", None) is not None:
+            self.input_monitor.close()
+            self.input_monitor = None
+        super().destroy()
+
     def _build(self):
-        frame = ttk.Frame(self, padding=14)
-        frame.pack(fill="both", expand=True)
-        ttk.Label(frame, text="Open Game Library", font=("TkDefaultFont", 20, "bold")).pack(anchor="w")
-        ttk.Label(frame, text="Your games, your emulator choices.").pack(anchor="w", pady=(0, 12))
-        info = machine_info()
-        ram = f'{info["memory_bytes"] / 1024**3:.1f} GiB' if info["memory_bytes"] else "unknown RAM"
-        hardware = ttk.LabelFrame(frame, text="This computer", padding=10)
-        hardware.pack(fill="x", pady=(0, 10))
-        ttk.Label(hardware, text=f'{info["os"]} · {info["architecture"]} · {info["threads"] or "?"} threads · {ram}', wraplength=850).pack(anchor="w")
-        ttk.Label(hardware, text=recommendation(info), wraplength=850).pack(anchor="w", pady=(4, 0))
-        controls = ttk.Frame(frame)
-        controls.pack(fill="x")
-        ttk.Label(controls, text="System").pack(side="left")
-        selector = ttk.Combobox(controls, textvariable=self.system, values=list(SYSTEMS), state="readonly", width=22)
-        selector.pack(side="left", padx=8)
-        selector.bind("<<ComboboxSelected>>", lambda _: self.change_system())
-        ttk.Button(controls, text="Add game folder", command=self.add_folder).pack(side="left", padx=4)
-        ttk.Button(controls, text="Refresh folders", command=self.refresh_folders).pack(side="left", padx=4)
-        ttk.Button(controls, text="Cancel scan", command=self.cancel_scan).pack(side="left", padx=4)
-        ttk.Button(controls, text="Remove selected", command=self.remove).pack(side="left", padx=4)
-        ttk.Button(frame, text="Manage remembered folders", command=self.manage_folders).pack(anchor="w", pady=(6, 0))
-        ttk.Button(frame, text="Controllers and input setup", command=self.input_setup).pack(anchor="w", pady=(6, 0))
-        commandbox = ttk.LabelFrame(frame, text="Emulator command for selected system", padding=8)
-        commandbox.pack(fill="x", pady=10)
-        ttk.Entry(commandbox, textvariable=self.command).pack(side="left", fill="x", expand=True)
-        ttk.Button(commandbox, text="Find emulator", command=self.find_emulator).pack(side="left", padx=(8, 0))
-        ttk.Button(commandbox, text="Browse", command=self.browse_emulator).pack(side="left", padx=(8, 0))
-        ttk.Button(commandbox, text="Save command", command=self.save_command).pack(side="left", padx=(8, 0))
-        ttk.Label(frame, text='Example: retroarch -L "/path/to/core.so" {game}   ·   {game} must be a separate argument', wraplength=850).pack(anchor="w")
-        self.tree = ttk.Treeview(frame, columns=("system", "path"), show="tree headings", selectmode="browse")
-        self.tree.heading("#0", text="Game")
-        self.tree.heading("system", text="System")
-        self.tree.heading("path", text="File")
-        self.tree.column("#0", width=220)
-        self.tree.column("system", width=140)
-        self.tree.column("path", width=400)
-        self.tree.pack(fill="both", expand=True, pady=10)
+        self.configure(bg="#f5f5f7")
+        style = ttk.Style(self)
+        if "clam" in style.theme_names():
+            style.theme_use("clam")
+        style.configure("TFrame", background="#f5f5f7")
+        style.configure("Card.TFrame", background="#ffffff")
+        style.configure("TLabel", background="#f5f5f7", foreground="#1d1d1f", font=("TkDefaultFont", 10))
+        style.configure("Muted.TLabel", foreground="#6e6e73")
+        style.configure("Heading.TLabel", font=("TkDefaultFont", 23, "bold"))
+        style.configure("Section.TLabel", font=("TkDefaultFont", 13, "bold"))
+        style.configure("TButton", padding=(12, 8), background="#e9e9ed", borderwidth=0, foreground="#1d1d1f")
+        style.map("TButton", background=[("active", "#dbdbe0"), ("disabled", "#eeeeef")])
+        style.configure("Accent.TButton", background="#1677e8", foreground="white", padding=(18, 9))
+        style.map("Accent.TButton", background=[("active", "#0868cf")], foreground=[("disabled", "#dddddd")])
+        style.configure("Treeview", background="white", fieldbackground="white", foreground="#1d1d1f", rowheight=38, borderwidth=0, font=("TkDefaultFont", 10))
+        style.configure("Treeview.Heading", background="#f0f0f3", foreground="#6e6e73", padding=(8, 8), font=("TkDefaultFont", 9, "bold"), relief="flat")
+        style.map("Treeview", background=[("selected", "#dcecff")], foreground=[("selected", "#155fac")])
+        style.configure("TEntry", padding=6, fieldbackground="white")
+        style.configure("TCombobox", padding=5, fieldbackground="white")
+
+        shell = ttk.Frame(self)
+        shell.pack(fill="both", expand=True)
+        sidebar = tk.Frame(shell, bg="#e9e9ed", width=198)
+        sidebar.pack(side="left", fill="y")
+        sidebar.pack_propagate(False)
+        tk.Label(sidebar, text="◉", bg="#e9e9ed", fg="#1677e8", font=("TkDefaultFont", 24, "bold")).pack(anchor="w", padx=22, pady=(24, 0))
+        tk.Label(sidebar, text="OPEN GAME\nLIBRARY", bg="#e9e9ed", fg="#1d1d1f", justify="left", font=("TkDefaultFont", 11, "bold")).pack(anchor="w", padx=24, pady=(5, 28))
+        self.nav_buttons = {}
+        for key, label in (("library", "Library"), ("emulators", "Emulators"), ("input", "Controllers"), ("computer", "This computer")):
+            button = tk.Button(sidebar, text=label, anchor="w", relief="flat", borderwidth=0, padx=14, pady=10, font=("TkDefaultFont", 10, "bold"), bg="#e9e9ed", fg="#4c4c52", activebackground="#dcdce1", command=lambda page=key: self.show_page(page))
+            button.pack(fill="x", padx=12, pady=2)
+            self.nav_buttons[key] = button
+        tk.Label(sidebar, text="YOUR GAMES.\nYOUR SPACE.", bg="#e9e9ed", fg="#88888f", justify="left", font=("TkDefaultFont", 8, "bold")).pack(side="bottom", anchor="w", padx=24, pady=24)
+
+        content = ttk.Frame(shell, padding=(28, 24))
+        content.pack(side="left", fill="both", expand=True)
+        self.pages = {}
+        for key in ("library", "emulators", "input", "computer"):
+            page = ttk.Frame(content)
+            page.grid(row=0, column=0, sticky="nsew")
+            self.pages[key] = page
+        content.rowconfigure(0, weight=1)
+        content.columnconfigure(0, weight=1)
+
+        page = self.pages["library"]
+        top = ttk.Frame(page)
+        top.pack(fill="x")
+        ttk.Label(top, text="Library", style="Heading.TLabel").pack(side="left")
+        ttk.Button(top, text="+  Add folder", style="Accent.TButton", command=self.add_folder).pack(side="right")
+        ttk.Label(page, text="All your games, together in one place.", style="Muted.TLabel").pack(anchor="w", pady=(4, 18))
+        tools = ttk.Frame(page)
+        tools.pack(fill="x", pady=(0, 12))
+        ttk.Label(tools, text="System for new folder", style="Muted.TLabel").pack(side="left")
+        self.library_system = ttk.Combobox(tools, textvariable=self.system, values=list(SYSTEMS), state="readonly", width=19)
+        self.library_system.pack(side="left", padx=(8, 0))
+        self.library_system.bind("<<ComboboxSelected>>", lambda _: self.change_system())
+        ttk.Button(tools, text="Refresh", command=self.refresh_folders).pack(side="right", padx=(6, 0))
+        ttk.Button(tools, text="Cancel scan", command=self.cancel_scan).pack(side="right")
+        searchrow = ttk.Frame(page)
+        searchrow.pack(fill="x", pady=(0, 10))
+        self.search = tk.StringVar()
+        ttk.Label(searchrow, text="Search", style="Muted.TLabel").pack(side="left", padx=(0, 8))
+        ttk.Entry(searchrow, textvariable=self.search).pack(side="left", fill="x", expand=True)
+        self.search.trace_add("write", lambda *_: self.refresh())
+        table = ttk.Frame(page, style="Card.TFrame")
+        self.tree = ttk.Treeview(table, columns=("system", "path"), show="tree headings", selectmode="browse")
+        self.tree.heading("#0", text="GAME")
+        self.tree.heading("system", text="SYSTEM")
+        self.tree.heading("path", text="FILE")
+        self.tree.column("#0", width=220, minwidth=120)
+        self.tree.column("system", width=130, minwidth=100)
+        self.tree.column("path", width=240, minwidth=100)
+        scroll = ttk.Scrollbar(table, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
+        self.tree.pack(side="left", fill="both", expand=True)
         self.tree.bind("<Double-1>", lambda _: self.launch())
-        bottom = ttk.Frame(frame)
-        bottom.pack(fill="x")
-        ttk.Button(bottom, text="Play selected", command=self.launch).pack(side="right")
-        ttk.Label(bottom, textvariable=self.status, wraplength=650).pack(side="left")
+        actions = ttk.Frame(page)
+        ttk.Button(actions, text="Play selected", style="Accent.TButton", command=self.launch).pack(side="right")
+        ttk.Button(actions, text="Remove", command=self.remove).pack(side="left")
+        ttk.Button(actions, text="Manage folders", command=self.manage_folders).pack(side="left", padx=6)
+        ttk.Label(page, textvariable=self.status, style="Muted.TLabel", wraplength=600).pack(side="bottom", anchor="w", pady=(10, 0))
+        actions.pack(side="bottom", fill="x", pady=(14, 0))
+        table.pack(fill="both", expand=True)
+
+        page = self.pages["emulators"]
+        ttk.Label(page, text="Emulators", style="Heading.TLabel").pack(anchor="w")
+        ttk.Label(page, text="Choose the app that runs games for each system.", style="Muted.TLabel").pack(anchor="w", pady=(4, 24))
+        ttk.Label(page, text="System", style="Section.TLabel").pack(anchor="w", pady=(0, 8))
+        selector = ttk.Combobox(page, textvariable=self.system, values=list(SYSTEMS), state="readonly", width=28)
+        selector.pack(anchor="w")
+        selector.bind("<<ComboboxSelected>>", lambda _: self.change_system())
+        ttk.Label(page, text="Launch command", style="Section.TLabel").pack(anchor="w", pady=(24, 6))
+        ttk.Label(page, text="Use {game} where the game file should be passed to the emulator.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(0, 8))
+        ttk.Entry(page, textvariable=self.command).pack(fill="x")
+        buttons = ttk.Frame(page)
+        buttons.pack(fill="x", pady=(12, 0))
+        ttk.Button(buttons, text="Save command", style="Accent.TButton", command=self.save_command).pack(side="left")
+        ttk.Button(buttons, text="Find emulator", command=self.find_emulator).pack(side="left", padx=8)
+        ttk.Button(buttons, text="Browse…", command=self.browse_emulator).pack(side="left")
+        ttk.Label(page, text='Example: retroarch -L "/path/to/core.so" {game}', style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(20, 0))
+        ttk.Label(page, text="Emulators and cores are installed separately. Availability and compatibility vary by system.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(12, 0))
+        ttk.Label(page, textvariable=self.status, style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(20, 0))
+
+        page = self.pages["input"]
+        ttk.Label(page, text="Controllers", style="Heading.TLabel").pack(anchor="w")
+        ttk.Label(page, text="Test your inputs and open emulator control settings.", style="Muted.TLabel").pack(anchor="w", pady=(4, 18))
+        ttk.Label(page, text="System", style="Section.TLabel").pack(anchor="w", pady=(0, 5))
+        selector = ttk.Combobox(page, textvariable=self.system, values=list(SYSTEMS), state="readonly", width=28)
+        selector.pack(anchor="w")
+        selector.bind("<<ComboboxSelected>>", lambda _: self.change_system())
+        input_view = ttk.Frame(page)
+        input_view.pack(fill="both", expand=True, pady=(12, 0))
+        canvas = tk.Canvas(input_view, bg="#f5f5f7", highlightthickness=0)
+        scrollbar = ttk.Scrollbar(input_view, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+        self.input_container = ttk.Frame(canvas)
+        canvas_window = canvas.create_window((0, 0), window=self.input_container, anchor="nw")
+        self.input_container.bind("<Configure>", lambda _: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda event: canvas.itemconfigure(canvas_window, width=event.width))
+        self.input_monitor = None
+        self.input_timer = None
+        self.input_ready = False
+
+        page = self.pages["computer"]
+        ttk.Label(page, text="This computer", style="Heading.TLabel").pack(anchor="w")
+        ttk.Label(page, text="A starting point for your setup.", style="Muted.TLabel").pack(anchor="w", pady=(4, 24))
+        info = machine_info()
+        ram = f'{info["memory_bytes"] / 1024**3:.1f} GiB' if info["memory_bytes"] else "Unknown"
+        for label, value in (("Operating system", info["os"]), ("Architecture", info["architecture"]), ("Processor", info["processor"]), ("CPU threads", str(info["threads"] or "Unknown")), ("Memory", ram)):
+            ttk.Label(page, text=label.upper(), style="Muted.TLabel").pack(anchor="w", pady=(12, 2))
+            ttk.Label(page, text=value, wraplength=560).pack(anchor="w")
+        ttk.Label(page, text="RECOMMENDATION", style="Muted.TLabel").pack(anchor="w", pady=(20, 2))
+        ttk.Label(page, text=recommendation(info), wraplength=560).pack(anchor="w")
+        ttk.Label(page, text="This is general guidance, not a benchmark. Adjust settings in your emulator.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(8, 0))
+        self.show_page("library")
+
+    def show_page(self, page):
+        if page == "input" and not self.input_ready:
+            self.input_setup()
+        self.pages[page].tkraise()
+        for key, button in self.nav_buttons.items():
+            button.configure(bg="#d4d4da" if key == page else "#e9e9ed", fg="#1d1d1f" if key == page else "#4c4c52")
 
     def change_system(self):
         self.command.set(self.config_data["commands"].get(self.system.get(), ""))
+        if self.input_ready:
+            self.control_command.set(self.config_data["control_commands"].get(self.system.get(), ""))
 
     def persist(self):
         try:
@@ -140,92 +255,77 @@ class App(tk.Tk):
         redraw()
 
     def input_setup(self):
-        window = tk.Toplevel(self)
-        window.title("Controllers and input setup")
-        window.geometry("720x580")
-        window.transient(self)
-        system = self.system.get()
-        ttk.Label(window, text=f"Input setup for {system}", font=("TkDefaultFont", 14, "bold")).pack(anchor="w", padx=12, pady=(12, 5))
-        ttk.Label(window, text="Connect your controller and test its inputs here. Configure player assignments and bindings in the emulator; support varies by emulator, adapter and game.", wraplength=690).pack(anchor="w", padx=12)
-        section = ttk.LabelFrame(window, text="Controller test (SDL2)", padding=8)
-        section.pack(fill="x", padx=12, pady=10)
+        page = self.input_container
+        self.input_ready = True
+        ttk.Label(page, text="Controller test", style="Section.TLabel").pack(anchor="w", pady=(0, 6))
+        device_row = ttk.Frame(page)
+        device_row.pack(fill="x")
         device = tk.StringVar()
-        selector = ttk.Combobox(section, textvariable=device, state="readonly")
-        selector.pack(fill="x", expand=True, side="top")
+        selector = ttk.Combobox(device_row, textvariable=device, state="readonly", width=28)
+        selector.pack(side="left", fill="x", expand=True)
         reading = tk.StringVar(value="Loading controller support…")
-        ttk.Label(section, textvariable=reading, wraplength=660, justify="left").pack(anchor="w", pady=8)
         try:
-            monitor = ControllerMonitor()
+            self.input_monitor = ControllerMonitor()
         except ControllerError as exc:
-            monitor = None
             reading.set(str(exc))
 
         def refresh_devices():
-            if monitor is None:
+            if self.input_monitor is None:
                 return
             try:
-                devices = monitor.refresh()
+                devices = self.input_monitor.refresh()
                 selector["values"] = devices
                 if devices:
                     selector.current(0)
                     reading.set("Press buttons or move sticks to test.")
                 else:
                     device.set("")
-                    reading.set("No SDL controllers detected. Connect one and refresh devices.")
+                    reading.set("No controllers detected. Connect one and refresh.")
             except ControllerError as exc:
                 reading.set(str(exc))
 
-        ttk.Button(section, text="Refresh devices", command=refresh_devices).pack(anchor="w")
+        ttk.Button(device_row, text="Refresh devices", command=refresh_devices).pack(side="left", padx=(8, 0))
+        ttk.Label(page, textvariable=reading, style="Muted.TLabel", wraplength=560, justify="left").pack(anchor="w", pady=(6, 10))
         refresh_devices()
-
-        keys = ttk.LabelFrame(window, text="Keyboard and mouse test", padding=8)
-        keys.pack(fill="x", padx=12)
-        test = ttk.Entry(keys)
+        ttk.Label(page, text="Keyboard & mouse test", style="Section.TLabel").pack(anchor="w", pady=(0, 5))
+        test = ttk.Entry(page)
         test.pack(fill="x")
-        test.insert(0, "Click here, then press a key or mouse button")
-        key_reading = tk.StringVar(value="Waiting for input in the field above.")
-        ttk.Label(keys, textvariable=key_reading).pack(anchor="w")
+        key_reading = tk.StringVar(value="Click the field and press a key or mouse button.")
+        ttk.Label(page, textvariable=key_reading, style="Muted.TLabel").pack(anchor="w", pady=(4, 10))
         test.bind("<KeyPress>", lambda event: key_reading.set(f"Key: {event.keysym}"))
         test.bind("<ButtonPress>", lambda event: key_reading.set(f"Mouse button: {event.num}"))
-
-        setup = ttk.LabelFrame(window, text="Open emulator controls", padding=8)
-        setup.pack(fill="x", padx=12, pady=10)
-        ttk.Label(setup, text="Enter the emulator's settings command for this system, then open it and configure input there.", wraplength=660).pack(anchor="w")
-        command = tk.StringVar(value=self.config_data["control_commands"].get(system, ""))
-        ttk.Entry(setup, textvariable=command).pack(fill="x", pady=5)
-        buttons = ttk.Frame(setup)
-        buttons.pack(fill="x")
+        ttk.Label(page, text="Emulator control settings", style="Section.TLabel").pack(anchor="w", pady=(0, 5))
+        ttk.Label(page, text="Open the emulator to change bindings and player assignments.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(0, 5))
+        self.control_command = tk.StringVar(value=self.config_data["control_commands"].get(self.system.get(), ""))
+        ttk.Entry(page, textvariable=self.control_command).pack(fill="x")
+        buttons = ttk.Frame(page)
+        buttons.pack(fill="x", pady=(8, 0))
 
         def save_setup():
-            self.config_data["control_commands"][system] = command.get().strip()
+            system = self.system.get()
+            self.config_data["control_commands"][system] = self.control_command.get().strip()
             if self.persist():
                 self.status.set(f"Input setup command saved for {system}.")
+                input_status.set("Settings command saved.")
 
         def open_setup():
             try:
-                template = command.get().strip()
+                template = self.control_command.get().strip()
                 if not template:
                     raise ValueError("Enter the command that opens your emulator's settings first.")
                 subprocess.Popen(parse_command(template))
             except (OSError, ValueError) as exc:
-                messagebox.showerror("Could not open emulator settings", str(exc), parent=window)
+                messagebox.showerror("Could not open emulator settings", str(exc), parent=self)
 
-        ttk.Button(buttons, text="Save command", command=save_setup).pack(side="left")
-        ttk.Button(buttons, text="Open emulator", command=open_setup).pack(side="left", padx=8)
+        ttk.Button(buttons, text="Open emulator", style="Accent.TButton", command=open_setup).pack(side="left")
+        ttk.Button(buttons, text="Save command", command=save_setup).pack(side="left", padx=8)
+        input_status = tk.StringVar(value="Bindings are managed by each emulator.")
+        ttk.Label(page, textvariable=input_status, style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(6, 0))
 
-        timer = None
         def poll():
-            nonlocal timer
-            if monitor and selector.current() >= 0:
-                reading.set(monitor.read(selector.current()))
-            timer = window.after(100, poll)
-        def close():
-            if timer is not None:
-                window.after_cancel(timer)
-            if monitor:
-                monitor.close()
-            window.destroy()
-        window.protocol("WM_DELETE_WINDOW", close)
+            if self.input_monitor and selector.current() >= 0:
+                reading.set(self.input_monitor.read(selector.current()))
+            self.input_timer = self.after(100, poll)
         poll()
 
     def start_scan(self, folders, remember):
@@ -287,7 +387,10 @@ class App(tk.Tk):
 
     def refresh(self):
         self.tree.delete(*self.tree.get_children())
+        query = self.search.get().strip().casefold()
         for index, game in enumerate(self.config_data["games"]):
+            if query and query not in " ".join((game["name"], game["system"], game["path"])).casefold():
+                continue
             self.tree.insert("", "end", iid=str(index), text=game["name"], values=(game["system"], game["path"]))
 
     def selected(self):

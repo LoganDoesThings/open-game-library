@@ -68,12 +68,12 @@ def recommendation(info: dict) -> str:
 def load_config(path: Path | None = None) -> dict:
     path = path or data_dir() / "config.json"
     if not path.exists():
-        return {"games": [], "commands": {}}
+        return {"games": [], "commands": {}, "folders": []}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or not isinstance(data.get("games", []), list) or not isinstance(data.get("commands", {}), dict):
+        if not isinstance(data, dict) or not isinstance(data.get("games", []), list) or not isinstance(data.get("commands", {}), dict) or not isinstance(data.get("folders", []), list):
             raise ValueError("Invalid configuration structure")
-        return {"games": data.get("games", []), "commands": data.get("commands", {})}
+        return {"games": data.get("games", []), "commands": data.get("commands", {}), "folders": data.get("folders", [])}
     except (OSError, ValueError) as exc:
         raise ValueError(f"Could not read configuration {path}: {exc}") from exc
 
@@ -86,7 +86,11 @@ def save_config(config: dict, path: Path | None = None) -> None:
     tmp.replace(path)
 
 
-def scan_folder(folder: str, system: str) -> list[dict]:
+class ScanCancelled(Exception):
+    """The user cancelled a library scan."""
+
+
+def scan_folder(folder: str, system: str, cancel=None) -> list[dict]:
     if system not in SYSTEMS:
         raise ValueError("Choose a supported system")
     root = Path(folder)
@@ -94,12 +98,35 @@ def scan_folder(folder: str, system: str) -> list[dict]:
         raise ValueError("Choose an existing folder")
     # Don't follow directory symlinks, so scanning can't loop through a link.
     games = []
-    for directory, _, files in os.walk(root, followlinks=False):
+    def on_error(error):
+        raise error
+
+    for directory, _, files in os.walk(root, followlinks=False, onerror=on_error):
+        if cancel is not None and cancel.is_set():
+            raise ScanCancelled()
         for filename in files:
+            if cancel is not None and cancel.is_set():
+                raise ScanCancelled()
             path = Path(directory) / filename
             if path.suffix.lower() in SYSTEMS[system]:
                 games.append({"name": path.stem, "system": system, "path": str(path.absolute())})
     return sorted(games, key=lambda game: (game["name"].casefold(), game["path"]))
+
+
+def discover_emulator(system: str) -> str | None:
+    """Find known standalone programs on PATH; never download or execute them."""
+    candidates = {
+        "Game Boy / Color": [("mgba-qt", [])],
+        "Game Boy Advance": [("mgba-qt", [])],
+        "GameCube": [("dolphin-emu", ["-e"])],
+        "Wii": [("dolphin-emu", ["-e"])],
+    }
+    for executable, arguments in candidates.get(system, []):
+        path = shutil.which(executable)
+        if path:
+            quote = (lambda value: '"' + value.replace('"', '') + '"') if sys.platform == "win32" else shlex.quote
+            return " ".join([quote(path), *arguments, "{game}"])
+    return None
 
 
 def build_command(template: str, game_path: str) -> list[str]:

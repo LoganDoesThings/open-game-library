@@ -2,7 +2,9 @@
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 import subprocess
-from .core import SYSTEMS, build_command, load_config, machine_info, recommendation, save_config, scan_folder
+import queue
+import threading
+from .core import SYSTEMS, ScanCancelled, build_command, discover_emulator, load_config, machine_info, recommendation, save_config, scan_folder
 
 
 class App(tk.Tk):
@@ -20,6 +22,8 @@ class App(tk.Tk):
         self.system = tk.StringVar(value=list(SYSTEMS)[0])
         self.command = tk.StringVar()
         self.status = tk.StringVar(value="Choose a system, configure its emulator, then add a game folder.")
+        self.scan_cancel = None
+        self.scan_results = queue.Queue()
         self._build()
         self.change_system()
         self.refresh()
@@ -42,10 +46,15 @@ class App(tk.Tk):
         selector.pack(side="left", padx=8)
         selector.bind("<<ComboboxSelected>>", lambda _: self.change_system())
         ttk.Button(controls, text="Add game folder", command=self.add_folder).pack(side="left", padx=4)
+        ttk.Button(controls, text="Refresh folders", command=self.refresh_folders).pack(side="left", padx=4)
+        ttk.Button(controls, text="Cancel scan", command=self.cancel_scan).pack(side="left", padx=4)
         ttk.Button(controls, text="Remove selected", command=self.remove).pack(side="left", padx=4)
+        ttk.Button(frame, text="Manage remembered folders", command=self.manage_folders).pack(anchor="w", pady=(6, 0))
         commandbox = ttk.LabelFrame(frame, text="Emulator command for selected system", padding=8)
         commandbox.pack(fill="x", pady=10)
         ttk.Entry(commandbox, textvariable=self.command).pack(side="left", fill="x", expand=True)
+        ttk.Button(commandbox, text="Find emulator", command=self.find_emulator).pack(side="left", padx=(8, 0))
+        ttk.Button(commandbox, text="Browse", command=self.browse_emulator).pack(side="left", padx=(8, 0))
         ttk.Button(commandbox, text="Save command", command=self.save_command).pack(side="left", padx=(8, 0))
         ttk.Label(frame, text='Example: retroarch -L "/path/to/core.so" {game}   ·   {game} must be a separate argument', wraplength=850).pack(anchor="w")
         self.tree = ttk.Treeview(frame, columns=("system", "path"), show="tree headings", selectmode="browse")
@@ -78,20 +87,112 @@ class App(tk.Tk):
         if self.persist():
             self.status.set("Emulator command saved.")
 
+    def find_emulator(self):
+        found = discover_emulator(self.system.get())
+        if found:
+            self.command.set(found)
+            self.status.set("Emulator found. Review the command and select Save command.")
+        else:
+            self.status.set("No known emulator found on PATH. Browse for one or enter a command.")
+
+    def browse_emulator(self):
+        path = filedialog.askopenfilename(parent=self, title="Choose an emulator executable")
+        if path:
+            # Executable paths may contain spaces. Double quotes are accepted on all platforms.
+            self.command.set('"' + path.replace('"', '') + '" {game}')
+            self.status.set("Check whether the emulator needs additional arguments, then save.")
+
     def add_folder(self):
         folder = filedialog.askdirectory(parent=self, title="Choose a folder for " + self.system.get())
         if not folder:
             return
+        self.start_scan([{"path": folder, "system": self.system.get()}], remember=True)
+
+    def refresh_folders(self):
+        folders = list(self.config_data["folders"])
+        if not folders:
+            self.status.set("No remembered folders yet. Add a game folder first.")
+            return
+        self.start_scan(folders, remember=False)
+
+    def manage_folders(self):
+        window = tk.Toplevel(self)
+        window.title("Remembered game folders")
+        window.geometry("650x300")
+        ttk.Label(window, text="Removing a folder here stops future refreshes; games already in the library remain.", wraplength=620).pack(padx=10, pady=10)
+        listing = tk.Listbox(window)
+        listing.pack(fill="both", expand=True, padx=10)
+
+        def redraw():
+            listing.delete(0, "end")
+            for folder in self.config_data["folders"]:
+                listing.insert("end", f'{folder["system"]}: {folder["path"]}')
+
+        def forget():
+            selected = listing.curselection()
+            if selected:
+                self.config_data["folders"].pop(selected[0])
+                if self.persist():
+                    redraw()
+        ttk.Button(window, text="Forget selected folder", command=forget).pack(pady=10)
+        redraw()
+
+    def start_scan(self, folders, remember):
+        if self.scan_cancel is not None:
+            self.status.set("A scan is already running.")
+            return
+        cancel = self.scan_cancel = threading.Event()
+        self.status.set("Scanning game folders…")
+
+        def worker():
+            try:
+                found = []
+                for folder in folders:
+                    found.extend(scan_folder(folder["path"], folder["system"], cancel))
+                if cancel.is_set():
+                    raise ScanCancelled()
+                self.scan_results.put(("ok", found, folders if remember else []))
+            except ScanCancelled:
+                self.scan_results.put(("cancelled", None, None))
+            except (OSError, ValueError) as exc:
+                self.scan_results.put(("error", str(exc), None))
+
+        threading.Thread(target=worker, daemon=True).start()
+        self.after(100, self.poll_scan)
+
+    def poll_scan(self):
         try:
-            found = scan_folder(folder, self.system.get())
+            result, payload, folders = self.scan_results.get_nowait()
+        except queue.Empty:
+            self.after(100, self.poll_scan)
+            return
+        cancelled = self.scan_cancel.is_set()
+        self.scan_cancel = None
+        if result == "cancelled" or cancelled:
+            self.status.set("Scan cancelled; the library was not changed.")
+        elif result == "error":
+            self.status.set("Scan failed; the library was not changed.")
+            messagebox.showerror("Scan failed", payload, parent=self)
+        else:
             existing = {(g["system"], g["path"]) for g in self.config_data["games"]}
-            new = [g for g in found if (g["system"], g["path"]) not in existing]
+            new = []
+            for game in payload:
+                key = (game["system"], game["path"])
+                if key not in existing:
+                    new.append(game)
+                    existing.add(key)
             self.config_data["games"].extend(new)
+            for folder in folders:
+                if folder not in self.config_data["folders"]:
+                    self.config_data["folders"].append(folder)
             if self.persist():
                 self.refresh()
-                self.status.set(f"Added {len(new)} games for {self.system.get()}.")
-        except (OSError, ValueError) as exc:
-            messagebox.showerror("Scan failed", str(exc), parent=self)
+                self.status.set(f"Scan finished: added {len(new)} games.")
+
+    def cancel_scan(self):
+        if self.scan_cancel is not None:
+            self.scan_cancel.set()
+            self.status.set("Cancelling scan…")
 
     def refresh(self):
         self.tree.delete(*self.tree.get_children())

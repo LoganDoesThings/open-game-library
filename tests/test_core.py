@@ -1,7 +1,9 @@
 import tempfile
 import unittest
+import threading
 from pathlib import Path
-from emulator_frontend.core import build_command, load_config, recommendation, save_config, scan_folder
+from unittest.mock import patch
+from emulator_frontend.core import ScanCancelled, build_command, discover_emulator, load_config, recommendation, save_config, scan_folder
 
 
 class CoreTests(unittest.TestCase):
@@ -24,12 +26,33 @@ class CoreTests(unittest.TestCase):
     def test_configuration_round_trip(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "data" / "config.json"
-            data = {"games": [{"name": "A", "system": "Nintendo DS", "path": "/a"}], "commands": {}}
+            data = {"games": [{"name": "A", "system": "Nintendo DS", "path": "/a"}], "commands": {}, "folders": []}
             save_config(data, path)
             self.assertEqual(load_config(path), data)
 
     def test_unknown_machine_does_not_claim_performance(self):
         self.assertIn("Unknown", recommendation({}))
+
+    def test_old_config_gains_folders(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "config.json"
+            path.write_text('{"games": [], "commands": {}}')
+            self.assertEqual(load_config(path)["folders"], [])
+
+    def test_cancel_scan_discards_results(self):
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "game.nds").touch()
+            cancel = threading.Event()
+            cancel.set()
+            with self.assertRaises(ScanCancelled):
+                scan_folder(directory, "Nintendo DS", cancel)
+
+    def test_discovery_uses_known_program_and_no_shell(self):
+        with patch("emulator_frontend.core.shutil.which", return_value="/opt/my emulators/dolphin-emu"):
+            result = discover_emulator("Wii")
+            self.assertIn("dolphin-emu", result)
+            self.assertTrue(result.endswith("-e {game}"))
+            self.assertIsNone(discover_emulator("Nintendo DS"))
 
 if __name__ == "__main__":
     unittest.main()

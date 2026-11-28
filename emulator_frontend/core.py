@@ -68,12 +68,12 @@ def recommendation(info: dict) -> str:
 def load_config(path: Path | None = None) -> dict:
     path = path or data_dir() / "config.json"
     if not path.exists():
-        return {"games": [], "commands": {}, "folders": []}
+        return {"games": [], "commands": {}, "folders": [], "control_commands": {}}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or not isinstance(data.get("games", []), list) or not isinstance(data.get("commands", {}), dict) or not isinstance(data.get("folders", []), list):
+        if not isinstance(data, dict) or not isinstance(data.get("games", []), list) or not isinstance(data.get("commands", {}), dict) or not isinstance(data.get("folders", []), list) or not isinstance(data.get("control_commands", {}), dict):
             raise ValueError("Invalid configuration structure")
-        return {"games": data.get("games", []), "commands": data.get("commands", {}), "folders": data.get("folders", [])}
+        return {"games": data.get("games", []), "commands": data.get("commands", {}), "folders": data.get("folders", []), "control_commands": data.get("control_commands", {})}
     except (OSError, ValueError) as exc:
         raise ValueError(f"Could not read configuration {path}: {exc}") from exc
 
@@ -129,19 +129,25 @@ def discover_emulator(system: str) -> str | None:
     return None
 
 
-def build_command(template: str, game_path: str) -> list[str]:
-    """Expand a command without invoking a shell. {game} must be its own argument."""
+def parse_command(template: str) -> list[str]:
+    """Parse and validate an executable command without invoking a shell."""
     args = shlex.split(template, posix=sys.platform != "win32")
     if sys.platform == "win32":
         # shlex retains wrapping quotes in Windows mode.
         args = [a[1:-1] if len(a) >= 2 and a[0] == a[-1] and a[0] in "\"'" else a for a in args]
-    if args.count("{game}") != 1:
-        raise ValueError('Command must contain {game} exactly once as a separate argument.')
-    if not args or args[0] == "{game}":
+    if not args:
         raise ValueError("Choose an emulator executable.")
-    if not Path(game_path).is_file():
-        raise ValueError("Game file no longer exists.")
     executable = args[0]
     if not (Path(executable).is_file() or shutil.which(executable)):
         raise ValueError(f"Emulator executable not found: {executable}")
+    return args
+
+
+def build_command(template: str, game_path: str) -> list[str]:
+    """Expand a command without invoking a shell. {game} must be its own argument."""
+    args = parse_command(template)
+    if args.count("{game}") != 1:
+        raise ValueError('Command must contain {game} exactly once as a separate argument.')
+    if not Path(game_path).is_file():
+        raise ValueError("Game file no longer exists.")
     return [game_path if arg == "{game}" else arg for arg in args]

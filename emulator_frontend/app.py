@@ -4,7 +4,8 @@ from tkinter import filedialog, messagebox, ttk
 import subprocess
 import queue
 import threading
-from .core import SYSTEMS, ScanCancelled, build_command, discover_emulator, load_config, machine_info, recommendation, save_config, scan_folder
+from .core import SYSTEMS, ScanCancelled, build_command, discover_emulator, load_config, machine_info, parse_command, recommendation, save_config, scan_folder
+from .controllers import ControllerError, ControllerMonitor
 
 
 class App(tk.Tk):
@@ -50,6 +51,7 @@ class App(tk.Tk):
         ttk.Button(controls, text="Cancel scan", command=self.cancel_scan).pack(side="left", padx=4)
         ttk.Button(controls, text="Remove selected", command=self.remove).pack(side="left", padx=4)
         ttk.Button(frame, text="Manage remembered folders", command=self.manage_folders).pack(anchor="w", pady=(6, 0))
+        ttk.Button(frame, text="Controllers and input setup", command=self.input_setup).pack(anchor="w", pady=(6, 0))
         commandbox = ttk.LabelFrame(frame, text="Emulator command for selected system", padding=8)
         commandbox.pack(fill="x", pady=10)
         ttk.Entry(commandbox, textvariable=self.command).pack(side="left", fill="x", expand=True)
@@ -136,6 +138,95 @@ class App(tk.Tk):
                     redraw()
         ttk.Button(window, text="Forget selected folder", command=forget).pack(pady=10)
         redraw()
+
+    def input_setup(self):
+        window = tk.Toplevel(self)
+        window.title("Controllers and input setup")
+        window.geometry("720x580")
+        window.transient(self)
+        system = self.system.get()
+        ttk.Label(window, text=f"Input setup for {system}", font=("TkDefaultFont", 14, "bold")).pack(anchor="w", padx=12, pady=(12, 5))
+        ttk.Label(window, text="Connect your controller and test its inputs here. Configure player assignments and bindings in the emulator; support varies by emulator, adapter and game.", wraplength=690).pack(anchor="w", padx=12)
+        section = ttk.LabelFrame(window, text="Controller test (SDL2)", padding=8)
+        section.pack(fill="x", padx=12, pady=10)
+        device = tk.StringVar()
+        selector = ttk.Combobox(section, textvariable=device, state="readonly")
+        selector.pack(fill="x", expand=True, side="top")
+        reading = tk.StringVar(value="Loading controller support…")
+        ttk.Label(section, textvariable=reading, wraplength=660, justify="left").pack(anchor="w", pady=8)
+        try:
+            monitor = ControllerMonitor()
+        except ControllerError as exc:
+            monitor = None
+            reading.set(str(exc))
+
+        def refresh_devices():
+            if monitor is None:
+                return
+            try:
+                devices = monitor.refresh()
+                selector["values"] = devices
+                if devices:
+                    selector.current(0)
+                    reading.set("Press buttons or move sticks to test.")
+                else:
+                    device.set("")
+                    reading.set("No SDL controllers detected. Connect one and refresh devices.")
+            except ControllerError as exc:
+                reading.set(str(exc))
+
+        ttk.Button(section, text="Refresh devices", command=refresh_devices).pack(anchor="w")
+        refresh_devices()
+
+        keys = ttk.LabelFrame(window, text="Keyboard and mouse test", padding=8)
+        keys.pack(fill="x", padx=12)
+        test = ttk.Entry(keys)
+        test.pack(fill="x")
+        test.insert(0, "Click here, then press a key or mouse button")
+        key_reading = tk.StringVar(value="Waiting for input in the field above.")
+        ttk.Label(keys, textvariable=key_reading).pack(anchor="w")
+        test.bind("<KeyPress>", lambda event: key_reading.set(f"Key: {event.keysym}"))
+        test.bind("<ButtonPress>", lambda event: key_reading.set(f"Mouse button: {event.num}"))
+
+        setup = ttk.LabelFrame(window, text="Open emulator controls", padding=8)
+        setup.pack(fill="x", padx=12, pady=10)
+        ttk.Label(setup, text="Enter the emulator's settings command for this system, then open it and configure input there.", wraplength=660).pack(anchor="w")
+        command = tk.StringVar(value=self.config_data["control_commands"].get(system, ""))
+        ttk.Entry(setup, textvariable=command).pack(fill="x", pady=5)
+        buttons = ttk.Frame(setup)
+        buttons.pack(fill="x")
+
+        def save_setup():
+            self.config_data["control_commands"][system] = command.get().strip()
+            if self.persist():
+                self.status.set(f"Input setup command saved for {system}.")
+
+        def open_setup():
+            try:
+                template = command.get().strip()
+                if not template:
+                    raise ValueError("Enter the command that opens your emulator's settings first.")
+                subprocess.Popen(parse_command(template))
+            except (OSError, ValueError) as exc:
+                messagebox.showerror("Could not open emulator settings", str(exc), parent=window)
+
+        ttk.Button(buttons, text="Save command", command=save_setup).pack(side="left")
+        ttk.Button(buttons, text="Open emulator", command=open_setup).pack(side="left", padx=8)
+
+        timer = None
+        def poll():
+            nonlocal timer
+            if monitor and selector.current() >= 0:
+                reading.set(monitor.read(selector.current()))
+            timer = window.after(100, poll)
+        def close():
+            if timer is not None:
+                window.after_cancel(timer)
+            if monitor:
+                monitor.close()
+            window.destroy()
+        window.protocol("WM_DELETE_WINDOW", close)
+        poll()
 
     def start_scan(self, folders, remember):
         if self.scan_cancel is not None:

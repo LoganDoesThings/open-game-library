@@ -26,7 +26,7 @@ class CoreTests(unittest.TestCase):
     def test_configuration_round_trip(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "data" / "config.json"
-            data = {"games": [{"name": "A", "system": "Nintendo DS", "path": "/a"}], "commands": {}, "folders": []}
+            data = {"games": [{"name": "A", "system": "Nintendo DS", "path": "/a"}], "commands": {}, "folders": [], "control_commands": {}}
             save_config(data, path)
             self.assertEqual(load_config(path), data)
 
@@ -38,6 +38,7 @@ class CoreTests(unittest.TestCase):
             path = Path(directory) / "config.json"
             path.write_text('{"games": [], "commands": {}}')
             self.assertEqual(load_config(path)["folders"], [])
+            self.assertEqual(load_config(path)["control_commands"], {})
 
     def test_cancel_scan_discards_results(self):
         with tempfile.TemporaryDirectory() as directory:

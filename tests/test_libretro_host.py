@@ -21,7 +21,7 @@ class LibretroHostTests(unittest.TestCase):
             subprocess.run(['gcc', '-shared', '-fPIC', str(source), '-o', str(core)], check=True, capture_output=True)
             environment = os.environ.copy()
             environment.update({'XDG_CONFIG_HOME': str(root), 'SDL_VIDEODRIVER': 'dummy', 'SDL_AUDIODRIVER': 'dummy'})
-            command = [sys.executable, '-m', 'emulator_frontend.libretro_host', '--core', str(core), '--game', str(game), '--frames', '5', '--screenshot', str(root/'frame.ppm')]
+            command = [sys.executable, '-m', 'emulator_frontend.libretro_host', '--core', str(core), '--game', str(game), '--frames', '5', '--screenshot', str(root/'frame.ppm'), '--settings', '{"ds_threads":"2"}']
             first = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=15)
             self.assertEqual(first.returncode, 0, first.stderr + first.stdout)
             self.assertIn('Ran 5 frames.', first.stdout)
@@ -31,6 +31,18 @@ class LibretroHostTests(unittest.TestCase):
             second = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=15)
             self.assertEqual(second.returncode, 0, second.stderr + second.stdout)
             self.assertEqual(save.read_bytes(), bytes([11,2,3,4]))
+            command[-1] = '{"ds_threads":"4", "renderer":"software", "filter":"linear", "scale":"3"}'
+            configured = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=15)
+            self.assertEqual(configured.returncode, 0, configured.stderr + configured.stdout)
+            self.assertIn('Core option desmume_num_cores: 4', configured.stdout)
+            self.assertIn('Renderer: software', configured.stdout)
+            self.assertIn('scaling: linear; window scale: 3x', configured.stdout)
+            self.assertEqual(save.read_bytes(), bytes([16,4,3,4]))
+            command[-1] = '{"ds_threads":"3"}'
+            unavailable = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=15)
+            self.assertEqual(unavailable.returncode, 0, unavailable.stderr + unavailable.stdout)
+            self.assertIn('requested value unavailable', unavailable.stdout)
+            self.assertEqual(save.read_bytes(), bytes([21,1,3,4]))
             save.write_bytes(b'wrong length')
             bad = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=15)
             self.assertNotEqual(bad.returncode, 0)

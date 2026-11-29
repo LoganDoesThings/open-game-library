@@ -14,6 +14,10 @@ python3 -m emulator_frontend.app
 
 The standalone host currently maps the arrow keys to direction, Z/X to A/B, A/S to Y/X, Q/W to L/R, Enter to Start, right Shift to Select, and Escape to close the game. Experimental mouse pointer input is available. The controller test page detects SDL devices, but controllers and configurable bindings are **not yet wired into gameplay**. The host currently supports software-rendered frames; hardware-rendered cores, some core options and devices, and many libretro features are not implemented. Compatibility is not guaranteed.
 
+## Performance
+
+Open **Performance** to choose the display renderer, filter, window scale, and supported DeSmuME 3D settings. Auto is a conservative starting point; settings apply to the next launch. See the [performance guide](performance.md) for behavior, limits, and local test results.
+
 ## Saves and diagnostics
 
 The host creates a per-game save directory under the app configuration directory (`~/.config/open-game-library/saves` on Linux by default). Core-specific files and libretro save RAM stay there; saves from other emulator applications are not automatically imported. The host writes exposed save RAM on normal exit and refuses to overwrite a save with an unexpected size. Real-game save and restore, crashes, and every core's save behavior have not been validated, so retain independent backups of saves.

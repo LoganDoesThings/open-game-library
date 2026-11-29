@@ -27,8 +27,9 @@ def main():
     parser.add_argument('--core', required=True); parser.add_argument('--game', required=True)
     parser.add_argument('--root', required=True); parser.add_argument('--warmup', type=int, default=180)
     parser.add_argument('--frames', type=int, default=900)
+    parser.add_argument('--ds-threads', choices=('default', '1', '2', '3', '4'), default='default')
     a = parser.parse_args()
-    host = Bench(a.core, a.game, a.root)
+    host = Bench(a.core, a.game, a.root, {'ds_threads': a.ds_threads})
     try:
         if host.core.retro_api_version() != 1: raise RuntimeError('Unexpected API version')
         info = SystemInfo(); host.core.retro_get_system_info(c.byref(info))

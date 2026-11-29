@@ -48,8 +48,42 @@ def machine_info() -> dict:
                 memory = status.ullTotalPhys
     except (OSError, ValueError, subprocess.SubprocessError):
         pass
+    processor = platform.processor()
+    if not processor and sys.platform == "linux":
+        try:
+            processor = next((line.split(":", 1)[1].strip() for line in Path('/proc/cpuinfo').read_text().splitlines() if line.startswith('model name')), '')
+        except OSError:
+            pass
+    gpu = None
+    try:
+        result = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"], capture_output=True, text=True, timeout=2, check=True)
+        gpu = result.stdout.splitlines()[0].strip() if result.stdout.strip() else None
+    except (OSError, subprocess.SubprocessError):
+        pass
+    if not gpu and sys.platform == 'linux':
+        try:
+            result = subprocess.run(['lspci', '-nn'], capture_output=True, text=True, timeout=2, check=True)
+            gpu = next((line.split(': ', 1)[-1] for line in result.stdout.splitlines()
+                        if any(label in line.lower() for label in ('vga compatible controller', '3d controller', 'display controller'))), None)
+        except (OSError, subprocess.SubprocessError):
+            pass
     return {"os": platform.platform(), "architecture": platform.machine(),
-            "processor": platform.processor() or "Unknown", "threads": os.cpu_count(), "memory_bytes": memory}
+            "processor": processor or "Unknown", "threads": os.cpu_count(), "memory_bytes": memory, "gpu": gpu}
+
+
+PERFORMANCE_DEFAULTS = {"renderer": "auto", "filter": "nearest", "scale": "2", "ds_threads": "auto", "ds_resolution": "native"}
+PERFORMANCE_VALUES = {"renderer": ("auto", "accelerated", "software"), "filter": ("nearest", "linear"), "scale": ("1", "2", "3", "4"), "ds_threads": ("auto", "default", "1", "2", "3", "4"), "ds_resolution": ("native", "2x", "3x", "4x")}
+
+
+def performance_settings(saved: dict | None, info: dict | None = None) -> dict:
+    """Validate user settings; automatic CPU selection is a conservative heuristic."""
+    saved = saved if isinstance(saved, dict) else {}
+    result = {key: saved.get(key) if saved.get(key) in choices else PERFORMANCE_DEFAULTS[key]
+              for key, choices in PERFORMANCE_VALUES.items()}
+    if result["ds_threads"] == "auto":
+        threads = (info or {}).get("threads") or 0
+        result["ds_threads"] = "2" if threads >= 4 else "default"
+    return result
 
 
 def recommendation(info: dict) -> str:
@@ -66,12 +100,12 @@ def recommendation(info: dict) -> str:
 def load_config(path: Path | None = None) -> dict:
     path = path or data_dir() / "config.json"
     if not path.exists():
-        return {"games": [], "commands": {}, "folders": [], "control_commands": {}, "core_profiles": {}, "active_cores": {}}
+        return {"games": [], "commands": {}, "folders": [], "control_commands": {}, "core_profiles": {}, "active_cores": {}, "performance": {}}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or not isinstance(data.get("games", []), list) or not isinstance(data.get("commands", {}), dict) or not isinstance(data.get("folders", []), list) or not isinstance(data.get("control_commands", {}), dict) or not isinstance(data.get("core_profiles", {}), dict) or not isinstance(data.get("active_cores", {}), dict):
+        if not isinstance(data, dict) or not isinstance(data.get("games", []), list) or not isinstance(data.get("commands", {}), dict) or not isinstance(data.get("folders", []), list) or not isinstance(data.get("control_commands", {}), dict) or not isinstance(data.get("core_profiles", {}), dict) or not isinstance(data.get("active_cores", {}), dict) or not isinstance(data.get("performance", {}), dict):
             raise ValueError("Invalid configuration structure")
-        return {"games": data.get("games", []), "commands": data.get("commands", {}), "folders": data.get("folders", []), "control_commands": data.get("control_commands", {}), "core_profiles": data.get("core_profiles", {}), "active_cores": data.get("active_cores", {})}
+        return {"games": data.get("games", []), "commands": data.get("commands", {}), "folders": data.get("folders", []), "control_commands": data.get("control_commands", {}), "core_profiles": data.get("core_profiles", {}), "active_cores": data.get("active_cores", {}), "performance": data.get("performance", {})}
     except (OSError, ValueError) as exc:
         raise ValueError(f"Could not read configuration {path}: {exc}") from exc
 

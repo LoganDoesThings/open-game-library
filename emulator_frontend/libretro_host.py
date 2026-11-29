@@ -7,12 +7,13 @@ from __future__ import annotations
 import argparse
 import ctypes as C
 import hashlib
+import json
 import os
 import sys
 import time
 from pathlib import Path
 
-from .core import data_dir
+from .core import data_dir, performance_settings
 from .sdl_runtime import find_sdl2
 
 P = C.c_void_p
@@ -38,6 +39,8 @@ class Variable(C.Structure):
     _fields_ = [('key', C.c_char_p), ('value', C.c_char_p)]
 class AudioSpec(C.Structure):
     _fields_ = [('freq', C.c_int), ('format', C.c_uint16), ('channels', C.c_uint8), ('silence', C.c_uint8), ('samples', C.c_uint16), ('padding', C.c_uint16), ('size', C.c_uint32), ('callback', P), ('userdata', P)]
+class RendererInfo(C.Structure):
+    _fields_ = [('name', C.c_char_p), ('flags', U), ('num_texture_formats', U), ('texture_formats', U * 16), ('max_texture_width', C.c_int), ('max_texture_height', C.c_int)]
 
 
 def function(lib, name, args, result):
@@ -46,7 +49,7 @@ def function(lib, name, args, result):
     return fn
 
 class Host:
-    def __init__(self, core_path, game_path, root):
+    def __init__(self, core_path, game_path, root, settings=None):
         self.core_path, self.game_path = Path(core_path), Path(game_path)
         if not self.core_path.is_file() or not self.game_path.is_file():
             raise RuntimeError('Core or game file does not exist.')
@@ -60,6 +63,14 @@ class Host:
         self.core = C.CDLL(str(self.core_path))
         self._core_functions()
         self.pixel_format = 0
+        self.settings = performance_settings(settings, {'threads': os.cpu_count()})
+        resolution = {'native': '256x192', '2x': '512x384', '3x': '768x576', '4x': '1024x768'}.get(self.settings['ds_resolution'])
+        self.option_overrides = {}
+        if self.settings['ds_threads'] != 'default':
+            self.option_overrides[b'desmume_num_cores'] = self.settings['ds_threads'].encode()
+        if resolution:
+            self.option_overrides[b'desmume_internal_resolution'] = resolution.encode()
+        self.capture_frame = False
         self.variables = {}
         self.frame = None
         self.window = self.renderer = self.texture = None
@@ -94,8 +105,10 @@ class Host:
         s = self.s
         for name, args, result in [
             ('SDL_Init',[U],C.c_int), ('SDL_Quit',[],None), ('SDL_GetError',[],C.c_char_p),
+            ('SDL_SetHint',[C.c_char_p,C.c_char_p],C.c_bool),
             ('SDL_CreateWindow',[C.c_char_p,C.c_int,C.c_int,C.c_int,C.c_int,U],P), ('SDL_DestroyWindow',[P],None),
             ('SDL_CreateRenderer',[P,C.c_int,U],P), ('SDL_DestroyRenderer',[P],None),
+            ('SDL_GetRendererInfo',[P,C.POINTER(RendererInfo)],C.c_int),
             ('SDL_CreateTexture',[P,U,C.c_int,C.c_int,C.c_int],P), ('SDL_DestroyTexture',[P],None),
             ('SDL_UpdateTexture',[P,P,P,C.c_int],C.c_int), ('SDL_RenderClear',[P],C.c_int),
             ('SDL_RenderCopy',[P,P,P,P],C.c_int), ('SDL_RenderPresent',[P],None),
@@ -139,7 +152,12 @@ class Host:
                 v = C.cast(data,C.POINTER(Variable)); index = 0
                 while v[index].key:
                     raw = v[index].value or b''
-                    self.variables[v[index].key] = raw.split(b';',1)[-1].strip().split(b'|',1)[0]
+                    choices = [value.strip() for value in raw.split(b';',1)[-1].strip().split(b'|')]
+                    requested = self.option_overrides.get(v[index].key)
+                    selected = requested if requested in choices else choices[0]
+                    self.variables[v[index].key] = selected
+                    if requested:
+                        print(f"Core option {v[index].key.decode(errors='replace')}: {selected.decode(errors='replace')}" + (" (requested value unavailable)" if selected != requested else ""), flush=True)
                     index += 1
                 return True
             if cmd == 15:
@@ -168,7 +186,8 @@ class Host:
         if not data or not width or not height: return
         try:
             if width > 8192 or height > 8192: raise ValueError('Unsupported frame size')
-            self.frame = (C.string_at(data, pitch * height), width, height, pitch, self.pixel_format)
+            if not self.renderer or self.capture_frame:
+                self.frame = (C.string_at(data, pitch * height), width, height, pitch, self.pixel_format)
             if not self.renderer: return
             if self.texture_size != (width,height,self.pixel_format):
                 if self.texture: self.s.SDL_DestroyTexture(self.texture)
@@ -209,6 +228,7 @@ class Host:
         return 0
 
     def run(self, max_frames=0, screenshot=None):
+        self.capture_frame = bool(screenshot)
         if self.core.retro_api_version() != 1: raise RuntimeError('Unsupported libretro API version.')
         info=SystemInfo(); self.core.retro_get_system_info(C.byref(info))
         print('Core:', (info.name or b'?').decode(errors='replace'), (info.version or b'').decode(errors='replace'),flush=True)
@@ -234,10 +254,26 @@ class Host:
         if not width or not height or width > 8192 or height > 8192: raise RuntimeError('Core reported invalid video dimensions.')
         fps=av.timing.fps if 1 <= av.timing.fps <= 240 else 60.0
         print(f'Video: {width}x{height}, {fps:.2f} fps; audio: {av.timing.sample_rate:.0f} Hz',flush=True)
-        self.window=self.s.SDL_CreateWindow(b'Savepoint - Game',0x2FFF0000,0x2FFF0000,width*2,height*2,0x24)
+        scale = int(self.settings['scale'])
+        self.window=self.s.SDL_CreateWindow(b'Savepoint - Game',0x2FFF0000,0x2FFF0000,min(width*scale,4096),min(height*scale,4096),0x24)
         if not self.window: raise RuntimeError('Window creation failed: '+self.error())
-        self.renderer=self.s.SDL_CreateRenderer(self.window,-1,2) or self.s.SDL_CreateRenderer(self.window,-1,1)
+        self.s.SDL_SetHint(b'SDL_RENDER_SCALE_QUALITY', b'1' if self.settings['filter'] == 'linear' else b'0')
+        renderer = self.settings['renderer']
+        if renderer == 'software':
+            self.renderer = self.s.SDL_CreateRenderer(self.window, -1, 1)
+            used = 'software'
+        else:
+            self.renderer = self.s.SDL_CreateRenderer(self.window, -1, 2)
+            used = 'accelerated'
+            if not self.renderer and renderer == 'auto':
+                self.renderer = self.s.SDL_CreateRenderer(self.window, -1, 1)
+                used = 'software fallback'
         if not self.renderer: raise RuntimeError('Renderer creation failed: '+self.error())
+        details = RendererInfo()
+        backend = ''
+        if self.s.SDL_GetRendererInfo(self.renderer, C.byref(details)) == 0 and details.name:
+            backend = ' (' + details.name.decode(errors='replace') + ')'
+        print(f'Renderer: {used}{backend}; scaling: {self.settings["filter"]}; window scale: {scale}x', flush=True)
         if 8000 <= av.timing.sample_rate <= 192000:
             desired=AudioSpec(int(av.timing.sample_rate),0x8010,2,0,1024,0,0,None,None); obtained=AudioSpec()
             self.audio_device=self.s.SDL_OpenAudioDevice(None,0,C.byref(desired),C.byref(obtained),0)
@@ -303,12 +339,15 @@ class Host:
 def main():
     parser=argparse.ArgumentParser(description='Experimental standalone libretro host')
     parser.add_argument('--core',required=True); parser.add_argument('--game',required=True)
+    parser.add_argument('--settings', default='{}', help=argparse.SUPPRESS)
     parser.add_argument('--frames',type=int,default=0,help=argparse.SUPPRESS)
     parser.add_argument('--screenshot',help=argparse.SUPPRESS)
     args=parser.parse_args()
     host=None
     try:
-        host=Host(args.core,args.game,data_dir())
+        options = json.loads(args.settings)
+        if not isinstance(options, dict): raise ValueError('Settings must be a JSON object.')
+        host=Host(args.core,args.game,data_dir(), options)
         host.run(args.frames,args.screenshot)
         return 0
     except Exception as exc:

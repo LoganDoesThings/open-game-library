@@ -6,10 +6,11 @@ import queue
 import threading
 import os
 import sys
+import json
 import tempfile
 from datetime import datetime
 from pathlib import Path
-from .core import SYSTEMS, ScanCancelled, data_dir, load_config, machine_info, recommendation, save_config, scan_folder
+from .core import SYSTEMS, PERFORMANCE_DEFAULTS, PERFORMANCE_VALUES, ScanCancelled, data_dir, load_config, machine_info, recommendation, save_config, scan_folder
 from .controllers import ControllerError, ControllerMonitor
 
 
@@ -31,6 +32,7 @@ class App(tk.Tk):
         self.scan_cancel = None
         self.scan_results = queue.Queue()
         self.last_log = None
+        self.computer_info = machine_info()
         self._build()
         self.change_system()
         self.refresh()
@@ -78,7 +80,7 @@ class App(tk.Tk):
         tk.Label(sidebar, text="◉", bg="#e9e9ed", fg="#1677e8", font=("TkDefaultFont", 24, "bold")).pack(anchor="w", padx=22, pady=(24, 0))
         tk.Label(sidebar, text="OPEN GAME\nLIBRARY", bg="#e9e9ed", fg="#1d1d1f", justify="left", font=("TkDefaultFont", 11, "bold")).pack(anchor="w", padx=24, pady=(5, 28))
         self.nav_buttons = {}
-        for key, label in (("library", "Library"), ("cores", "Cores"), ("input", "Controllers"), ("computer", "This computer")):
+        for key, label in (("library", "Library"), ("cores", "Cores"), ("input", "Controllers"), ("performance", "Performance"), ("computer", "This computer")):
             button = tk.Button(sidebar, text=label, anchor="w", relief="flat", borderwidth=0, padx=14, pady=10, font=("TkDefaultFont", 10, "bold"), bg="#e9e9ed", fg="#4c4c52", activebackground="#dcdce1", command=lambda page=key: self.show_page(page))
             button.pack(fill="x", padx=12, pady=2)
             self.nav_buttons[key] = button
@@ -87,7 +89,7 @@ class App(tk.Tk):
         content = ttk.Frame(shell, padding=(28, 24))
         content.pack(side="left", fill="both", expand=True)
         self.pages = {}
-        for key in ("library", "cores", "input", "computer"):
+        for key in ("library", "cores", "input", "performance", "computer"):
             page = ttk.Frame(content)
             page.grid(row=0, column=0, sticky="nsew")
             self.pages[key] = page
@@ -180,17 +182,60 @@ class App(tk.Tk):
         self.input_timer = None
         self.input_ready = False
 
+        page = self.pages["performance"]
+        ttk.Label(page, text="Performance", style="Heading.TLabel").pack(anchor="w")
+        ttk.Label(page, text="Choose how Savepoint displays games and how DeSmuME runs.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(4, 12))
+        settings_view = ttk.Frame(page)
+        settings_view.pack(fill="both", expand=True)
+        settings_canvas = tk.Canvas(settings_view, bg="#f5f5f7", highlightthickness=0)
+        settings_scroll = ttk.Scrollbar(settings_view, orient="vertical", command=settings_canvas.yview)
+        settings_canvas.configure(yscrollcommand=settings_scroll.set)
+        settings_scroll.pack(side="right", fill="y")
+        settings_canvas.pack(side="left", fill="both", expand=True)
+        settings_body = ttk.Frame(settings_canvas)
+        settings_window = settings_canvas.create_window((0, 0), window=settings_body, anchor="nw")
+        settings_body.bind("<Configure>", lambda _: settings_canvas.configure(scrollregion=settings_canvas.bbox("all")))
+        settings_canvas.bind("<Configure>", lambda event: settings_canvas.itemconfigure(settings_window, width=event.width))
+        saved = self.config_data['performance']
+        self.performance_vars = {}
+        for key, label in (("renderer", "Display renderer"), ("filter", "Image filter"), ("scale", "Initial window scale"), ("ds_threads", "DeSmuME 3D renderer threads"), ("ds_resolution", "DeSmuME 3D internal resolution")):
+            ttk.Label(settings_body, text=label, style="Section.TLabel").pack(anchor="w", pady=(7, 2))
+            value = saved.get(key, PERFORMANCE_DEFAULTS[key])
+            if value not in PERFORMANCE_VALUES[key]:
+                value = PERFORMANCE_DEFAULTS[key]
+            variable = tk.StringVar(value=value)
+            self.performance_vars[key] = variable
+            ttk.Combobox(settings_body, textvariable=variable, values=PERFORMANCE_VALUES[key], state="readonly", width=23).pack(anchor="w")
+        ttk.Label(settings_body, text="Auto uses accelerated display when available and a conservative DS thread setting based on CPU threads. Higher DS 3D resolution costs performance. Core settings apply only when supported and take effect next launch.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(12, 8))
+        row = ttk.Frame(settings_body)
+        row.pack(anchor="w", pady=(0, 8))
+        ttk.Button(row, text="Save settings", style="Accent.TButton", command=self.save_performance).pack(side="left")
+        ttk.Button(row, text="Restore automatic defaults", command=self.reset_performance).pack(side="left", padx=8)
+        self.performance_status = tk.StringVar()
+        ttk.Label(settings_body, textvariable=self.performance_status, style="Muted.TLabel").pack(anchor="w", pady=(0, 8))
+
         page = self.pages["computer"]
         ttk.Label(page, text="This computer", style="Heading.TLabel").pack(anchor="w")
         ttk.Label(page, text="A starting point for your setup.", style="Muted.TLabel").pack(anchor="w", pady=(4, 24))
-        info = machine_info()
+        computer_view = ttk.Frame(page)
+        computer_view.pack(fill="both", expand=True)
+        computer_canvas = tk.Canvas(computer_view, bg="#f5f5f7", highlightthickness=0)
+        computer_scroll = ttk.Scrollbar(computer_view, orient="vertical", command=computer_canvas.yview)
+        computer_canvas.configure(yscrollcommand=computer_scroll.set)
+        computer_scroll.pack(side="right", fill="y")
+        computer_canvas.pack(side="left", fill="both", expand=True)
+        computer_body = ttk.Frame(computer_canvas)
+        computer_window = computer_canvas.create_window((0, 0), window=computer_body, anchor="nw")
+        computer_body.bind("<Configure>", lambda _: computer_canvas.configure(scrollregion=computer_canvas.bbox("all")))
+        computer_canvas.bind("<Configure>", lambda event: computer_canvas.itemconfigure(computer_window, width=event.width))
+        info = self.computer_info
         ram = f'{info["memory_bytes"] / 1024**3:.1f} GiB' if info["memory_bytes"] else "Unknown"
-        for label, value in (("Operating system", info["os"]), ("Architecture", info["architecture"]), ("Processor", info["processor"]), ("CPU threads", str(info["threads"] or "Unknown")), ("Memory", ram)):
-            ttk.Label(page, text=label.upper(), style="Muted.TLabel").pack(anchor="w", pady=(12, 2))
-            ttk.Label(page, text=value, wraplength=560).pack(anchor="w")
-        ttk.Label(page, text="RECOMMENDATION", style="Muted.TLabel").pack(anchor="w", pady=(20, 2))
-        ttk.Label(page, text=recommendation(info), wraplength=560).pack(anchor="w")
-        ttk.Label(page, text="This is general guidance, not a benchmark.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(8, 0))
+        for label, value in (("Operating system", info["os"]), ("Architecture", info["architecture"]), ("Processor", info["processor"]), ("CPU threads", str(info["threads"] or "Unknown")), ("Memory", ram), ("Graphics", info["gpu"] or "Not detected")):
+            ttk.Label(computer_body, text=label.upper(), style="Muted.TLabel").pack(anchor="w", pady=(12, 2))
+            ttk.Label(computer_body, text=value, wraplength=560).pack(anchor="w")
+        ttk.Label(computer_body, text="RECOMMENDATION", style="Muted.TLabel").pack(anchor="w", pady=(20, 2))
+        ttk.Label(computer_body, text=recommendation(info), wraplength=560).pack(anchor="w")
+        ttk.Label(computer_body, text="This is general guidance, not a benchmark.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(8, 0))
         self.show_page("library")
 
     def show_page(self, page):
@@ -202,6 +247,16 @@ class App(tk.Tk):
 
     def change_system(self):
         self.refresh_cores()
+
+    def save_performance(self):
+        self.config_data['performance'] = {key: variable.get() for key, variable in self.performance_vars.items()}
+        if self.persist():
+            self.performance_status.set('Saved. Changes apply to the next game launch.')
+
+    def reset_performance(self):
+        for key, variable in self.performance_vars.items():
+            variable.set(PERFORMANCE_DEFAULTS[key])
+        self.save_performance()
 
     def refresh_cores(self):
         system = self.system.get()
@@ -497,6 +552,7 @@ class App(tk.Tk):
                 args = [sys.executable, "--host", "--core", profile["core"], "--game", game["path"]]
             else:
                 args = [sys.executable, "-m", "emulator_frontend.libretro_host", "--core", profile["core"], "--game", game["path"]]
+            args += ['--settings', json.dumps(self.config_data['performance'])]
             log_dir = data_dir() / "logs"
             log_dir.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", prefix="launch-", suffix=".log", dir=log_dir, delete=False) as log:

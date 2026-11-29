@@ -2,7 +2,7 @@ import tempfile
 import unittest
 import threading
 from pathlib import Path
-from emulator_frontend.core import ScanCancelled, load_config, recommendation, save_config, scan_folder
+from emulator_frontend.core import ScanCancelled, load_config, performance_settings, recommendation, save_config, scan_folder
 
 
 class CoreTests(unittest.TestCase):
@@ -17,7 +17,7 @@ class CoreTests(unittest.TestCase):
     def test_configuration_round_trip(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "data" / "config.json"
-            data = {"games": [{"name": "A", "system": "Nintendo DS", "path": "/a"}], "commands": {}, "folders": [], "control_commands": {}, "core_profiles": {}, "active_cores": {}}
+            data = {"games": [{"name": "A", "system": "Nintendo DS", "path": "/a"}], "commands": {}, "folders": [], "control_commands": {}, "core_profiles": {}, "active_cores": {}, "performance": {}}
             save_config(data, path)
             self.assertEqual(load_config(path), data)
 
@@ -32,6 +32,15 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(load_config(path)["control_commands"], {})
             self.assertEqual(load_config(path)["core_profiles"], {})
             self.assertEqual(load_config(path)["active_cores"], {})
+            self.assertEqual(load_config(path)["performance"], {})
+
+    def test_performance_auto_and_invalid_values(self):
+        self.assertEqual(performance_settings({}, {"threads": 8})['ds_threads'], '2')
+        self.assertEqual(performance_settings({}, {"threads": 2})['ds_threads'], 'default')
+        settings = performance_settings({'renderer': 'invalid', 'scale': '99', 'ds_threads': '4'}, {'threads': 8})
+        self.assertEqual(settings['renderer'], 'auto')
+        self.assertEqual(settings['scale'], '2')
+        self.assertEqual(settings['ds_threads'], '4')
 
     def test_cancel_scan_discards_results(self):
         with tempfile.TemporaryDirectory() as directory:

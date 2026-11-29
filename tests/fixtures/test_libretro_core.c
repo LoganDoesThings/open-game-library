@@ -8,6 +8,7 @@ struct geometry { unsigned w,h,mw,mh; float aspect; };
 struct timing { double fps, rate; };
 struct av { struct geometry geometry; struct timing timing; };
 struct game { const char *path; const void *data; size_t size; const char *meta; };
+struct variable { const char *key; const char *value; };
 static bool (*env)(unsigned,void *);
 static void (*video)(const void *,unsigned,unsigned,size_t);
 static void (*sample)(int16_t,int16_t);
@@ -24,10 +25,10 @@ void retro_set_input_state(int16_t (*f)(unsigned,unsigned,unsigned,unsigned)){ i
 unsigned retro_api_version(void){ return 1; }
 void retro_get_system_info(struct info *i){ *i=(struct info){"Test core","1","test",true,false}; }
 void retro_get_system_av_info(struct av *a){ *a=(struct av){{2,2,2,2,1.0f},{60.0,44100.0}}; }
-void retro_init(void){}
+void retro_init(void){ static const struct variable options[]={{"desmume_num_cores", "CPU cores; 1|2|4"},{NULL,NULL}}; env(16,(void *)options); }
 void retro_deinit(void){}
 bool retro_load_game(const struct game *g){ unsigned pixel=2; return !getenv("SAVEPOINT_TEST_REJECT") && g && g->path && env(10,&pixel); }
 void retro_unload_game(void){}
 void *retro_get_memory_data(unsigned id){ return id==0 ? save_data : NULL; }
 size_t retro_get_memory_size(unsigned id){ return id==0 ? sizeof(save_data) : 0; }
-void retro_run(void){ static uint16_t frame[4]={0xf800,0x07e0,0x001f,0xffff}; poll(); (void)input(0,1,0,0); video(frame,2,2,4); save_data[0]++; }
+void retro_run(void){ static uint16_t frame[4]={0xf800,0x07e0,0x001f,0xffff}; struct variable option={"desmume_num_cores",NULL}; if (env(15,&option) && option.value) save_data[1]=(unsigned char)atoi(option.value); poll(); (void)input(0,1,0,0); video(frame,2,2,4); save_data[0]++; }

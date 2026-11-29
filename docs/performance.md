@@ -1,0 +1,17 @@
+# Performance settings
+
+The **Performance** page controls how the standalone host presents software-rendered frames. Changes apply to the next game launch. Automatic mode is a conservative starting point, not a benchmark or guarantee. Savepoint does not overclock, change system-wide power settings, install drivers, or modify other applications.
+
+- **Display renderer:** `auto` tries SDL's accelerated renderer, then software; `accelerated` requires acceleration and reports failure if unavailable; `software` chooses the SDL software renderer. This accelerates presentation of software frames and is not libretro hardware-rendering support.
+- **Image filter:** `nearest` preserves hard pixel edges; `linear` smooths the scaled image. Neither raises the emulated game's internal resolution.
+- **Initial window scale:** opens the window at 1x–4x the core-reported image size (bounded to 4096 pixels per dimension). It changes the window, not the core's graphics detail.
+- **DeSmuME 3D renderer threads:** `auto` selects two when the OS reports at least four logical CPUs, otherwise uses the core default. You can select the core default or 1–4 threads explicitly. More workers may use more CPU and are not necessarily faster for every game.
+- **DeSmuME 3D internal resolution:** native, 2x, 3x, or 4x. Higher values can improve 3D detail but use more resources; some DS elements may not benefit. Set back to native if performance suffers.
+
+The host applies the DeSmuME settings only if the selected core advertises the option and requested value. Unsupported settings fall back to the core's advertised default and are reported in the launch log. These settings do not enable Dolphin, 3DS hardware rendering, save-state management, or other unsupported core features. **This computer** shows CPU and memory information; GPU detection is best effort (NVIDIA's management tool or Linux PCI data), and detection does not prove that a particular API or core works.
+
+## Local test
+
+On the project owner's Intel i7-2600 / NVIDIA GTX 970 Linux computer, an unthrottled headless SoulSilver intro test used the same DeSmuME core, 300 warmup frames and 3,600 measured frames. Two runs each produced the following mean processing rates: one worker 484.67, two workers 496.20, and four workers 504.57 frames per second. The final framebuffer hashes matched. Four workers consumed more process CPU time in this test. The differences are small, the sample is limited, and this is not a displayed frame-rate or whole-game test. Two workers were chosen as a conservative default for machines reporting at least four logical CPUs; users can change it. Results are in [the JSON record](../benchmarks/results/desmume-threads-linux-x86_64.json).
+
+Separately, isolated 900-frame runs of SoulSilver initialized SDL's accelerated renderer and completed with both the automatic settings (native resolution, two workers) and a manual test (2x internal resolution, four workers, linear filter). Logs reported the expected core settings and frame dimensions. These tests did not validate gameplay, controller input, save/reload, or audio quality. GPU hardware acceleration for libretro cores remains unimplemented.

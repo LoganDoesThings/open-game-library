@@ -1,0 +1,62 @@
+[
+  {
+    "host": "python",
+    "frames": 3600,
+    "seconds": 7.378490931994747,
+    "cpu_seconds": 7.368949000000001,
+    "fps": 487.9046451611961,
+    "video_callbacks": 3900,
+    "frame_sha256": "a6a8ae312abb5a1f98fd3d5b9077f5ba47833cc5496799e652cd05d62961db30",
+    "threads_setting": "1"
+  },
+  {
+    "host": "python",
+    "frames": 3600,
+    "seconds": 7.433529026995529,
+    "cpu_seconds": 8.227971,
+    "fps": 484.29218301647524,
+    "video_callbacks": 3900,
+    "frame_sha256": "a6a8ae312abb5a1f98fd3d5b9077f5ba47833cc5496799e652cd05d62961db30",
+    "threads_setting": "2"
+  },
+  {
+    "host": "python",
+    "frames": 3600,
+    "seconds": 7.190184285005671,
+    "cpu_seconds": 8.724763,
+    "fps": 500.68257742814734,
+    "video_callbacks": 3900,
+    "frame_sha256": "a6a8ae312abb5a1f98fd3d5b9077f5ba47833cc5496799e652cd05d62961db30",
+    "threads_setting": "4"
+  },
+  {
+    "host": "python",
+    "frames": 3600,
+    "seconds": 7.080158777011093,
+    "cpu_seconds": 8.562838,
+    "fps": 508.4631734091914,
+    "video_callbacks": 3900,
+    "frame_sha256": "a6a8ae312abb5a1f98fd3d5b9077f5ba47833cc5496799e652cd05d62961db30",
+    "threads_setting": "4"
+  },
+  {
+    "host": "python",
+    "frames": 3600,
+    "seconds": 7.0850635890092235,
+    "cpu_seconds": 7.7349749999999995,
+    "fps": 508.1111770943787,
+    "video_callbacks": 3900,
+    "frame_sha256": "a6a8ae312abb5a1f98fd3d5b9077f5ba47833cc5496799e652cd05d62961db30",
+    "threads_setting": "2"
+  },
+  {
+    "host": "python",
+    "frames": 3600,
+    "seconds": 7.477581843995722,
+    "cpu_seconds": 7.475118,
+    "fps": 481.4390634708591,
+    "video_callbacks": 3900,
+    "frame_sha256": "a6a8ae312abb5a1f98fd3d5b9077f5ba47833cc5496799e652cd05d62961db30",
+    "threads_setting": "1"
+  }
+]

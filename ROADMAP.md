@@ -17,7 +17,8 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 ### Newer consoles
 
 - [ ] Implement and validate libretro hardware contexts, core options, firmware and writable storage required by experimental PS3, PS4, original Xbox, and Xbox 360 cores.
-- [ ] Research compatible PS5 and Xbox One core approaches as projects mature; their entries remain library-only.
+- [x] Identify experimental PS5 and Xbox One projects and document their integration and hardware limits.
+- [ ] Prototype a native PS5 backend on compatible hardware and investigate a viable Linux Xbox One backend; both entries remain library-only.
 - [ ] Validate real games, controller support, licensing, and Linux performance separately for each system.
 
 ### A reliable standalone core host

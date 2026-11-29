@@ -6,7 +6,7 @@ Savepoint can organize selected files for PlayStation 3, PlayStation 4, PlayStat
 | --- | --- | --- |
 | PlayStation 3 | An [RPCS3 libretro core](https://docs.libretro.com/library/rpcs3/) exists. It needs PS3 firmware and has substantial CPU/GPU requirements. | Category and selected file recognition; core is not tested here and host support is incomplete. |
 | PlayStation 4 | An [experimental shadPS4 libretro core](https://github.com/WizzardSK/shadps4-libretro) exists; its project reports early testing and Vulkan requirements. | Category and selected file recognition; core is not tested here and host support is incomplete. |
-| PlayStation 5 | Emulation projects are early research; no compatible PS5 core is integrated or validated here. | Library only; launching is disabled. |
+| PlayStation 5 | Experimental PS5 projects exist, including [RPS5E](https://github.com/keklick1337/rps5e); no compatible PS5 core is integrated or validated here. | Library only; launching is disabled. |
 | Original Xbox | An experimental [xemu libretro core](https://docs.libretro.com/library/xemu/) exists. It needs console files and a writable virtual hard disk; its documented game format is XISO. | Category and selected file recognition; core is not tested here and host graphics support is incomplete. |
 | Xbox 360 | An experimental [Xenia Edge libretro core](https://docs.libretro.com/library/xenia_edge/) exists and requests Vulkan or Direct3D 12. | Category and selected file recognition; the requested graphics interfaces are not supported by this host yet. |
 | Xbox One | Research projects such as [XValkyrie](https://github.com/sammwyy/xvalkyrie) are experimental and platform-specific. | Library only; no compatible core is integrated, and launching is disabled. |
@@ -16,3 +16,5 @@ Cores and firmware are not bundled, installed, or downloaded. The standalone hos
 For PS3, the scanner recognizes `PS3_DISC.SFB`, `PARAM.SFO`, and selected image/package formats; it recognizes `EBOOT.BIN` as a specific entry point rather than treating every `.bin` as a game. It prefers the disc marker when a typical disc folder also contains metadata and an executable. PS4 and PS5 `EBOOT.BIN` entry points are also recognized. Xbox One `.xvc` entries are placeholders for organization; they are not decrypted or playable by Savepoint. These heuristics do not identify game updates and DLC or cover every format and folder layout.
 
 A 512 MiB limit applies when a core asks the frontend to load an entire content file into RAM. Cores that support full-path loading are handed a path instead. The app exposes an `assets` directory to cores as a foundation for future content handling; this does not implement console installation or save management.
+
+See [PS5 and Xbox One integration research](ps5-xbox-one-research.md) for candidate projects, hardware requirements and the proposed path to native integration.

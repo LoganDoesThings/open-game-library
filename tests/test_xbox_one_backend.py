@@ -47,6 +47,21 @@ class XboxOneBackendTests(unittest.TestCase):
         self.assertEqual(run.call_args.args[0], [str(self.bridge), 'capabilities'])
 
     @patch('emulator_frontend.xbox_one_backend.subprocess.run')
+    def test_manifest_plan_and_bounds(self, run):
+        run.return_value = SimpleNamespace(stdout=json.dumps({'protocol': 1, 'execution': True}))
+        manifest = self.root / 'AppxManifest.xml'
+        manifest.write_text('<Package/>')
+        plan = prepare_launch(manifest, self.bridge, self.root, platform='win32')
+        self.assertEqual(plan['command'][2], str(manifest))
+        manifest.write_bytes(b'')
+        with self.assertRaisesRegex(ValueError, 'manifest'):
+            prepare_launch(manifest, self.bridge, self.root, platform='win32')
+        unrelated = self.root / 'other.xml'
+        unrelated.write_text('<Package/>')
+        with self.assertRaisesRegex(ValueError, 'unpacked'):
+            prepare_launch(unrelated, self.bridge, self.root, platform='win32')
+
+    @patch('emulator_frontend.xbox_one_backend.subprocess.run')
     def test_incompatible_bridge_rejected(self, run):
         run.return_value = SimpleNamespace(stdout='{"protocol": 2, "execution": true}')
         with self.assertRaisesRegex(ValueError, 'protocol'):

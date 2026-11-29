@@ -72,6 +72,23 @@ class ModernInspectionTests(unittest.TestCase):
         with patch('emulator_frontend.modern_inspection.data_dir', return_value=self.root):
             report = inspect_game('Xbox One', self.game)
         self.assertIn('XValkyrie preflight status: package unsupported', report)
+        manifest = self.root / 'AppxManifest.xml'
+        manifest.write_text('<Package><Identity Name="Sample"/><Applications><Application Id="Test" Executable="game.exe"/></Applications></Package>')
+        (self.root / 'game.exe').write_bytes(b'MZnot a real PE')
+        with patch('emulator_frontend.modern_inspection.data_dir', return_value=self.root):
+            report = inspect_game('Xbox One', manifest)
+        self.assertIn('Unpacked title manifest selected', report)
+        self.assertIn('executable game.exe', report)
+        self.assertIn('XValkyrie preflight status: invalid image', report)
+        # A manifest may not point through a symlink to a file outside its title folder.
+        title = self.root / 'nested-title'
+        title.mkdir()
+        (title / 'escape.exe').symlink_to(self.root / 'game.exe')
+        escaped = title / 'AppxManifest.xml'
+        escaped.write_text('<Package><Identity Name="Sample"/><Applications><Application Id="Test" Executable="escape.exe"/></Applications></Package>')
+        with patch('emulator_frontend.modern_inspection.data_dir', return_value=self.root):
+            report = inspect_game('Xbox One', escaped)
+        self.assertIn('Refusing an executable outside the title directory', report)
 
     def test_missing_adapter_and_unsupported_system(self):
         self.game.write_bytes(b'\x4f\x15\x3d\x1d')

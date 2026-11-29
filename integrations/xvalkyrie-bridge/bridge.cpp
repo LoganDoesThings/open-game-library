@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Savepoint's isolated bridge to XValkyrie's upstream preflight library.
 #include "launcher/launch.hpp"
+#include <algorithm>
+#include <cwctype>
 #include <exception>
 #include <filesystem>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 
 #if defined(_WIN32) && defined(SAVEPOINT_XV_EXPERIMENTAL_EXECUTION)
@@ -11,8 +14,29 @@
 #include "runtime/console.hpp"
 #endif
 
+static bool is_title_manifest(const std::filesystem::path &path) {
+    auto filename = path.filename().wstring();
+    std::transform(filename.begin(), filename.end(), filename.begin(),
+                   [](wchar_t c) { return static_cast<wchar_t>(std::towlower(c)); });
+    return filename == L"appxmanifest.xml" || filename == L"microsoftgame.config";
+}
+
+static std::filesystem::path resolve_title_entry(const std::filesystem::path &path) {
+    const auto entry = xv::title_executable(path);
+    if (is_title_manifest(path)) {
+        // A manifest must not redirect a reader or worker outside its title directory.
+        const auto base = std::filesystem::canonical(path.parent_path());
+        const auto resolved = std::filesystem::canonical(entry);
+        const auto relative = std::filesystem::relative(resolved, base);
+        if (relative.empty() || relative.is_absolute() || *relative.begin() == "..")
+            throw std::runtime_error("Refusing an executable outside the title directory.");
+    }
+    return entry;
+}
+
 static int inspect(const std::filesystem::path &path) {
     try {
+        if (is_title_manifest(path)) (void)resolve_title_entry(path);
         const auto result = xv::launch_title(path);
         std::cout << "XValkyrie preflight status: ";
         switch (result.status) {
@@ -47,7 +71,7 @@ static int capabilities() {
 // Runs guest code in this worker process. This process is NOT a security sandbox.
 static int experimental_run(const std::filesystem::path &path, const std::filesystem::path &storage) {
     try {
-        const auto entry = xv::title_executable(path);
+        const auto entry = resolve_title_entry(path);
         const auto bytes = xv::host::read_snapshot(entry, 256 * 1024 * 1024);
         const auto target = xv::runtime::title_target(bytes);
         if (!target || *target != xv::Target::durango) {

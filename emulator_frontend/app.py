@@ -534,7 +534,7 @@ class App(tk.Tk):
     def add_game(self):
         system = self.system.get()
         path = filedialog.askopenfilename(parent=self, title="Choose a game for " + system,
-                                          filetypes=[("Recognized game files", " ".join([*("*" + suffix for suffix in SYSTEMS[system]), *(["eboot.bin", "EBOOT.BIN"] if system.startswith("PlayStation") else [])])), ("All files", "*")])
+                                          filetypes=[("Recognized game files", " ".join([*("*" + suffix for suffix in SYSTEMS[system]), *(["eboot.bin", "EBOOT.BIN"] if system.startswith("PlayStation") else []), *(["AppxManifest.xml", "MicrosoftGame.config"] if system == "Xbox One" else [])])), ("All files", "*")])
         if not path:
             return
         file = Path(path).absolute()

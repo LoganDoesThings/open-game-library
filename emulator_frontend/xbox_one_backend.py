@@ -14,6 +14,8 @@ import sys
 from .core import data_dir
 
 MAX_EXECUTABLE_SIZE = 256 * 1024 * 1024
+MAX_MANIFEST_SIZE = 1024 * 1024
+MANIFEST_NAMES = {"appxmanifest.xml", "microsoftgame.config"}
 
 
 def prepare_launch(game, bridge, root, *, platform=None):
@@ -23,13 +25,19 @@ def prepare_launch(game, bridge, root, *, platform=None):
     game, bridge, root = Path(game).absolute(), Path(bridge).absolute(), Path(root).absolute()
     if not bridge.is_file():
         raise ValueError('The experimental XValkyrie bridge executable is not installed.')
-    if not game.is_file() or game.suffix.lower() != '.exe':
-        raise ValueError('Select an existing unpacked Xbox One .exe; XVC packages are not supported.')
-    if game.stat().st_size > MAX_EXECUTABLE_SIZE:
-        raise ValueError('The executable exceeds the 256 MiB upstream snapshot limit.')
-    with game.open('rb') as file:
-        if file.read(2) != b'MZ':
-            raise ValueError('The selected file does not have a PE executable signature.')
+    if not game.is_file():
+        raise ValueError('Select an existing unpacked Xbox One executable or title manifest.')
+    if game.name.casefold() in MANIFEST_NAMES:
+        if not 0 < game.stat().st_size <= MAX_MANIFEST_SIZE:
+            raise ValueError('The title manifest must contain between 1 byte and 1 MiB.')
+    elif game.suffix.lower() == '.exe':
+        if game.stat().st_size > MAX_EXECUTABLE_SIZE:
+            raise ValueError('The executable exceeds the 256 MiB upstream snapshot limit.')
+        with game.open('rb') as file:
+            if file.read(2) != b'MZ':
+                raise ValueError('The selected file does not have a PE executable signature.')
+    else:
+        raise ValueError('Select an unpacked Xbox One executable or title manifest; XVC packages are not supported.')
     try:
         result = subprocess.run([str(bridge), 'capabilities'], capture_output=True, text=True,
                                 timeout=10, check=True)
@@ -49,7 +57,7 @@ def prepare_launch(game, bridge, root, *, platform=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Experimental Xbox One backend test harness')
     parser.add_argument('--bridge', required=True, help='Built Savepoint XValkyrie bridge')
-    parser.add_argument('--game', required=True, help='Unpacked Xbox One executable')
+    parser.add_argument('--game', required=True, help='Unpacked Xbox One executable or title manifest')
     parser.add_argument('--execute', action='store_true', help='Run guest code on Windows (not sandboxed)')
     args = parser.parse_args(argv)
     try:

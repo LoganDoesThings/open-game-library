@@ -40,6 +40,8 @@ def is_game_file(path: Path, system: str) -> bool:
     """Match only selected content formats; a match does not prove compatibility."""
     if system not in SYSTEMS:
         return False
+    if system == 'Xbox One' and path.name.casefold() in {'appxmanifest.xml', 'microsoftgame.config'}:
+        return True
     if system in {"PlayStation 3", "PlayStation 4", "PlayStation 5"} and path.name.casefold() == 'eboot.bin':
         return True
     return path.suffix.lower() in SYSTEMS[system]
@@ -47,6 +49,8 @@ def is_game_file(path: Path, system: str) -> bool:
 
 def game_name(path: Path, system: str) -> str:
     """Make common folder-based PS3 and PS4 entry points distinguishable."""
+    if system == 'Xbox One' and path.name.casefold() in {'appxmanifest.xml', 'microsoftgame.config'}:
+        return path.parent.name or path.stem
     if system.startswith('PlayStation') and path.name.casefold() in {'ps3_disc.sfb', 'param.sfo', 'eboot.bin'}:
         parent = path.parent
         if parent.name.casefold() == 'usrdir':

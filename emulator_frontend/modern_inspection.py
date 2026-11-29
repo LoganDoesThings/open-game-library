@@ -18,7 +18,9 @@ def inspect_game(system, path):
         prefix = source.read(4096)
     result = [f'System: {system}', f'File: {path.name}', f'Size: {path.stat().st_size:,} bytes', '']
     if system == 'Xbox One':
-        if prefix.startswith(b'MZ'):
+        if path.name.casefold() in {'appxmanifest.xml', 'microsoftgame.config'}:
+            result.append('Unpacked title manifest selected; its executable needs upstream inspection.')
+        elif prefix.startswith(b'MZ'):
             result.append('Windows PE signature found; the target and playability are not established.')
         elif len(prefix) < 0x208:
             result.append('File is too short to contain an XVD signature.')
@@ -40,7 +42,7 @@ def inspect_game(system, path):
                 result.append(detail or 'XValkyrie preflight returned no details.')
             except (OSError, subprocess.TimeoutExpired) as exc:
                 result.append(f'XValkyrie preflight could not finish: {exc}')
-        elif prefix.startswith(b'MZ'):
+        elif prefix.startswith(b'MZ') or path.name.casefold() in {'appxmanifest.xml', 'microsoftgame.config'}:
             result.append('Optional XValkyrie preflight bridge is not installed; see docs/xvalkyrie-bridge.md.')
         result.append('Xbox One emulation and XVC package opening are not integrated.')
     else:

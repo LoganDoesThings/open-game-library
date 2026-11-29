@@ -26,7 +26,7 @@ SYSTEMS = {
 
 CONSOLE_NOTES = {
     "Nintendo Switch": "Library only: no Switch engine or firmware integration is available.",
-    "PlayStation 3": "Experimental RPCS3 core initialized OpenGL in a smoke test; no PS3 game validated. Firmware and more host support are required.",
+    "PlayStation 3": "A PS3 homebrew title reached its main screen with RPCS3. Commercial games, controls and saves remain unvalidated.",
     "PlayStation 4": "Experimental core exists; compatibility and required graphics support are not yet validated in Savepoint.",
     "PlayStation 5": "Library only: no supported PS5 core is integrated in Savepoint.",
     "Xbox": "Experimental xemu core loaded in a smoke test; no Xbox game validated. Console boot files are required.",

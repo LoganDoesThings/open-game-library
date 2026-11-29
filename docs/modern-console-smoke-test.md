@@ -19,3 +19,5 @@ xenia_edge_libretro.so   8cf8ac05bf76b710e7edd3bf9ac3b2b2bccf96132c1bf4a6e159822
 ```
 
 The cores were fetched from the [Libretro Linux nightly build directory](https://buildbot.libretro.com/nightly/linux/x86_64/latest/), whose `latest` files can change. Requirements and options: [RPCS3](https://docs.libretro.com/library/rpcs3/), [xemu](https://docs.libretro.com/library/xemu/), [Xenia Edge](https://docs.libretro.com/library/xenia_edge/). Cores and system files are not included in this repository.
+
+Follow-up experiments with open Xbox boot alternatives and PS3 homebrew are in [open console test content](open-console-test-content.md).

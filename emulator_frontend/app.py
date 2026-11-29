@@ -11,6 +11,7 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 from .core import SYSTEMS, CONSOLE_NOTES, LIBRARY_ONLY, PERFORMANCE_DEFAULTS, PERFORMANCE_VALUES, ScanCancelled, data_dir, game_name, is_game_file, load_config, machine_info, recommendation, save_config, scan_folder
+from .modern_inspection import inspect_game
 from .controllers import ControllerError, ControllerMonitor
 from .console_setup import DIRECTORIES, NOTES, import_file, prepare_directories, safe_destination, slots_for, system_root
 
@@ -142,6 +143,7 @@ class App(tk.Tk):
         ttk.Button(actions, text="Remove", command=self.remove).pack(side="left")
         ttk.Button(actions, text="Manage folders", command=self.manage_folders).pack(side="left", padx=6)
         ttk.Button(actions, text="Game options", command=self.game_options).pack(side="left")
+        ttk.Button(actions, text="Inspect", command=self.inspect_selected).pack(side="left", padx=6)
         ttk.Label(page, textvariable=self.status, style="Muted.TLabel", wraplength=600).pack(side="bottom", anchor="w", pady=(10, 0))
         actions.pack(side="bottom", fill="x", pady=(14, 0))
         table.pack(fill="both", expand=True)
@@ -631,6 +633,25 @@ class App(tk.Tk):
         if self.persist():
             self.refresh()
             self.status.set("Game removed from the library. Its file was not deleted.")
+
+    def inspect_selected(self):
+        index = self.selected()
+        if index is None:
+            self.status.set("Select a game first.")
+            return
+        game = self.config_data["games"][index]
+        if game["system"] not in {"PlayStation 5", "Xbox One"}:
+            messagebox.showinfo("Inspect game", "Inspection is currently available for PlayStation 5 and Xbox One entries.", parent=self)
+            return
+        self.status.set("Inspecting selected file…")
+        def worker():
+            try:
+                detail = inspect_game(game["system"], game["path"])
+                title = "Game inspection"
+            except (OSError, ValueError) as exc:
+                title, detail = "Inspection failed", str(exc)
+            self.after(0, lambda: (self.status.set("Inspection finished."), messagebox.showinfo(title, detail, parent=self)))
+        threading.Thread(target=worker, daemon=True).start()
 
     def game_options(self):
         index = self.selected()

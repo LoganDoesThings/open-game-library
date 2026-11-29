@@ -1,6 +1,6 @@
 # PS5 and Xbox One integration research
 
-Reviewed 2026-11-28. The projects below are leads, not integrations or independently verified compatibility results. Their reported status and requirements can change. Savepoint's PS5 and Xbox One entries remain library-only; it does not currently run these projects or provide their system services.
+Reviewed 2026-11-28. The projects below are research leads; Savepoint now optionally uses RPS5E’s SELF header parser as described in [file inspection](modern-console-inspection.md), but does not integrate either emulator engine. Their reported status and requirements can change. Savepoint's PS5 and Xbox One entries remain library-only; it does not currently run these projects or provide their system services.
 
 ## Why simply choosing a core does not work
 
@@ -26,4 +26,4 @@ The checked machine has an Intel i7-2600 and NVIDIA GTX 970. The CPU flags repor
 3. Investigate an Xbox One engine's Windows dependencies and whether a supported Linux route exists; build and test a backend only when the upstream technology and required APIs permit it.
 4. Add input, graphics, storage, error handling, compatibility checks, licensing and reproducible packaging before calling either system supported.
 
-The projects do not supply copyrighted games, keys or firmware. No third-party emulator code or binaries were added or run as part of this research.
+The projects do not supply copyrighted games, keys or firmware. The optional inspector links RPS5E’s ps5elf parser when built; no third-party emulator engine is bundled.

@@ -1,0 +1,9 @@
+[package]
+name = "savepoint-rps5e-inspector"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-only"
+publish = false
+
+[dependencies]
+ps5elf = { git = "https://github.com/keklick1337/rps5e.git", rev = "22e26be3326a3d06fe1f5dd937a0fa8fcf996196" }

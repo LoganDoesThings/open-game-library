@@ -17,10 +17,10 @@ SYSTEMS = {
     "Wii": (".wbfs", ".rvz", ".gcz", ".iso"),
     "PlayStation 3": (".sfb", ".sfo", ".iso", ".pkg", ".self", ".elf"),
     "PlayStation 4": (".pkg",),
-    "PlayStation 5": (".pkg", ".elf"),
+    "PlayStation 5": (".pkg", ".elf", ".self"),
     "Xbox": (".iso", ".xiso"),
     "Xbox 360": (".iso", ".xex", ".zar", ".xcp", ".m3u"),
-    "Xbox One": (".xvc",),
+    "Xbox One": (".xvc", ".xvd"),
 }
 
 CONSOLE_NOTES = {

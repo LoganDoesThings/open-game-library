@@ -5,3 +5,5 @@ build/
 dist/
 *.egg-info/
 /benchmarks/rust_core_bench/target/
+
+/integrations/rps5e-inspector/target/

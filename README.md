@@ -20,6 +20,10 @@ One simple library for games from different systems, with interchangeable libret
 | **Modern-console inspection** | Inspect XVD headers and optionally use RPS5E’s PS5 SELF header parser; neither feature runs games. |
 | **Performance** | Hardware information, automatic starting settings, display scaling, and supported DeSmuME 3D controls. |
 
+## Documentation site
+
+Visit the [Savepoint documentation site](https://logandoesthings.github.io/open-game-library/) for setup, current platform status, features, and the roadmap. Its source is maintained in [`docs/`](docs/index.html).
+
 ## Getting started
 
 You need Python 3.10+ with Tk, the SDL2 runtime, a compatible libretro core and your own game files.

@@ -25,7 +25,8 @@ class VulkanQueueTests(unittest.TestCase):
         self.assertTrue(report['message'])
         if report['success']:
             self.assertTrue(report['device'])
-            self.assertIn('command buffer', report['message'])
+            self.assertIn('readback verified', report['message'])
+            self.assertEqual(report['bytes_verified'], 64)
 
 
 if __name__ == '__main__':

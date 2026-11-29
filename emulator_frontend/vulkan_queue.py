@@ -1,6 +1,6 @@
 """An isolated Vulkan graphics-queue smoke test, not a libretro video backend.
 
-Creates a logical device and submits an empty command buffer. Presentation and
+Creates a logical device and verifies an image-to-buffer readback. Presentation and
 libretro Vulkan context negotiation are intentionally not provided here.
 """
 from __future__ import annotations
@@ -10,6 +10,7 @@ import json
 import sys
 
 from .vulkan_probe import ApplicationInfo, InstanceCreateInfo
+from .vulkan_transfer import TransferBuffer, VulkanTestImage
 
 P = C.c_void_p
 U = C.c_uint32
@@ -136,13 +137,25 @@ def run_queue_test():
                     command = P()
                     _check(allocate(device, C.byref(alloc_info), C.byref(command)), 'Command buffer allocation')
                     begin_info = CommandBufferBeginInfo(42, None, 1, None)  # one-time submit
-                    _check(begin(command, C.byref(begin_info)), 'Command buffer begin')
-                    _check(end(command), 'Command buffer end')
-                    submit_info = SubmitInfo(4, None, 0, None, None, 1, C.pointer(command), 0, None)
-                    _check(submit(queue, 1, C.byref(submit_info), 0), 'Graphics queue submission')
-                    _check(wait(queue), 'Graphics queue completion')
-                    return {'success': True, 'device': device_name,
-                            'message': 'A Vulkan graphics queue completed an empty command buffer.'}
+                    transfer = TransferBuffer(lib, physical, device)
+                    image = None
+                    try:
+                        image = VulkanTestImage(lib, physical, device)
+                        _check(begin(command, C.byref(begin_info)), 'Command buffer begin')
+                        image.record_copy(command, transfer)
+                        _check(end(command), 'Command buffer end')
+                        submit_info = SubmitInfo(4, None, 0, None, None, 1, C.pointer(command), 0, None)
+                        _check(submit(queue, 1, C.byref(submit_info), 0), 'Graphics queue submission')
+                        _check(wait(queue), 'Graphics queue completion')
+                        actual = transfer.read()
+                        if actual != bytes((255, 0, 0, 255)) * (transfer.size // 4):
+                            raise RuntimeError('GPU image readback did not match the expected pixels.')
+                        return {'success': True, 'device': device_name, 'bytes_verified': len(actual),
+                                'message': 'Vulkan image rendered and 64 bytes of GPU readback verified.'}
+                    finally:
+                        if image is not None:
+                            image.close()
+                        transfer.close()
                 finally:
                     destroy_pool(device, pool, None)
             finally:

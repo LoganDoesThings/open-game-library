@@ -315,7 +315,7 @@ class App(tk.Tk):
                 detail = str(report.get("message", "Test completed."))
                 if report.get("device"):
                     detail += "\nDevice: " + str(report["device"])
-                detail += "\n\nThis submits an empty command buffer only. The libretro Vulkan interface, frame rendering and presentation are not implemented yet."
+                detail += "\n\nThis checks a Vulkan image clear, transfer and readback. The libretro Vulkan interface, frame rendering and presentation are not implemented yet."
                 self.vulkan_results.put((report["success"], detail))
             except (OSError, subprocess.SubprocessError, ValueError, TypeError) as exc:
                 self.vulkan_results.put((False, f"Vulkan queue test could not finish: {exc}"))

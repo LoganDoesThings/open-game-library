@@ -87,7 +87,14 @@ class App(tk.Tk):
         tk.Label(sidebar, text="◉", bg="#e9e9ed", fg="#1677e8", font=("TkDefaultFont", 24, "bold")).pack(anchor="w", padx=22, pady=(24, 0))
         tk.Label(sidebar, text="OPEN GAME\nLIBRARY", bg="#e9e9ed", fg="#1d1d1f", justify="left", font=("TkDefaultFont", 11, "bold")).pack(anchor="w", padx=24, pady=(5, 28))
         self.nav_buttons = {}
-        for key, label in (("library", "Library"), ("cores", "Cores"), ("setup", "Console setup"), ("input", "Controllers"), ("performance", "Performance"), ("computer", "This computer")):
+        for key, label in ((None, "PLAY"), ("library", "Game library"),
+                           (None, "SETUP"), ("cores", "Cores & engines"), ("setup", "Console files"),
+                           ("input", "Controllers"), (None, "SYSTEM"),
+                           ("performance", "Performance"), ("computer", "This computer")):
+            if key is None:
+                tk.Label(sidebar, text=label, anchor="w", bg="#e9e9ed", fg="#777780",
+                         font=("TkDefaultFont", 8, "bold")).pack(fill="x", padx=26, pady=(9, 0))
+                continue
             button = tk.Button(sidebar, text=label, anchor="w", relief="flat", borderwidth=0, padx=14, pady=10, font=("TkDefaultFont", 10, "bold"), bg="#e9e9ed", fg="#4c4c52", activebackground="#dcdce1", command=lambda page=key: self.show_page(page))
             button.pack(fill="x", padx=12, pady=2)
             self.nav_buttons[key] = button

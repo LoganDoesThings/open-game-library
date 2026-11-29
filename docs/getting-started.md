@@ -12,6 +12,10 @@ python3 -m emulator_frontend.app
 
 PlayStation 3–5 and Xbox through Xbox One are available as library categories, but are not validated as playable. Some are explicitly library-only. See [modern-console status](modern-consoles.md).
 
+## Console setup
+
+Use **Console setup** to prepare documented system folders and import selected firmware files. Cores and most firmware are separate and console support remains experimental. See [console setup](console-setup.md) for the paths and requirements.
+
 ## Controls and limits
 
 The standalone host currently maps the arrow keys to direction, Z/X to A/B, A/S to Y/X, Q/W to L/R, Enter to Start, right Shift to Select, and Escape to close the game. Experimental mouse pointer input is available. The controller test page detects SDL devices, but controllers and configurable bindings are **not yet wired into gameplay**. The host currently supports software-rendered frames; hardware-rendered cores, some core options and devices, and many libretro features are not implemented. Compatibility is not guaranteed.

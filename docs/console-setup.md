@@ -1,0 +1,16 @@
+# Console setup and system files
+
+Open **Console setup**, choose a system, and use **Prepare folders** or **Open system folder**. Select a listed file and choose **Import selected file** to copy it into its documented location. The app checks basic file size or headers for the managed slots, copies in the background, and does not replace existing files. A detected file is marked **present (unverified)**: a header or size check cannot establish authenticity, compatibility, licensing, or whether firmware has been installed by a core. If the filesystem cannot create a hard link for the atomic import, the app reports an error and leaves an existing target untouched.
+
+The root is the `system` folder under Savepoint's configuration directory (`~/.config/open-game-library/system` by default on Linux). It is passed to the libretro core as its system directory. Other cores or future versions can use different layouts. Required console files, cores and game data are not bundled or automatically downloaded by the app.
+
+| System / candidate core | Managed paths relative to `system` | Notes |
+| --- | --- | --- |
+| PS3 / [RPCS3 libretro](https://docs.libretro.com/library/rpcs3/) | `PS3UPDAT.PUP`, `rpcs3/` | The core documents the update file and installs firmware itself at first content load. A copied PUP is not an installed or tested core. Obtain updates from [Sony's official page](https://www.playstation.com/en-us/support/hardware/ps3/system-software/). |
+| PS4 / [shadPS4 libretro](https://github.com/WizzardSK/shadps4-libretro) | `shadPS4/sys_modules/`, `shadPS4/fonts/font/`, `shadPS4/fonts/font2/` | Some games need modules or fonts from your own console. These folders are prepared; the app does not populate or validate them. |
+| Original Xbox / [xemu libretro](https://docs.libretro.com/library/xemu/) | `xemu/mcpx_1.0.bin`, `xemu/Complex_4627v1.03.bin`, `xemu/xbox_hdd.qcow2`, optional `xemu/xbox_eeprom.bin` | The core documents a boot ROM, compatible flash image and writable hard disk. Consult [xemu's required-files guide](https://xemu.app/docs/required-files/), which links a preformatted disk. The disk can contain game saves; import makes a copy and never replaces an existing disk. |
+| Xbox 360 / [Xenia Edge libretro](https://docs.libretro.com/library/xenia_edge/) | `Xenia-Edge/` | The candidate core documents no firmware requirement; its content, saves and caches are managed under this directory. Savepoint has not yet implemented its required graphics interface. |
+| GameCube / Wii / [Dolphin libretro](https://docs.libretro.com/library/dolphin/) | `dolphin-emu/` | A matching `Sys` tree must be supplied as `dolphin-emu/Sys`; the folder itself is not created empty or populated by Savepoint. GPU context support remains unfinished. |
+| PS5 / Xbox One | No backend-specific layout is currently defined. | Both remain library-only; Savepoint does not provide a core or import firmware for them. |
+
+Copying files into these locations **does not make these systems playable**. Savepoint needs compatible cores, graphics contexts, controller support and per-system validation. Avoid placing game files, firmware, system modules, keys, or writable disks in the project repository or sharing logs with private paths without review. Back up writable disks and saves separately.

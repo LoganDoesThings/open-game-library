@@ -10,6 +10,7 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 - [x] Experimental standalone software-rendered libretro host with SDL window, audio, fixed keyboard controls, pointer input, and isolated save directories.
 - [x] Launch logs and a real DeSmuME/SoulSilver intro test without RetroArch.
 - [x] Basic hardware detection, display controls, and validated DeSmuME thread and 3D resolution settings.
+- [x] Prepare documented candidate-core system directories and import selected firmware without overwriting existing files; presence is not compatibility validation.
 - [x] Synthetic core test for frame output and save RAM reload; rejects mismatched save sizes.
 
 ## Next priorities

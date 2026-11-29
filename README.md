@@ -16,6 +16,7 @@ One simple library for games from different systems, with interchangeable libret
 | **Cores** | Register and switch installed libretro core files for each system. The experimental host currently supports a limited software-rendered subset of the libretro API. |
 | **Input** | Fixed keyboard controls and experimental mouse pointer input. The SDL controller tester exists, but gamepad input and binding changes are not connected to the standalone host yet. |
 | **Save data** | The host provides per-game local directories and handles libretro save RAM when a core exposes it. DeSmuME save behavior needs actual gameplay testing; keep independent backups. |
+| **Console setup** | Prepare documented system folders and import selected user-provided firmware files without overwriting existing files. |
 | **Performance** | Hardware information, automatic starting settings, display scaling, and supported DeSmuME 3D controls. |
 
 ## Getting started
@@ -32,7 +33,7 @@ On Ubuntu, install `python3-tk` if Tk is missing. Add a game from **Library**, t
 
 ## What's next
 
-Controller input and editable bindings, reliable save handling, broader core compatibility, hardware-accelerated rendering, and real platform testing are priorities. See the [roadmap](ROADMAP.md), [performance guide](docs/performance.md), [modern-console status](docs/modern-consoles.md), and [DS test notes](docs/ds-test.md). Linux packaging details are in the [build guide](packaging/README.md). See the [Rust and Python core-host experiment](benchmarks/README.md) for measured results and limitations.
+Controller input and editable bindings, reliable save handling, broader core compatibility, hardware-accelerated rendering, and real platform testing are priorities. See the [roadmap](ROADMAP.md), [performance guide](docs/performance.md), [modern-console status](docs/modern-consoles.md), [console setup](docs/console-setup.md), and [DS test notes](docs/ds-test.md). Linux packaging details are in the [build guide](packaging/README.md). See the [Rust and Python core-host experiment](benchmarks/README.md) for measured results and limitations.
 
 ## Develop
 

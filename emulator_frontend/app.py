@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from .core import SYSTEMS, CONSOLE_NOTES, LIBRARY_ONLY, PERFORMANCE_DEFAULTS, PERFORMANCE_VALUES, ScanCancelled, data_dir, game_name, is_game_file, load_config, machine_info, recommendation, save_config, scan_folder
 from .controllers import ControllerError, ControllerMonitor
+from .console_setup import DIRECTORIES, NOTES, import_file, prepare_directories, safe_destination, slots_for, system_root
 
 
 class App(tk.Tk):
@@ -33,6 +34,8 @@ class App(tk.Tk):
         self.scan_cancel = None
         self.scan_results = queue.Queue()
         self.last_log = None
+        self.setup_busy = False
+        self.setup_results = queue.Queue()
         self.computer_info = machine_info()
         self._build()
         self.change_system()
@@ -81,7 +84,7 @@ class App(tk.Tk):
         tk.Label(sidebar, text="◉", bg="#e9e9ed", fg="#1677e8", font=("TkDefaultFont", 24, "bold")).pack(anchor="w", padx=22, pady=(24, 0))
         tk.Label(sidebar, text="OPEN GAME\nLIBRARY", bg="#e9e9ed", fg="#1d1d1f", justify="left", font=("TkDefaultFont", 11, "bold")).pack(anchor="w", padx=24, pady=(5, 28))
         self.nav_buttons = {}
-        for key, label in (("library", "Library"), ("cores", "Cores"), ("input", "Controllers"), ("performance", "Performance"), ("computer", "This computer")):
+        for key, label in (("library", "Library"), ("cores", "Cores"), ("setup", "Console setup"), ("input", "Controllers"), ("performance", "Performance"), ("computer", "This computer")):
             button = tk.Button(sidebar, text=label, anchor="w", relief="flat", borderwidth=0, padx=14, pady=10, font=("TkDefaultFont", 10, "bold"), bg="#e9e9ed", fg="#4c4c52", activebackground="#dcdce1", command=lambda page=key: self.show_page(page))
             button.pack(fill="x", padx=12, pady=2)
             self.nav_buttons[key] = button
@@ -90,7 +93,7 @@ class App(tk.Tk):
         content = ttk.Frame(shell, padding=(28, 24))
         content.pack(side="left", fill="both", expand=True)
         self.pages = {}
-        for key in ("library", "cores", "input", "performance", "computer"):
+        for key in ("library", "cores", "setup", "input", "performance", "computer"):
             page = ttk.Frame(content)
             page.grid(row=0, column=0, sticky="nsew")
             self.pages[key] = page
@@ -162,6 +165,26 @@ class App(tk.Tk):
         self.core_list = tk.Listbox(page, activestyle="none", selectmode="browse", relief="flat", highlightthickness=1, highlightbackground="#e0e0e5", bg="white", fg="#1d1d1f", selectbackground="#dcecff", selectforeground="#155fac", font=("TkDefaultFont", 10))
         self.core_list.pack(fill="both", expand=True)
         self.core_list.bind("<Double-1>", lambda _: self.select_core())
+
+        page = self.pages["setup"]
+        ttk.Label(page, text="Console setup", style="Heading.TLabel").pack(anchor="w")
+        ttk.Label(page, text="Prepare system folders and add your own required files.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(4, 14))
+        setup_system = ttk.Combobox(page, textvariable=self.system, values=list(SYSTEMS), state="readonly", width=28)
+        setup_system.pack(anchor="w")
+        setup_system.bind("<<ComboboxSelected>>", lambda _: self.change_system())
+        self.setup_note = tk.StringVar()
+        ttk.Label(page, textvariable=self.setup_note, style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(10, 8))
+        ttk.Label(page, text="System files", style="Section.TLabel").pack(anchor="w")
+        self.setup_list = tk.Listbox(page, activestyle="none", selectmode="browse", height=5, relief="flat", highlightthickness=1, highlightbackground="#e0e0e5", bg="white", fg="#1d1d1f", selectbackground="#dcecff", selectforeground="#155fac", font=("TkDefaultFont", 10))
+        self.setup_list.pack(fill="both", expand=True, pady=(6, 8))
+        setup_buttons = ttk.Frame(page)
+        setup_buttons.pack(fill="x")
+        ttk.Button(setup_buttons, text="Import selected file…", style="Accent.TButton", command=self.import_setup_file).pack(side="left")
+        ttk.Button(setup_buttons, text="Prepare folders", command=self.prepare_setup).pack(side="left", padx=6)
+        ttk.Button(setup_buttons, text="Open system folder", command=self.open_system_folder).pack(side="left")
+        ttk.Button(page, text="Official PS3 update page", command=self.open_ps3_page).pack(anchor="w", pady=(8, 0))
+        self.setup_status = tk.StringVar(value="File detection checks presence only; it does not establish compatibility.")
+        ttk.Label(page, textvariable=self.setup_status, style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(6, 0))
 
         page = self.pages["input"]
         ttk.Label(page, text="Controllers", style="Heading.TLabel").pack(anchor="w")
@@ -251,6 +274,103 @@ class App(tk.Tk):
     def change_system(self):
         self.system_note.set(CONSOLE_NOTES.get(self.system.get(), ""))
         self.refresh_cores()
+        self.refresh_setup()
+
+    def refresh_setup(self):
+        system = self.system.get()
+        note = NOTES.get(system, "No managed setup layout yet. Core requirements vary.")
+        paths = DIRECTORIES.get(system, ())
+        if paths:
+            note += "\nFolders under system: " + ", ".join(paths)
+        self.setup_note.set(note)
+        self.setup_list.delete(0, "end")
+        available = slots_for(system)
+        if not available:
+            self.setup_list.insert("end", "No individual managed file slots for this system.")
+        for slot in available:
+            try:
+                path = safe_destination(data_dir(), slot.relative_path)
+                state = "Present (unverified)" if path.is_file() else "Not added"
+            except (OSError, ValueError):
+                state = "Path unavailable"
+            self.setup_list.insert("end", f"{slot.name}  ·  {state}")
+
+    def prepare_setup(self):
+        system = self.system.get()
+        try:
+            if system not in DIRECTORIES:
+                raise ValueError("No documented managed layout is available for this system yet.")
+            prepare_directories(data_dir(), system)
+            self.refresh_setup()
+            self.setup_status.set("Folders prepared in " + str(system_root(data_dir())))
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Could not prepare folders", str(exc), parent=self)
+
+    def open_system_folder(self):
+        try:
+            folder = system_root(data_dir())
+            folder.mkdir(parents=True, exist_ok=True)
+            self.open_external(str(folder))
+        except OSError as exc:
+            messagebox.showerror("Could not open system folder", str(exc), parent=self)
+
+    def open_ps3_page(self):
+        try:
+            self.open_external('https://www.playstation.com/en-us/support/hardware/ps3/system-software/')
+        except OSError as exc:
+            messagebox.showerror('Could not open PS3 update page', str(exc), parent=self)
+
+    @staticmethod
+    def open_external(target):
+        if sys.platform == 'win32':
+            os.startfile(target)
+            return
+        env = os.environ.copy()
+        if getattr(sys, 'frozen', False) and sys.platform.startswith('linux'):
+            if 'LD_LIBRARY_PATH_ORIG' in env:
+                env['LD_LIBRARY_PATH'] = env['LD_LIBRARY_PATH_ORIG']
+            else:
+                env.pop('LD_LIBRARY_PATH', None)
+        subprocess.Popen(['open' if sys.platform == 'darwin' else 'xdg-open', target], env=env)
+
+    def import_setup_file(self):
+        if self.setup_busy:
+            self.setup_status.set('A file import is already running.')
+            return
+        selection = self.setup_list.curselection()
+        available = slots_for(self.system.get())
+        if not selection or selection[0] >= len(available):
+            self.setup_status.set('Select a system file from the list first.')
+            return
+        slot = available[selection[0]]
+        path = filedialog.askopenfilename(parent=self, title='Choose ' + slot.name)
+        if not path:
+            return
+        self.setup_busy = True
+        self.setup_status.set('Copying ' + slot.name + '…')
+
+        def worker():
+            try:
+                result = import_file(data_dir(), slot, Path(path))
+                self.setup_results.put(('ok', slot.name, str(result)))
+            except (OSError, ValueError) as exc:
+                self.setup_results.put(('error', slot.name, str(exc)))
+        threading.Thread(target=worker, daemon=True).start()
+        self.after(100, self.poll_setup_import)
+
+    def poll_setup_import(self):
+        try:
+            status, name, detail = self.setup_results.get_nowait()
+        except queue.Empty:
+            self.after(100, self.poll_setup_import)
+            return
+        self.setup_busy = False
+        self.refresh_setup()
+        if status == 'ok':
+            self.setup_status.set(name + ' copied. File format is not full compatibility verification.')
+        else:
+            self.setup_status.set('Import failed; the existing file was not replaced.')
+            messagebox.showerror('Could not import ' + name, detail, parent=self)
 
     def save_performance(self):
         self.config_data['performance'] = {key: variable.get() for key, variable in self.performance_vars.items()}

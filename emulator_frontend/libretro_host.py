@@ -1,0 +1,309 @@
+"""Experimental out-of-process libretro host using the SDL2 runtime.
+
+Implements a deliberately small software-rendered subset of libretro. It does
+not load RetroArch. Unsupported environment requests return false.
+"""
+from __future__ import annotations
+import argparse
+import ctypes as C
+import ctypes.util
+import hashlib
+import os
+import sys
+import time
+from pathlib import Path
+
+from .core import data_dir
+
+P = C.c_void_p
+U = C.c_uint
+ENV = C.CFUNCTYPE(C.c_bool, U, P)
+VIDEO = C.CFUNCTYPE(None, P, U, U, C.c_size_t)
+AUDIO = C.CFUNCTYPE(None, C.c_int16, C.c_int16)
+BATCH = C.CFUNCTYPE(C.c_size_t, C.POINTER(C.c_int16), C.c_size_t)
+POLL = C.CFUNCTYPE(None)
+INPUT = C.CFUNCTYPE(C.c_int16, U, U, U, U)
+
+class SystemInfo(C.Structure):
+    _fields_ = [('name', C.c_char_p), ('version', C.c_char_p), ('extensions', C.c_char_p), ('need_fullpath', C.c_bool), ('block_extract', C.c_bool)]
+class Geometry(C.Structure):
+    _fields_ = [('base_width', U), ('base_height', U), ('max_width', U), ('max_height', U), ('aspect_ratio', C.c_float)]
+class Timing(C.Structure):
+    _fields_ = [('fps', C.c_double), ('sample_rate', C.c_double)]
+class AVInfo(C.Structure):
+    _fields_ = [('geometry', Geometry), ('timing', Timing)]
+class GameInfo(C.Structure):
+    _fields_ = [('path', C.c_char_p), ('data', P), ('size', C.c_size_t), ('meta', C.c_char_p)]
+class Variable(C.Structure):
+    _fields_ = [('key', C.c_char_p), ('value', C.c_char_p)]
+class AudioSpec(C.Structure):
+    _fields_ = [('freq', C.c_int), ('format', C.c_uint16), ('channels', C.c_uint8), ('silence', C.c_uint8), ('samples', C.c_uint16), ('padding', C.c_uint16), ('size', C.c_uint32), ('callback', P), ('userdata', P)]
+
+
+def function(lib, name, args, result):
+    fn = getattr(lib, name)
+    fn.argtypes, fn.restype = args, result
+    return fn
+
+class Host:
+    def __init__(self, core_path, game_path, root):
+        self.core_path, self.game_path = Path(core_path), Path(game_path)
+        if not self.core_path.is_file() or not self.game_path.is_file():
+            raise RuntimeError('Core or game file does not exist.')
+        name = C.util.find_library('SDL2') or C.util.find_library('SDL2-2.0')
+        if not name:
+            name = {'win32': 'SDL2.dll', 'darwin': 'libSDL2.dylib'}.get(sys.platform)
+        if not name:
+            raise RuntimeError('SDL2 runtime not found.')
+        self.s = C.CDLL(name)
+        self._sdl_functions()
+        if self.s.SDL_Init(0x20 | 0x10 | 0x200) != 0:
+            raise RuntimeError('SDL initialization failed: ' + self.error())
+        self.core = C.CDLL(str(self.core_path))
+        self._core_functions()
+        self.pixel_format = 0
+        self.variables = {}
+        self.frame = None
+        self.window = self.renderer = self.texture = None
+        self.texture_size = None
+        self.audio_device = 0
+        self.frames = 0
+        self.loaded = False
+        self.save_writes_allowed = False
+        self.initialized = False
+        self.keys = None
+        self.system_dir = Path(root) / 'system'
+        identity = hashlib.sha256(os.fsencode(str(self.game_path.absolute()))).hexdigest()[:20]
+        self.save_dir = Path(root) / 'saves' / identity
+        self.system_dir.mkdir(parents=True, exist_ok=True)
+        self.save_dir.mkdir(parents=True, exist_ok=True)
+        self.paths = [os.fsencode(str(self.system_dir)), os.fsencode(str(self.save_dir))]
+        self.callbacks = (ENV(self.environment), VIDEO(self.video), AUDIO(self.audio), BATCH(self.audio_batch), POLL(self.input_poll), INPUT(self.input_state))
+        self.core.retro_set_environment(self.callbacks[0])
+        self.core.retro_set_video_refresh(self.callbacks[1])
+        self.core.retro_set_audio_sample(self.callbacks[2])
+        self.core.retro_set_audio_sample_batch(self.callbacks[3])
+        self.core.retro_set_input_poll(self.callbacks[4])
+        self.core.retro_set_input_state(self.callbacks[5])
+
+    def error(self):
+        value = self.s.SDL_GetError()
+        return value.decode(errors='replace') if value else 'unknown error'
+
+    def _sdl_functions(self):
+        s = self.s
+        for name, args, result in [
+            ('SDL_Init',[U],C.c_int), ('SDL_Quit',[],None), ('SDL_GetError',[],C.c_char_p),
+            ('SDL_CreateWindow',[C.c_char_p,C.c_int,C.c_int,C.c_int,C.c_int,U],P), ('SDL_DestroyWindow',[P],None),
+            ('SDL_CreateRenderer',[P,C.c_int,U],P), ('SDL_DestroyRenderer',[P],None),
+            ('SDL_CreateTexture',[P,U,C.c_int,C.c_int,C.c_int],P), ('SDL_DestroyTexture',[P],None),
+            ('SDL_UpdateTexture',[P,P,P,C.c_int],C.c_int), ('SDL_RenderClear',[P],C.c_int),
+            ('SDL_RenderCopy',[P,P,P,P],C.c_int), ('SDL_RenderPresent',[P],None),
+            ('SDL_PollEvent',[P],C.c_int), ('SDL_GetKeyboardState',[P],C.POINTER(C.c_uint8)),
+            ('SDL_GetWindowSize',[P,C.POINTER(C.c_int),C.POINTER(C.c_int)],None),
+            ('SDL_GetMouseState',[C.POINTER(C.c_int),C.POINTER(C.c_int)],U),
+            ('SDL_OpenAudioDevice',[C.c_char_p,C.c_int,C.POINTER(AudioSpec),C.POINTER(AudioSpec),C.c_int],U),
+            ('SDL_PauseAudioDevice',[U,C.c_int],None), ('SDL_CloseAudioDevice',[U],None),
+            ('SDL_QueueAudio',[U,P,C.c_uint32],C.c_int), ('SDL_GetQueuedAudioSize',[U],C.c_uint32),
+        ]:
+            function(s,name,args,result)
+
+    def _core_functions(self):
+        c = self.core
+        for name, args, result in [
+            ('retro_api_version',[],U), ('retro_init',[],None), ('retro_deinit',[],None),
+            ('retro_get_system_info',[C.POINTER(SystemInfo)],None), ('retro_get_system_av_info',[C.POINTER(AVInfo)],None),
+            ('retro_load_game',[C.POINTER(GameInfo)],C.c_bool), ('retro_unload_game',[],None), ('retro_run',[],None),
+            ('retro_get_memory_data',[U],P), ('retro_get_memory_size',[U],C.c_size_t),
+            ('retro_set_environment',[ENV],None), ('retro_set_video_refresh',[VIDEO],None), ('retro_set_audio_sample',[AUDIO],None),
+            ('retro_set_audio_sample_batch',[BATCH],None), ('retro_set_input_poll',[POLL],None), ('retro_set_input_state',[INPUT],None),
+        ]:
+            function(c,name,args,result)
+
+    def environment(self, cmd, data):
+        try:
+            if cmd in (9, 31):
+                C.cast(data,C.POINTER(C.c_char_p))[0] = self.paths[0 if cmd == 9 else 1]
+                return True
+            if cmd == 10:
+                value = C.cast(data,C.POINTER(U))[0]
+                if value not in (0,1,2): return False
+                self.pixel_format = value
+                return True
+            if cmd == 16:
+                v = C.cast(data,C.POINTER(Variable)); index = 0
+                while v[index].key:
+                    raw = v[index].value or b''
+                    self.variables[v[index].key] = raw.split(b';',1)[-1].strip().split(b'|',1)[0]
+                    index += 1
+                return True
+            if cmd == 15:
+                v = C.cast(data,C.POINTER(Variable))
+                value = self.variables.get(v[0].key)
+                if value is None: return False
+                v[0].value = value
+                return True
+            if cmd == 17:
+                C.cast(data,C.POINTER(C.c_bool))[0] = False
+                return True
+            if cmd == 3:  # overscan
+                C.cast(data,C.POINTER(C.c_bool))[0] = False
+                return True
+            if cmd == 4:  # supports duplicate frames
+                C.cast(data,C.POINTER(C.c_bool))[0] = True
+                return True
+            if cmd in (11,18,32,35):  # input descriptors, no-game, controller info, subsystem info
+                return True
+            return False
+        except Exception as exc:
+            print('Environment callback error:',exc,flush=True)
+            return False
+
+    def video(self, data, width, height, pitch):
+        if not data or not width or not height: return
+        try:
+            if width > 8192 or height > 8192: raise ValueError('Unsupported frame size')
+            self.frame = (C.string_at(data, pitch * height), width, height, pitch, self.pixel_format)
+            if not self.renderer: return
+            if self.texture_size != (width,height,self.pixel_format):
+                if self.texture: self.s.SDL_DestroyTexture(self.texture)
+                # libretro: 0=XRGB1555, 1=XRGB8888, 2=RGB565
+                formats = (353570562, 372645892, 353701890)
+                self.texture = self.s.SDL_CreateTexture(self.renderer, formats[self.pixel_format], 1, width, height)
+                if not self.texture: raise RuntimeError('Texture creation failed: '+self.error())
+                self.texture_size = (width,height,self.pixel_format)
+            if self.s.SDL_UpdateTexture(self.texture,None,data,pitch) != 0: raise RuntimeError(self.error())
+            self.s.SDL_RenderClear(self.renderer)
+            self.s.SDL_RenderCopy(self.renderer,self.texture,None,None)
+            self.s.SDL_RenderPresent(self.renderer)
+        except Exception as exc:
+            print('Video error:',exc,flush=True)
+
+    def audio(self, left, right):
+        data = (C.c_int16 * 2)(left,right)
+        self.audio_batch(data,1)
+    def audio_batch(self, samples, count):
+        if self.audio_device and self.s.SDL_GetQueuedAudioSize(self.audio_device) < 262144:
+            self.s.SDL_QueueAudio(self.audio_device,samples,count*4)
+        return count
+    def input_poll(self):
+        self.keys = self.s.SDL_GetKeyboardState(None)
+    def input_state(self, port, device, index, ident):
+        if port != 0: return 0
+        if device == 1 and self.keys:
+            # libretro B,Y,Select,Start,Up,Down,Left,Right,A,X,L,R
+            mapping = {0:27, 1:4, 2:229, 3:40, 4:82, 5:81, 6:80, 7:79, 8:29, 9:22, 10:20, 11:26}
+            return int(bool(self.keys[mapping[ident]])) if ident in mapping else 0
+        if device == 6 and self.window:  # pointer, mapped to the whole combined framebuffer
+            x=C.c_int(); y=C.c_int(); w=C.c_int(); h=C.c_int()
+            buttons=self.s.SDL_GetMouseState(C.byref(x),C.byref(y)); self.s.SDL_GetWindowSize(self.window,C.byref(w),C.byref(h))
+            if not w.value or not h.value: return 0
+            if ident == 0: return max(-32767,min(32767,round(x.value*65534/w.value-32767)))
+            if ident == 1: return max(-32767,min(32767,round(y.value*65534/h.value-32767)))
+            if ident == 2: return int(bool(buttons & 1))
+        return 0
+
+    def run(self, max_frames=0, screenshot=None):
+        if self.core.retro_api_version() != 1: raise RuntimeError('Unsupported libretro API version.')
+        info=SystemInfo(); self.core.retro_get_system_info(C.byref(info))
+        print('Core:', (info.name or b'?').decode(errors='replace'), (info.version or b'').decode(errors='replace'),flush=True)
+        self.core.retro_init(); self.initialized=True
+        path=os.fsencode(str(self.game_path.absolute()))
+        content=None
+        if not info.need_fullpath:
+            content=C.create_string_buffer(self.game_path.read_bytes())
+        game=GameInfo(path, C.cast(content,P) if content else None, len(content)-1 if content else 0, None)
+        if not self.core.retro_load_game(C.byref(game)): raise RuntimeError('Core rejected this game.')
+        self.loaded=True
+        self.restore_save()
+        self.save_writes_allowed=True
+        av=AVInfo(); self.core.retro_get_system_av_info(C.byref(av))
+        width,height=av.geometry.base_width,av.geometry.base_height
+        if not width or not height or width > 8192 or height > 8192: raise RuntimeError('Core reported invalid video dimensions.')
+        fps=av.timing.fps if 1 <= av.timing.fps <= 240 else 60.0
+        print(f'Video: {width}x{height}, {fps:.2f} fps; audio: {av.timing.sample_rate:.0f} Hz',flush=True)
+        self.window=self.s.SDL_CreateWindow(b'Savepoint - Game',0x2FFF0000,0x2FFF0000,width*2,height*2,0x24)
+        if not self.window: raise RuntimeError('Window creation failed: '+self.error())
+        self.renderer=self.s.SDL_CreateRenderer(self.window,-1,2) or self.s.SDL_CreateRenderer(self.window,-1,1)
+        if not self.renderer: raise RuntimeError('Renderer creation failed: '+self.error())
+        if 8000 <= av.timing.sample_rate <= 192000:
+            desired=AudioSpec(int(av.timing.sample_rate),0x8010,2,0,1024,0,0,None,None); obtained=AudioSpec()
+            self.audio_device=self.s.SDL_OpenAudioDevice(None,0,C.byref(desired),C.byref(obtained),0)
+            if self.audio_device: self.s.SDL_PauseAudioDevice(self.audio_device,0)
+            else: print('Audio unavailable:',self.error(),flush=True)
+        print('Controls: arrows, Z=A, X=B, A=Y, S=X, Q=L, W=R, Enter=Start, right Shift=Select, Esc=quit.',flush=True)
+        event=C.create_string_buffer(64); deadline=time.monotonic(); running=True
+        while running and (not max_frames or self.frames < max_frames):
+            while self.s.SDL_PollEvent(C.byref(event)):
+                if C.cast(event,C.POINTER(U))[0] == 0x100: running=False
+            keys=self.s.SDL_GetKeyboardState(None)
+            if keys and keys[41]: running=False
+            if not running: break
+            self.core.retro_run(); self.frames += 1
+            deadline += 1/fps
+            delay=deadline-time.monotonic()
+            if delay > 0: time.sleep(min(delay,.05))
+            elif delay < -0.25: deadline=time.monotonic()
+        if screenshot and self.frame: self.write_screenshot(screenshot)
+        print(f'Ran {self.frames} frames.',flush=True)
+
+    def restore_save(self):
+        ptr=self.core.retro_get_memory_data(0); size=self.core.retro_get_memory_size(0); path=self.save_dir/'save.ram'
+        if ptr and size and path.exists():
+            data=path.read_bytes()
+            if len(data)!=size: raise RuntimeError('Existing save size does not match core memory; refusing to overwrite it.')
+            C.memmove(ptr,data,size)
+            print('Loaded save RAM from',path,flush=True)
+    def write_save(self):
+        ptr=self.core.retro_get_memory_data(0); size=self.core.retro_get_memory_size(0)
+        if ptr and size:
+            path=self.save_dir/'save.ram'; temporary=path.with_suffix('.tmp')
+            temporary.write_bytes(C.string_at(ptr,size)); temporary.replace(path)
+            print('Saved RAM to',path,flush=True)
+    def write_screenshot(self,path):
+        raw,w,h,pitch,fmt=self.frame
+        with open(path,'wb') as out:
+            out.write(f'P6\n{w} {h}\n255\n'.encode())
+            for y in range(h):
+                row=bytearray()
+                for x in range(w):
+                    offset=y*pitch+x*(4 if fmt==1 else 2)
+                    value=int.from_bytes(raw[offset:offset+(4 if fmt==1 else 2)],sys.byteorder)
+                    if fmt==1: rgb=((value>>16)&255,(value>>8)&255,value&255)
+                    elif fmt==2: rgb=(((value>>11)&31)*255//31,((value>>5)&63)*255//63,(value&31)*255//31)
+                    else: rgb=(((value>>10)&31)*255//31,((value>>5)&31)*255//31,(value&31)*255//31)
+                    row.extend(rgb)
+                out.write(row)
+    def close(self):
+        try:
+            if self.loaded:
+                if self.save_writes_allowed:
+                    self.write_save()
+                self.core.retro_unload_game()
+            if self.initialized: self.core.retro_deinit()
+        finally:
+            if self.audio_device: self.s.SDL_CloseAudioDevice(self.audio_device)
+            if self.texture: self.s.SDL_DestroyTexture(self.texture)
+            if self.renderer: self.s.SDL_DestroyRenderer(self.renderer)
+            if self.window: self.s.SDL_DestroyWindow(self.window)
+            self.s.SDL_Quit()
+
+def main():
+    parser=argparse.ArgumentParser(description='Experimental standalone libretro host')
+    parser.add_argument('--core',required=True); parser.add_argument('--game',required=True)
+    parser.add_argument('--frames',type=int,default=0,help=argparse.SUPPRESS)
+    parser.add_argument('--screenshot',help=argparse.SUPPRESS)
+    args=parser.parse_args()
+    host=None
+    try:
+        host=Host(args.core,args.game,data_dir())
+        host.run(args.frames,args.screenshot)
+        return 0
+    except Exception as exc:
+        print('Host error:',exc,file=sys.stderr,flush=True)
+        return 1
+    finally:
+        if host:
+            try: host.close()
+            except Exception as exc: print('Cleanup error:',exc,file=sys.stderr,flush=True)
+if __name__=='__main__': sys.exit(main())

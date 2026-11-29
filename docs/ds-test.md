@@ -13,3 +13,7 @@ A Linux x86-64 test on the project owner's computer used RetroArch 1.22.2 and th
 These are startup and intro checks, not a full playthrough or a compatibility, controller, save, performance, or long-term stability certification. No actual game inputs were tested. No real game saves were loaded or written. The exact extracted core was older; behavior can differ between versions.
 
 The test's raw logs and intro screenshot were saved locally to the user's Media drive, not committed to the repository. The game file and core are not included in this project.
+
+## Standalone host follow-up
+
+A later test launched the same SoulSilver file directly through Savepoint's experimental libretro host and the same DeSmuME core, without launching RetroArch. The host ran 1,200 frames and captured an intro frame in an isolated configuration and save directory. The window and audio device initialized, but input, audible sound quality, full gameplay, and real save/reload were not verified. The test is not evidence that other cores or games work. The standalone host and save integration remain experimental.

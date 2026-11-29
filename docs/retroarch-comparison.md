@@ -1,3 +1,5 @@
+> Historical note: this comparison describes an earlier prototype that used RetroArch as a host. Savepoint now has its own experimental standalone libretro host; see the current [README](../README.md) and [roadmap](../ROADMAP.md).
+
 # RetroArch comparison and design notes
 
 This comparison is based on the official Libretro documentation. Savepoint currently launches other programs as subprocesses; it is not a libretro frontend and does not itself implement the libretro API. RetroArch is a libretro frontend: cores supply functionality through the libretro API while RetroArch handles the frontend services. See the [core development overview](https://docs.libretro.com/development/cores/developing-cores/) and [RetroArch command-line guide](https://docs.libretro.com/guides/cli-intro/).

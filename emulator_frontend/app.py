@@ -4,11 +4,12 @@ from tkinter import filedialog, messagebox, ttk
 import subprocess
 import queue
 import threading
-import shutil
+import os
+import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
-from .core import SYSTEMS, ScanCancelled, build_command, command_for_game, data_dir, discover_emulator, load_config, machine_info, parse_command, recommendation, retroarch_command, save_config, scan_folder
+from .core import SYSTEMS, ScanCancelled, data_dir, load_config, machine_info, recommendation, save_config, scan_folder
 from .controllers import ControllerError, ControllerMonitor
 
 
@@ -26,8 +27,7 @@ class App(tk.Tk):
             self.destroy()
             return
         self.system = tk.StringVar(value=list(SYSTEMS)[0])
-        self.command = tk.StringVar()
-        self.status = tk.StringVar(value="Choose a system, configure its emulator, then add a game folder.")
+        self.status = tk.StringVar(value="Add a game, then choose a core for its system.")
         self.scan_cancel = None
         self.scan_results = queue.Queue()
         self.last_log = None
@@ -78,7 +78,7 @@ class App(tk.Tk):
         tk.Label(sidebar, text="◉", bg="#e9e9ed", fg="#1677e8", font=("TkDefaultFont", 24, "bold")).pack(anchor="w", padx=22, pady=(24, 0))
         tk.Label(sidebar, text="OPEN GAME\nLIBRARY", bg="#e9e9ed", fg="#1d1d1f", justify="left", font=("TkDefaultFont", 11, "bold")).pack(anchor="w", padx=24, pady=(5, 28))
         self.nav_buttons = {}
-        for key, label in (("library", "Library"), ("cores", "Cores"), ("emulators", "Advanced setup"), ("input", "Controllers"), ("computer", "This computer")):
+        for key, label in (("library", "Library"), ("cores", "Cores"), ("input", "Controllers"), ("computer", "This computer")):
             button = tk.Button(sidebar, text=label, anchor="w", relief="flat", borderwidth=0, padx=14, pady=10, font=("TkDefaultFont", 10, "bold"), bg="#e9e9ed", fg="#4c4c52", activebackground="#dcdce1", command=lambda page=key: self.show_page(page))
             button.pack(fill="x", padx=12, pady=2)
             self.nav_buttons[key] = button
@@ -87,7 +87,7 @@ class App(tk.Tk):
         content = ttk.Frame(shell, padding=(28, 24))
         content.pack(side="left", fill="both", expand=True)
         self.pages = {}
-        for key in ("library", "cores", "emulators", "input", "computer"):
+        for key in ("library", "cores", "input", "computer"):
             page = ttk.Frame(content)
             page.grid(row=0, column=0, sticky="nsew")
             self.pages[key] = page
@@ -152,35 +152,15 @@ class App(tk.Tk):
         ttk.Button(core_buttons, text="Add core…", style="Accent.TButton", command=self.add_core).pack(side="left")
         ttk.Button(core_buttons, text="Use selected", command=self.select_core).pack(side="left", padx=6)
         ttk.Button(core_buttons, text="Remove", command=self.remove_core).pack(side="left")
-        ttk.Button(page, text="Use system default instead", command=self.clear_core).pack(side="bottom", anchor="w", pady=(6, 0))
-        ttk.Label(page, text="Prototype: cores run through an installed RetroArch. Game-specific launch commands take priority.", style="Muted.TLabel", wraplength=560).pack(side="bottom", anchor="w", pady=(8, 0))
+        ttk.Button(page, text="Clear selected core", command=self.clear_core).pack(side="bottom", anchor="w", pady=(6, 0))
+        ttk.Label(page, text="Experimental standalone core hosting. Compatibility varies by core and game.", style="Muted.TLabel", wraplength=560).pack(side="bottom", anchor="w", pady=(8, 0))
         self.core_list = tk.Listbox(page, activestyle="none", selectmode="browse", relief="flat", highlightthickness=1, highlightbackground="#e0e0e5", bg="white", fg="#1d1d1f", selectbackground="#dcecff", selectforeground="#155fac", font=("TkDefaultFont", 10))
         self.core_list.pack(fill="both", expand=True)
         self.core_list.bind("<Double-1>", lambda _: self.select_core())
 
-        page = self.pages["emulators"]
-        ttk.Label(page, text="Advanced setup", style="Heading.TLabel").pack(anchor="w")
-        ttk.Label(page, text="Choose the app that runs games for each system.", style="Muted.TLabel").pack(anchor="w", pady=(4, 24))
-        ttk.Label(page, text="System", style="Section.TLabel").pack(anchor="w", pady=(0, 8))
-        selector = ttk.Combobox(page, textvariable=self.system, values=list(SYSTEMS), state="readonly", width=28)
-        selector.pack(anchor="w")
-        selector.bind("<<ComboboxSelected>>", lambda _: self.change_system())
-        ttk.Label(page, text="Launch command", style="Section.TLabel").pack(anchor="w", pady=(24, 6))
-        ttk.Label(page, text="Use {game} where the game file should be passed to the emulator.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(0, 8))
-        ttk.Entry(page, textvariable=self.command).pack(fill="x")
-        buttons = ttk.Frame(page)
-        buttons.pack(fill="x", pady=(12, 0))
-        ttk.Button(buttons, text="Save command", style="Accent.TButton", command=self.save_command).pack(side="left")
-        ttk.Button(buttons, text="Find emulator", command=self.find_emulator).pack(side="left", padx=8)
-        ttk.Button(buttons, text="Browse…", command=self.browse_emulator).pack(side="left")
-        ttk.Button(page, text="Set up a RetroArch core…", command=self.setup_retroarch).pack(anchor="w", pady=(15, 0))
-        ttk.Label(page, text='Example: retroarch -L "/path/to/core.so" {game}', style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(20, 0))
-        ttk.Label(page, text="Emulators and cores are installed separately. Availability and compatibility vary by system.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(12, 0))
-        ttk.Label(page, textvariable=self.status, style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(20, 0))
-
         page = self.pages["input"]
         ttk.Label(page, text="Controllers", style="Heading.TLabel").pack(anchor="w")
-        ttk.Label(page, text="Test your inputs and open emulator control settings.", style="Muted.TLabel").pack(anchor="w", pady=(4, 18))
+        ttk.Label(page, text="Test your devices and see the current keyboard controls.", style="Muted.TLabel").pack(anchor="w", pady=(4, 18))
         ttk.Label(page, text="System", style="Section.TLabel").pack(anchor="w", pady=(0, 5))
         selector = ttk.Combobox(page, textvariable=self.system, values=list(SYSTEMS), state="readonly", width=28)
         selector.pack(anchor="w")
@@ -210,7 +190,7 @@ class App(tk.Tk):
             ttk.Label(page, text=value, wraplength=560).pack(anchor="w")
         ttk.Label(page, text="RECOMMENDATION", style="Muted.TLabel").pack(anchor="w", pady=(20, 2))
         ttk.Label(page, text=recommendation(info), wraplength=560).pack(anchor="w")
-        ttk.Label(page, text="This is general guidance, not a benchmark. Adjust settings in your emulator.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(8, 0))
+        ttk.Label(page, text="This is general guidance, not a benchmark.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(8, 0))
         self.show_page("library")
 
     def show_page(self, page):
@@ -221,10 +201,7 @@ class App(tk.Tk):
             button.configure(bg="#d4d4da" if key == page else "#e9e9ed", fg="#1d1d1f" if key == page else "#4c4c52")
 
     def change_system(self):
-        self.command.set(self.config_data["commands"].get(self.system.get(), ""))
         self.refresh_cores()
-        if self.input_ready:
-            self.control_command.set(self.config_data["control_commands"].get(self.system.get(), ""))
 
     def refresh_cores(self):
         system = self.system.get()
@@ -233,29 +210,21 @@ class App(tk.Tk):
         for profile in self.config_data["core_profiles"].get(system, []):
             marker = "●  " if profile["core"] == selected else "     "
             self.core_list.insert("end", marker + Path(profile["core"]).name + "   —   " + profile["core"])
-        self.core_status.set("Active: " + (Path(selected).name if selected else "System default (no core selected)"))
+        self.core_status.set("Active: " + (Path(selected).name if selected else "No core selected"))
 
     def add_core(self):
-        executable = shutil.which("retroarch")
-        if not executable:
-            messagebox.showinfo("RetroArch required", "For now, Savepoint uses an installed RetroArch to run cores. Select its executable.", parent=self)
-            executable = filedialog.askopenfilename(parent=self, title="Choose RetroArch executable")
-            if not executable:
-                return
         core = filedialog.askopenfilename(parent=self, title="Choose an installed libretro core", filetypes=[("Core libraries", "*.so *.dll *.dylib"), ("All files", "*")])
         if not core:
             return
-        try:
-            retroarch_command(executable, core)
-        except ValueError as exc:
-            messagebox.showerror("Could not add core", str(exc), parent=self)
+        if not Path(core).is_file():
+            messagebox.showerror("Could not add core", "Core file does not exist.", parent=self)
             return
         system = self.system.get()
         profiles = self.config_data["core_profiles"].setdefault(system, [])
         if any(profile["core"] == core for profile in profiles):
             self.core_status.set("This core is already in the list.")
             return
-        profiles.append({"core": core, "executable": executable})
+        profiles.append({"core": core})
         if self.persist():
             self.refresh_cores()
             self.core_status.set("Core added. Select it and choose Use selected.")
@@ -267,10 +236,8 @@ class App(tk.Tk):
             return
         system = self.system.get()
         profile = self.config_data["core_profiles"][system][selection[0]]
-        try:
-            retroarch_command(profile["executable"], profile["core"])
-        except ValueError as exc:
-            messagebox.showerror("Core unavailable", str(exc), parent=self)
+        if not Path(profile["core"]).is_file():
+            messagebox.showerror("Core unavailable", "The selected core file no longer exists.", parent=self)
             return
         self.config_data["active_cores"][system] = profile["core"]
         if self.persist():
@@ -300,42 +267,6 @@ class App(tk.Tk):
         except OSError as exc:
             messagebox.showerror("Could not save", str(exc), parent=self)
             return False
-
-    def save_command(self):
-        self.config_data["commands"][self.system.get()] = self.command.get().strip()
-        if self.persist():
-            self.status.set("Emulator command saved.")
-
-    def find_emulator(self):
-        found = discover_emulator(self.system.get())
-        if found:
-            self.command.set(found)
-            self.status.set("Emulator found. Review the command and select Save command.")
-        else:
-            self.status.set("No known emulator found on PATH. Browse for one or enter a command.")
-
-    def browse_emulator(self):
-        path = filedialog.askopenfilename(parent=self, title="Choose an emulator executable")
-        if path:
-            # Executable paths may contain spaces. Double quotes are accepted on all platforms.
-            self.command.set('"' + path.replace('"', '') + '" {game}')
-            self.status.set("Check whether the emulator needs additional arguments, then save.")
-
-    def setup_retroarch(self):
-        executable = shutil.which("retroarch")
-        if not executable:
-            messagebox.showinfo("Choose RetroArch", "Choose the RetroArch executable installed on your computer.", parent=self)
-            executable = filedialog.askopenfilename(parent=self, title="Choose RetroArch executable")
-            if not executable:
-                return
-        core = filedialog.askopenfilename(parent=self, title="Choose an installed libretro core", filetypes=[("Core libraries", "*.so *.dll *.dylib"), ("All files", "*")])
-        if not core:
-            return
-        try:
-            self.command.set(retroarch_command(executable, core))
-            self.status.set("RetroArch command prepared. Check the core matches the system, then save.")
-        except ValueError as exc:
-            messagebox.showerror("Could not set up RetroArch", str(exc), parent=self)
 
     def add_folder(self):
         folder = filedialog.askdirectory(parent=self, title="Choose a folder for " + self.system.get())
@@ -430,33 +361,9 @@ class App(tk.Tk):
         ttk.Label(page, textvariable=key_reading, style="Muted.TLabel").pack(anchor="w", pady=(4, 10))
         test.bind("<KeyPress>", lambda event: key_reading.set(f"Key: {event.keysym}"))
         test.bind("<ButtonPress>", lambda event: key_reading.set(f"Mouse button: {event.num}"))
-        ttk.Label(page, text="Emulator control settings", style="Section.TLabel").pack(anchor="w", pady=(0, 5))
-        ttk.Label(page, text="Open the emulator to change bindings and player assignments.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(0, 5))
-        self.control_command = tk.StringVar(value=self.config_data["control_commands"].get(self.system.get(), ""))
-        ttk.Entry(page, textvariable=self.control_command).pack(fill="x")
-        buttons = ttk.Frame(page)
-        buttons.pack(fill="x", pady=(8, 0))
-
-        def save_setup():
-            system = self.system.get()
-            self.config_data["control_commands"][system] = self.control_command.get().strip()
-            if self.persist():
-                self.status.set(f"Input setup command saved for {system}.")
-                input_status.set("Settings command saved.")
-
-        def open_setup():
-            try:
-                template = self.control_command.get().strip()
-                if not template:
-                    raise ValueError("Enter the command that opens your emulator's settings first.")
-                subprocess.Popen(parse_command(template))
-            except (OSError, ValueError) as exc:
-                messagebox.showerror("Could not open emulator settings", str(exc), parent=self)
-
-        ttk.Button(buttons, text="Open emulator", style="Accent.TButton", command=open_setup).pack(side="left")
-        ttk.Button(buttons, text="Save command", command=save_setup).pack(side="left", padx=8)
-        input_status = tk.StringVar(value="Bindings are managed by each emulator.")
-        ttk.Label(page, textvariable=input_status, style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(6, 0))
+        ttk.Label(page, text="In-game keyboard controls", style="Section.TLabel").pack(anchor="w", pady=(0, 5))
+        ttk.Label(page, text="Arrows: direction · Z/X: A/B · A/S: Y/X · Q/W: L/R · Enter: Start · Right Shift: Select · Esc: close game", style="Muted.TLabel", wraplength=560).pack(anchor="w")
+        ttk.Label(page, text="Controller input and editable bindings are not yet supported by the standalone host.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(8, 0))
 
         def poll():
             if self.input_monitor and selector.current() >= 0:
@@ -562,24 +469,8 @@ class App(tk.Tk):
         ttk.Label(frame, text=game["system"], style="Muted.TLabel").pack(anchor="w", pady=(3, 14))
         favorite = tk.BooleanVar(value=game.get("favorite", False))
         ttk.Checkbutton(frame, text="Add to favorites", variable=favorite).pack(anchor="w", pady=(0, 14))
-        ttk.Label(frame, text="Game-specific launch command").pack(anchor="w")
-        ttk.Label(frame, text="Leave blank to use the selected core or system default. Include {game} as a separate argument.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(4, 6))
-        command = tk.StringVar(value=game.get("command", ""))
-        ttk.Entry(frame, textvariable=command).pack(fill="x")
-
         def save():
-            # Validate the executable and placeholder before saving the override.
-            template = command.get().strip()
-            if template:
-                try:
-                    args = parse_command(template)
-                    if args.count("{game}") != 1:
-                        raise ValueError("Include {game} exactly once as a separate argument.")
-                except ValueError as exc:
-                    messagebox.showerror("Invalid command", str(exc), parent=window)
-                    return
             game["favorite"] = favorite.get()
-            game["command"] = template
             if self.persist():
                 self.refresh()
                 self.status.set("Game options saved.")
@@ -594,19 +485,27 @@ class App(tk.Tk):
             return
         game = self.config_data["games"][index]
         try:
-            command = command_for_game(game, self.config_data["commands"], self.config_data["core_profiles"], self.config_data["active_cores"])
-            if not command:
-                raise ValueError("Select this game's system and save an emulator command first.")
-            args = build_command(command, game["path"])
-            if self.config_data["active_cores"].get(game["system"]) and not game.get("command", "").strip():
-                args.append("--verbose")
+            system = game["system"]
+            selected = self.config_data["active_cores"].get(system)
+            profiles = self.config_data["core_profiles"].get(system, [])
+            profile = next((item for item in profiles if item["core"] == selected), None)
+            if not profile:
+                raise ValueError("Choose a core for this system in the Cores section first.")
+            if not Path(profile["core"]).is_file() or not Path(game["path"]).is_file():
+                raise ValueError("The game or selected core file no longer exists.")
+            args = [sys.executable, "-m", "emulator_frontend.libretro_host", "--core", profile["core"], "--game", game["path"]]
             log_dir = data_dir() / "logs"
             log_dir.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", prefix="launch-", suffix=".log", dir=log_dir, delete=False) as log:
                 self.last_log = Path(log.name)
                 log.write(f"Savepoint launch: {datetime.now().astimezone().isoformat()}\nGame: {game['name']}\nSystem: {game['system']}\nArguments: {args!r}\n\n")
                 log.flush()
-                process = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT)
+                env = os.environ.copy()
+                local_lib = data_dir() / "lib"
+                if local_lib.is_dir() and sys.platform.startswith("linux"):
+                    env["LD_LIBRARY_PATH"] = str(local_lib) + os.pathsep + env.get("LD_LIBRARY_PATH", "")
+                process = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT,
+                                           cwd=Path(__file__).resolve().parent.parent, env=env)
             self.status.set("Started " + game["name"] + ". View the launch log under Diagnostics.")
             log_path = self.last_log
             self.after(1000, lambda: self.check_process(process, game["name"], log_path))

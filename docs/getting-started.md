@@ -1,32 +1,25 @@
 # Getting started
 
-## Getting started
-
-Install Python 3.10 or newer with Tk support. On Ubuntu, if Tk is missing, install `python3-tk`. From this folder run:
+Savepoint runs libretro cores in its own experimental host; RetroArch is not needed. Install Python 3.10 or newer with Tk, and the SDL2 runtime. Compatible core libraries and game files must be obtained separately. Some cores have additional native dependencies or require firmware.
 
 ```sh
 python3 -m emulator_frontend.app
 ```
 
-1. In **Library**, select a console under **System for new folder**. Choose **Add game** for a single file, or **Add folder** to scan a folder containing games for that console. Scanning is recursive and does not follow directory symlinks. GameCube and Wii share extensions, so select the correct console and folder for each.
-   Scans run in the background and can be cancelled. Successfully scanned folders are remembered; **Refresh** scans them again and adds new games. Refresh does not remove missing games, and a game manually removed from the library can be added again by a refresh. Use **Manage remembered folders** to stop scanning a folder. If any folder is unavailable, refresh reports an error and leaves the library unchanged.
-2. Install an emulator separately. In **Advanced setup**, **Find emulator** looks for mGBA on PATH for Game Boy systems and Dolphin on PATH for GameCube and Wii; it does not install software. **Browse** can select another executable, whose command may need additional arguments. Review and save a command for each console you use. `{game}` must appear exactly once as a separate argument. For example:
-   - Standalone: `dolphin-emu -e {game}` (check the options supported by your installed version).
-   - RetroArch on Linux: `retroarch -L "/path/to/dolphin_libretro.so" {game}`. Choose a core appropriate to that system. Windows cores commonly use `.dll` and macOS cores `.dylib`; paths and availability vary.
-3. To switch between installed libretro cores, open **Cores**, choose a system, and select **Add core**. Choose the RetroArch executable if prompted, then a core file. Add as many as you need for that system; select one and choose **Use selected**. Select **Use system default instead** to fall back to the system command in Advanced setup. Cores currently run in a separate RetroArch process; Savepoint does not yet host them directly. Core compatibility and required firmware are not checked. Flatpak and Steam installations may need a manually entered command in Advanced setup.
-4. Select a game and press **Play selected**. Use **Game options** to mark a favorite or save a game-specific launch command; a blank command uses the selected core or system default. A game-specific command takes precedence over the selected core. The **Favorites** filter narrows the library. Configuration and the list of file paths are saved in your user configuration directory (`~/.config/open-game-library` on Linux by default). Game files stay where they are.
+1. In **Library**, choose the game system and select **Add game** or **Add folder**. Folder scanning uses file extensions and cannot identify an unknown console from its contents. GameCube and Wii share extensions, so select the correct system.
+2. In **Cores**, choose the same system, select **Add core**, and pick its installed libretro core library. Select it and choose **Use selected**. You may add and switch between multiple cores for a system. The app does not verify compatibility or install firmware.
+3. Return to **Library**, choose the game and select **Play selected**. The host runs in a separate Savepoint process for isolation; it does not start another emulator application.
 
-### Controllers and input
+## Controls and limits
 
-Open **Controllers** and choose a system. The controller tester uses the SDL2 runtime, if installed, to show devices and button, axis, and hat activity. Connect a controller and select **Refresh devices**. It can test controllers that SDL2 and your operating system recognize, including compatible Xbox and Switch controllers and GameCube controllers connected through supported adapters. Detection does not guarantee that an emulator supports a device or adapter; some GameCube USB adapters use a special mode that is not exposed as an SDL joystick. Bluetooth, drivers, permissions, and adapter mode may require separate setup. On Linux, install your distribution's SDL2 runtime if the tester reports it missing. SDL2 is optional for launching games.
+The standalone host currently maps the arrow keys to direction, Z/X to A/B, A/S to Y/X, Q/W to L/R, Enter to Start, right Shift to Select, and Escape to close the game. Experimental mouse pointer input is available. The controller test page detects SDL devices, but controllers and configurable bindings are **not yet wired into gameplay**. The host currently supports software-rendered frames; hardware-rendered cores, some core options and devices, and many libretro features are not implemented. Compatibility is not guaranteed.
 
-The keyboard and mouse field shows input received while that field has focus. To change gameplay bindings, player assignments, motion controls, or keyboard/mouse settings, enter and save a command to open the selected system's emulator, select **Open emulator**, and use that emulator's input settings. For example, if Dolphin is on PATH, the settings command can be `dolphin-emu`; then open its controller settings. The command is remembered separately for each system. Emulator commands may differ by installation. These settings are managed by the emulator: this frontend does not yet apply universal binding profiles, translate inputs, or verify that a game supports a particular input device.
+## Saves and diagnostics
 
-At startup the app reads basic OS, CPU thread count and memory information and suggests a conservative starting profile. It does not change emulator settings or benchmark the GPU; tune settings in the emulator for each game. It does not scan your whole disk automatically. The user explicitly chooses each library folder.
+The host creates a per-game save directory under the app configuration directory (`~/.config/open-game-library/saves` on Linux by default). Core-specific files and libretro save RAM stay there; saves from other emulator applications are not automatically imported. The host writes exposed save RAM on normal exit and refuses to overwrite a save with an unexpected size. Real-game save and restore, crashes, and every core's save behavior have not been validated, so retain independent backups of saves.
 
-Only use games and firmware you are entitled to use. Some emulators and games require separately obtained firmware or additional configuration. Check each emulator's documentation and license before redistribution.
+Each launch produces a log under `logs` in the same configuration directory. Use **Diagnostics → View latest launch log** to see the latest log from the current session. Logs may contain file paths and computer details; review before sharing.
 
+## Library behavior
 
-## Launch diagnostics
-
-Each launch writes a log in the app configuration directory under `logs`. The **Diagnostics → View latest launch log** menu opens the latest log from the current app session. When using a selected RetroArch core, verbose host output is enabled. Logs can contain game paths and system information, so review them before sharing. A zero exit code alone does not establish that a game is playable.
+Scans run in the background and can be cancelled. Successfully scanned folders are remembered; **Refresh** adds new games but does not remove missing ones. A removed game can reappear on refresh. **Manage folders** stops future scanning of a folder. If a remembered folder is unavailable, refresh reports an error and leaves the library unchanged. A game file is never deleted when removed from the library.

@@ -4,8 +4,6 @@ from __future__ import annotations
 import json
 import os
 import platform
-import shlex
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -111,70 +109,3 @@ def scan_folder(folder: str, system: str, cancel=None) -> list[dict]:
             if path.suffix.lower() in SYSTEMS[system]:
                 games.append({"name": path.stem, "system": system, "path": str(path.absolute())})
     return sorted(games, key=lambda game: (game["name"].casefold(), game["path"]))
-
-
-def discover_emulator(system: str) -> str | None:
-    """Find known standalone programs on PATH; never download or execute them."""
-    candidates = {
-        "Game Boy / Color": [("mgba-qt", [])],
-        "Game Boy Advance": [("mgba-qt", [])],
-        "GameCube": [("dolphin-emu", ["-e"])],
-        "Wii": [("dolphin-emu", ["-e"])],
-    }
-    for executable, arguments in candidates.get(system, []):
-        path = shutil.which(executable)
-        if path:
-            quote = (lambda value: '"' + value.replace('"', '') + '"') if sys.platform == "win32" else shlex.quote
-            return " ".join([quote(path), *arguments, "{game}"])
-    return None
-
-
-def parse_command(template: str) -> list[str]:
-    """Parse and validate an executable command without invoking a shell."""
-    args = shlex.split(template, posix=sys.platform != "win32")
-    if sys.platform == "win32":
-        # shlex retains wrapping quotes in Windows mode.
-        args = [a[1:-1] if len(a) >= 2 and a[0] == a[-1] and a[0] in "\"'" else a for a in args]
-    if not args:
-        raise ValueError("Choose an emulator executable.")
-    executable = args[0]
-    if not (Path(executable).is_file() or shutil.which(executable)):
-        raise ValueError(f"Emulator executable not found: {executable}")
-    return args
-
-
-def retroarch_command(executable: str, core: str) -> str:
-    """Construct a command for a user-selected RetroArch executable and core."""
-    if not Path(executable).is_file():
-        raise ValueError("RetroArch executable not found.")
-    if not Path(core).is_file():
-        raise ValueError("Core file not found.")
-    arguments = [executable, "-L", core, "{game}"]
-    if sys.platform == "win32":
-        return subprocess.list2cmdline(arguments)
-    return shlex.join(arguments)
-
-
-def command_for_game(game: dict, commands: dict, profiles=None, active=None) -> str:
-    """Use game override, selected core, then system command, in that order."""
-    override = game.get("command", "").strip()
-    if override:
-        return override
-    system = game["system"]
-    selected = (active or {}).get(system)
-    if selected:
-        match = next((profile for profile in (profiles or {}).get(system, []) if profile["core"] == selected), None)
-        if match is None:
-            raise ValueError("Selected core is no longer registered. Choose a core in the Cores page.")
-        return retroarch_command(match["executable"], match["core"])
-    return commands.get(system, "")
-
-
-def build_command(template: str, game_path: str) -> list[str]:
-    """Expand a command without invoking a shell. {game} must be its own argument."""
-    args = parse_command(template)
-    if args.count("{game}") != 1:
-        raise ValueError('Command must contain {game} exactly once as a separate argument.')
-    if not Path(game_path).is_file():
-        raise ValueError("Game file no longer exists.")
-    return [game_path if arg == "{game}" else arg for arg in args]

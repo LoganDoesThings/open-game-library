@@ -7,7 +7,8 @@ Project Savepoint is a working title. This roadmap tracks the prototype's direct
 - [x] Linux-first Python desktop interface with library, emulator, controller, and computer sections.
 - [x] Add, search, and launch recognized game files through user-configured emulator commands.
 - [x] Remember game folders and scan or refresh them in a cancellable background task.
-- [x] Discover mGBA and Dolphin on PATH for supported systems.
+- [x] Discover mGBA and Dolphin on PATH and prepare commands for user-selected RetroArch cores.
+- [x] Mark favorites and set per-game launch-command overrides.
 - [x] Test SDL2 joystick input and keyboard / mouse input; open emulator control settings.
 - [x] Display basic system details and a conservative recommendation.
 
@@ -16,9 +17,9 @@ Project Savepoint is a working title. This roadmap tracks the prototype's direct
 ### Make playing a game easier
 
 - [ ] Test the full Linux setup with real emulators and representative games.
-- [ ] Guide users through emulator and core discovery, selection, configuration, and launch errors.
+- [ ] Expand emulator and core discovery, compatibility checks, Flatpak support, configuration, and launch diagnostics.
 - [ ] Improve scanning with progress, incremental updates, and missing-file handling.
-- [ ] Add game details, artwork, and per-game settings.
+- [ ] Add game details, artwork, and per-game emulator settings beyond launch commands.
 
 ### Make input feel seamless
 

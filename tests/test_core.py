@@ -3,7 +3,7 @@ import unittest
 import threading
 from pathlib import Path
 from unittest.mock import patch
-from emulator_frontend.core import ScanCancelled, build_command, discover_emulator, load_config, recommendation, save_config, scan_folder
+from emulator_frontend.core import ScanCancelled, build_command, command_for_game, discover_emulator, load_config, recommendation, retroarch_command, save_config, scan_folder
 
 
 class CoreTests(unittest.TestCase):
@@ -54,6 +54,27 @@ class CoreTests(unittest.TestCase):
             self.assertIn("dolphin-emu", result)
             self.assertTrue(result.endswith("-e {game}"))
             self.assertIsNone(discover_emulator("Nintendo DS"))
+
+    def test_retroarch_setup_preserves_paths_with_spaces(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executable = Path(directory) / "Retro Arch"
+            core = Path(directory) / "Core File.so"
+            game = Path(directory) / "Game File.nds"
+            for path in (executable, core, game):
+                path.touch()
+            command = retroarch_command(str(executable), str(core))
+            self.assertEqual(build_command(command, str(game)), [str(executable), "-L", str(core), str(game)])
+            with self.assertRaises(ValueError):
+                retroarch_command(str(executable), str(core) + '.missing')
+
+    def test_game_command_overrides_system_and_falls_back(self):
+        defaults = {"Wii": "default {game}"}
+        game = {"system": "Wii", "command": "specific {game}"}
+        self.assertEqual(command_for_game(game, defaults), "specific {game}")
+        game["command"] = "  "
+        self.assertEqual(command_for_game(game, defaults), "default {game}")
+        del game["command"]
+        self.assertEqual(command_for_game(game, defaults), "default {game}")
 
 if __name__ == "__main__":
     unittest.main()

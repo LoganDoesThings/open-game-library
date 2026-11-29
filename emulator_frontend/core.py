@@ -143,6 +143,23 @@ def parse_command(template: str) -> list[str]:
     return args
 
 
+def retroarch_command(executable: str, core: str) -> str:
+    """Construct a command for a user-selected RetroArch executable and core."""
+    if not Path(executable).is_file():
+        raise ValueError("RetroArch executable not found.")
+    if not Path(core).is_file():
+        raise ValueError("Core file not found.")
+    arguments = [executable, "-L", core, "{game}"]
+    if sys.platform == "win32":
+        return subprocess.list2cmdline(arguments)
+    return shlex.join(arguments)
+
+
+def command_for_game(game: dict, commands: dict) -> str:
+    """Prefer a nonempty per-game command over the system default."""
+    return game.get("command", "").strip() or commands.get(game["system"], "")
+
+
 def build_command(template: str, game_path: str) -> list[str]:
     """Expand a command without invoking a shell. {game} must be its own argument."""
     args = parse_command(template)

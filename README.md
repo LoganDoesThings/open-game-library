@@ -28,9 +28,9 @@ The project uses separately installed emulators or compatible RetroArch cores to
 
 | Area | Current prototype |
 | :--- | :--- |
-| **Library** | Add and search folders, scan in the background, refresh remembered folders, and launch a selected game. |
+| **Library** | Add and search folders, scan in the background, refresh remembered folders, mark favorites, and launch a selected game. |
 | **Systems** | Recognizes selected file extensions for Game Boy / Color, Game Boy Advance, Nintendo DS, Nintendo 3DS, GameCube, and Wii. File recognition is not a compatibility guarantee. |
-| **Emulators** | Save launch commands per system; look for mGBA or Dolphin on the system PATH, or choose an executable. |
+| **Emulators** | Save launch commands per system or game; discover mGBA or Dolphin on PATH, or select a RetroArch core. |
 | **Input** | Test SDL2-recognized controllers, keyboard, and mouse; open an emulator to configure its controls. |
 | **Computer** | Show basic operating-system, CPU, and memory information with a conservative starting recommendation. |
 
@@ -54,7 +54,7 @@ On Ubuntu, install `python3-tk` if Tk is missing. In the app, choose a system an
 - **Performance that makes sense** — GPU-aware recommendations and measured, transparent adjustments.
 - **More platforms** — real-device testing and packaged releases for Linux, Windows, and macOS.
 
-See the [full roadmap](ROADMAP.md) for the current priorities and outstanding work.
+See the [full roadmap](ROADMAP.md) for the current priorities and outstanding work, and the [RetroArch comparison](docs/retroarch-comparison.md) for the design research.
 
 ## Develop
 

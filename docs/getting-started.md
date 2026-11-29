@@ -13,7 +13,8 @@ python3 -m emulator_frontend.app
 2. Install an emulator separately. In **Emulators**, **Find emulator** looks for mGBA on PATH for Game Boy systems and Dolphin on PATH for GameCube and Wii; it does not install software. **Browse** can select another executable, whose command may need additional arguments. Review and save a command for each console you use. `{game}` must appear exactly once as a separate argument. For example:
    - Standalone: `dolphin-emu -e {game}` (check the options supported by your installed version).
    - RetroArch on Linux: `retroarch -L "/path/to/dolphin_libretro.so" {game}`. Choose a core appropriate to that system. Windows cores commonly use `.dll` and macOS cores `.dylib`; paths and availability vary.
-3. Select a game and press **Play selected**. Configuration and the list of file paths are saved in your user configuration directory (`~/.config/open-game-library` on Linux by default). Game files stay where they are.
+3. To use an installed RetroArch core, select **Set up a RetroArch core**, choose the RetroArch executable if prompted, then choose a compatible core file and save the prepared command. Core compatibility and required firmware are not checked. Flatpak and Steam installations may need a manually entered command.
+4. Select a game and press **Play selected**. Use **Game options** to mark a favorite or save a game-specific launch command; a blank command uses the system default. The **Favorites** filter narrows the library. Configuration and the list of file paths are saved in your user configuration directory (`~/.config/open-game-library` on Linux by default). Game files stay where they are.
 
 ### Controllers and input
 

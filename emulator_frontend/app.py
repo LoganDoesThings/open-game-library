@@ -4,7 +4,8 @@ from tkinter import filedialog, messagebox, ttk
 import subprocess
 import queue
 import threading
-from .core import SYSTEMS, ScanCancelled, build_command, discover_emulator, load_config, machine_info, parse_command, recommendation, save_config, scan_folder
+import shutil
+from .core import SYSTEMS, ScanCancelled, build_command, command_for_game, discover_emulator, load_config, machine_info, parse_command, recommendation, retroarch_command, save_config, scan_folder
 from .controllers import ControllerError, ControllerMonitor
 
 
@@ -103,6 +104,8 @@ class App(tk.Tk):
         self.search = tk.StringVar()
         ttk.Label(searchrow, text="Search", style="Muted.TLabel").pack(side="left", padx=(0, 8))
         ttk.Entry(searchrow, textvariable=self.search).pack(side="left", fill="x", expand=True)
+        self.favorites_only = tk.BooleanVar(value=False)
+        ttk.Checkbutton(searchrow, text="Favorites", variable=self.favorites_only, command=self.refresh).pack(side="left", padx=(10, 0))
         self.search.trace_add("write", lambda *_: self.refresh())
         table = ttk.Frame(page, style="Card.TFrame")
         self.tree = ttk.Treeview(table, columns=("system", "path"), show="tree headings", selectmode="browse")
@@ -121,6 +124,7 @@ class App(tk.Tk):
         ttk.Button(actions, text="Play selected", style="Accent.TButton", command=self.launch).pack(side="right")
         ttk.Button(actions, text="Remove", command=self.remove).pack(side="left")
         ttk.Button(actions, text="Manage folders", command=self.manage_folders).pack(side="left", padx=6)
+        ttk.Button(actions, text="Game options", command=self.game_options).pack(side="left")
         ttk.Label(page, textvariable=self.status, style="Muted.TLabel", wraplength=600).pack(side="bottom", anchor="w", pady=(10, 0))
         actions.pack(side="bottom", fill="x", pady=(14, 0))
         table.pack(fill="both", expand=True)
@@ -140,6 +144,7 @@ class App(tk.Tk):
         ttk.Button(buttons, text="Save command", style="Accent.TButton", command=self.save_command).pack(side="left")
         ttk.Button(buttons, text="Find emulator", command=self.find_emulator).pack(side="left", padx=8)
         ttk.Button(buttons, text="Browse…", command=self.browse_emulator).pack(side="left")
+        ttk.Button(page, text="Set up a RetroArch core…", command=self.setup_retroarch).pack(anchor="w", pady=(15, 0))
         ttk.Label(page, text='Example: retroarch -L "/path/to/core.so" {game}', style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(20, 0))
         ttk.Label(page, text="Emulators and cores are installed separately. Availability and compatibility vary by system.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(12, 0))
         ttk.Label(page, textvariable=self.status, style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(20, 0))
@@ -218,6 +223,22 @@ class App(tk.Tk):
             # Executable paths may contain spaces. Double quotes are accepted on all platforms.
             self.command.set('"' + path.replace('"', '') + '" {game}')
             self.status.set("Check whether the emulator needs additional arguments, then save.")
+
+    def setup_retroarch(self):
+        executable = shutil.which("retroarch")
+        if not executable:
+            messagebox.showinfo("Choose RetroArch", "Choose the RetroArch executable installed on your computer.", parent=self)
+            executable = filedialog.askopenfilename(parent=self, title="Choose RetroArch executable")
+            if not executable:
+                return
+        core = filedialog.askopenfilename(parent=self, title="Choose an installed libretro core", filetypes=[("Core libraries", "*.so *.dll *.dylib"), ("All files", "*")])
+        if not core:
+            return
+        try:
+            self.command.set(retroarch_command(executable, core))
+            self.status.set("RetroArch command prepared. Check the core matches the system, then save.")
+        except ValueError as exc:
+            messagebox.showerror("Could not set up RetroArch", str(exc), parent=self)
 
     def add_folder(self):
         folder = filedialog.askdirectory(parent=self, title="Choose a folder for " + self.system.get())
@@ -389,9 +410,12 @@ class App(tk.Tk):
         self.tree.delete(*self.tree.get_children())
         query = self.search.get().strip().casefold()
         for index, game in enumerate(self.config_data["games"]):
+            if self.favorites_only.get() and not game.get("favorite", False):
+                continue
             if query and query not in " ".join((game["name"], game["system"], game["path"])).casefold():
                 continue
-            self.tree.insert("", "end", iid=str(index), text=game["name"], values=(game["system"], game["path"]))
+            title = ("★  " if game.get("favorite", False) else "") + game["name"]
+            self.tree.insert("", "end", iid=str(index), text=title, values=(game["system"], game["path"]))
 
     def selected(self):
         selection = self.tree.selection()
@@ -407,13 +431,54 @@ class App(tk.Tk):
             self.refresh()
             self.status.set("Game removed from the library. Its file was not deleted.")
 
+    def game_options(self):
+        index = self.selected()
+        if index is None:
+            self.status.set("Select a game first.")
+            return
+        game = self.config_data["games"][index]
+        window = tk.Toplevel(self)
+        window.title("Game options")
+        window.geometry("620x300")
+        window.transient(self)
+        frame = ttk.Frame(window, padding=18)
+        frame.pack(fill="both", expand=True)
+        ttk.Label(frame, text=game["name"], style="Section.TLabel", wraplength=560).pack(anchor="w")
+        ttk.Label(frame, text=game["system"], style="Muted.TLabel").pack(anchor="w", pady=(3, 14))
+        favorite = tk.BooleanVar(value=game.get("favorite", False))
+        ttk.Checkbutton(frame, text="Add to favorites", variable=favorite).pack(anchor="w", pady=(0, 14))
+        ttk.Label(frame, text="Game-specific launch command").pack(anchor="w")
+        ttk.Label(frame, text="Leave blank to use this system's default. Include {game} as a separate argument.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(4, 6))
+        command = tk.StringVar(value=game.get("command", ""))
+        ttk.Entry(frame, textvariable=command).pack(fill="x")
+
+        def save():
+            # Validate the executable and placeholder before saving the override.
+            template = command.get().strip()
+            if template:
+                try:
+                    args = parse_command(template)
+                    if args.count("{game}") != 1:
+                        raise ValueError("Include {game} exactly once as a separate argument.")
+                except ValueError as exc:
+                    messagebox.showerror("Invalid command", str(exc), parent=window)
+                    return
+            game["favorite"] = favorite.get()
+            game["command"] = template
+            if self.persist():
+                self.refresh()
+                self.status.set("Game options saved.")
+                window.destroy()
+
+        ttk.Button(frame, text="Save options", style="Accent.TButton", command=save).pack(anchor="w", pady=(14, 0))
+
     def launch(self):
         index = self.selected()
         if index is None:
             self.status.set("Select a game first.")
             return
         game = self.config_data["games"][index]
-        command = self.config_data["commands"].get(game["system"], "")
+        command = command_for_game(game, self.config_data["commands"])
         try:
             if not command:
                 raise ValueError("Select this game's system and save an emulator command first.")

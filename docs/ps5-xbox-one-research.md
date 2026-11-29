@@ -4,7 +4,7 @@ Reviewed 2026-11-28. The projects below are leads, not integrations or independe
 
 ## Why simply choosing a core does not work
 
-Savepoint currently hosts libretro shared libraries through a limited software-frame frontend. A project being open source does not automatically mean it implements the libretro core ABI or can run inside this host. A console engine must initialize its runtime, translate console APIs and graphics, provide input/audio, handle game storage, and manage graphics contexts in a way Savepoint can actually integrate. Even a libretro port would require any missing frontend capabilities. Game compatibility, content formats, and firmware requirements must be tested per project.
+Savepoint currently hosts libretro shared libraries through a limited frontend with software frames and experimental desktop OpenGL. A project being open source does not automatically mean it implements the libretro core ABI or can run inside this host. A console engine must initialize its runtime, translate console APIs and graphics, provide input/audio, handle game storage, and manage graphics contexts in a way Savepoint can actually integrate. Even a libretro port would require any missing frontend capabilities. Game compatibility, content formats, and firmware requirements must be tested per project.
 
 ## PS5 candidates
 

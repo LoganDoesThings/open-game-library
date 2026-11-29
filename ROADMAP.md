@@ -7,7 +7,8 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 - [x] Desktop library, individual-game and folder import, search, favorites, and background scans.
 - [x] Register and switch libretro cores per system.
 - [x] Catalog selected PlayStation 3–5 and Xbox through Xbox One formats with explicit compatibility status; none are validated as playable.
-- [x] Experimental standalone software-rendered libretro host with SDL window, audio, fixed keyboard controls, pointer input, and isolated save directories.
+- [x] Experimental standalone libretro host with software frames and desktop OpenGL, SDL window, audio, fixed keyboard controls, pointer input, and isolated save directories.
+- [x] Dolphin OpenGL startup test reaches Brawl’s save-file prompt; controls, saves and gameplay remain unverified.
 - [x] Launch logs and a real DeSmuME/SoulSilver intro test without RetroArch.
 - [x] Basic hardware detection, display controls, and validated DeSmuME thread and 3D resolution settings.
 - [x] Prepare documented candidate-core system directories and import selected firmware without overwriting existing files; presence is not compatibility validation.
@@ -26,7 +27,7 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 
 - [ ] Test full gameplay, audio quality, real save-and-reload, input and long sessions with DeSmuME and other cores.
 - [ ] Implement additional libretro environment callbacks, core options, diagnostics, performance timing, audio buffering and safe teardown.
-- [ ] Support and test hardware-rendered cores for systems that need them; the current host only handles software frames.
+- [ ] Expand desktop OpenGL compatibility and implement Vulkan and other hardware contexts for cores that need them.
 - [ ] Design save backups, recovery, atomicity, and import from existing emulators without overwriting originals.
 - [ ] Validate core compatibility, firmware requirements, isolation, and graceful failure; review core licensing before bundling or distribution.
 
@@ -45,4 +46,4 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 
 ## Known limits
 
-Cores and games are not bundled in the repository. A core being selectable does not mean it works. The host does not support controller gameplay, binding configuration, hardware rendering, or the full libretro API yet. DS testing reached the intro but did not verify real gameplay, controls or save persistence. The local computer recommendation is not a benchmark and makes no settings changes.
+Cores and games are not bundled in the repository. A core being selectable does not mean it works. The host does not support controller gameplay, binding configuration, Vulkan, or the full libretro API yet; desktop OpenGL support is experimental. DS testing reached the intro but did not verify real gameplay, controls or save persistence. The local computer recommendation is not a benchmark and makes no settings changes.

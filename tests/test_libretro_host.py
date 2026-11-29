@@ -53,6 +53,48 @@ class LibretroHostTests(unittest.TestCase):
             self.assertIn('Core rejected this game', rejected.stderr)
             self.assertEqual(save.read_bytes(), b'wrong length')
 
+    def test_hardware_core_fails_cleanly_when_no_gl_context_available(self):
+        if sys.platform != 'linux' or not shutil.which('gcc') or not (ctypes.util.find_library('SDL2') or ctypes.util.find_library('SDL2-2.0')):
+            self.skipTest('Requires Linux, gcc and SDL2 runtime')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            core = root / 'gl-core.so'
+            game = root / 'game.test'
+            game.write_bytes(b'test')
+            source = Path(__file__).parent / 'fixtures' / 'test_gl_core.c'
+            subprocess.run(['gcc', '-shared', '-fPIC', str(source), '-o', str(core)], check=True, capture_output=True)
+            environment = os.environ.copy()
+            environment.update({'XDG_CONFIG_HOME': str(root), 'SDL_VIDEODRIVER': 'dummy', 'SDL_AUDIODRIVER': 'dummy'})
+            command = [sys.executable, '-m', 'emulator_frontend.libretro_host', '--core', str(core), '--game', str(game), '--frames', '5']
+            process = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=15)
+            self.assertEqual(process.returncode, 1, process.stderr + process.stdout)
+            self.assertIn('OpenGL', process.stderr)
+            environment['SAVEPOINT_TEST_VULKAN'] = '1'
+            unsupported = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=15)
+            self.assertEqual(unsupported.returncode, 1, unsupported.stderr + unsupported.stdout)
+            self.assertIn('Unsupported hardware context type: 6', unsupported.stdout)
+
+    def test_gl_core_renders_and_tears_down_on_available_desktop(self):
+        if sys.platform != 'linux' or not shutil.which('gcc') or not (os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY')):
+            self.skipTest('Requires Linux, gcc and a graphical desktop')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            core = root / 'gl-core.so'
+            game = root / 'game.test'
+            game.write_bytes(b'test')
+            source = Path(__file__).parent / 'fixtures' / 'test_gl_core.c'
+            subprocess.run(['gcc', '-shared', '-fPIC', str(source), '-o', str(core)], check=True, capture_output=True)
+            environment = os.environ.copy()
+            environment.update({'XDG_CONFIG_HOME': str(root), 'SDL_AUDIODRIVER': 'dummy'})
+            environment.pop('SDL_VIDEODRIVER', None)
+            screenshot = root / 'gl.ppm'
+            command = [sys.executable, '-m', 'emulator_frontend.libretro_host', '--core', str(core), '--game', str(game), '--frames', '5', '--screenshot', str(screenshot)]
+            process = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=15)
+            self.assertEqual(process.returncode, 0, process.stderr + process.stdout)
+            self.assertIn('Synthetic GL context reset', process.stdout)
+            self.assertIn('Synthetic GL context destroyed', process.stdout)
+            self.assertEqual(screenshot.read_bytes(), b'P6\n2 2\n255\n' + b'\xff\x00\x00' * 4)
+
 
 if __name__ == '__main__':
     unittest.main()

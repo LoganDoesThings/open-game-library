@@ -18,7 +18,7 @@ Use **Console setup** to prepare documented system folders and import selected f
 
 ## Controls and limits
 
-The standalone host currently maps the arrow keys to direction, Z/X to A/B, A/S to Y/X, Q/W to L/R, Enter to Start, right Shift to Select, and Escape to close the game. Experimental mouse pointer input is available. The controller test page detects SDL devices, but controllers and configurable bindings are **not yet wired into gameplay**. The host currently supports software-rendered frames; hardware-rendered cores, some core options and devices, and many libretro features are not implemented. Compatibility is not guaranteed.
+The standalone host currently maps the arrow keys to direction, Z/X to A/B, A/S to Y/X, Q/W to L/R, Enter to Start, right Shift to Select, and Escape to close the game. Experimental mouse pointer input is available. The controller test page detects SDL devices, but controllers and configurable bindings are **not yet wired into gameplay**. The host supports software-rendered frames and an experimental desktop OpenGL path. Vulkan, other hardware interfaces, some core options and devices, and many libretro features are not implemented. Compatibility is not guaranteed.
 
 ## Performance
 

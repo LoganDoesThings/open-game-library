@@ -1,7 +1,7 @@
 """Experimental out-of-process libretro host using the SDL2 runtime.
 
-Implements a deliberately small software-rendered subset of libretro. It does
-not load RetroArch. Unsupported environment requests return false.
+Implements a limited libretro subset with experimental desktop OpenGL support.
+It does not load RetroArch. Unsupported environment requests return false.
 """
 from __future__ import annotations
 import argparse
@@ -15,6 +15,8 @@ from pathlib import Path
 
 from .core import data_dir, performance_settings
 from .sdl_runtime import find_sdl2
+from .libretro_types import HardwareRender
+from .opengl_host import OpenGLHost
 
 P = C.c_void_p
 U = C.c_uint
@@ -24,6 +26,9 @@ AUDIO = C.CFUNCTYPE(None, C.c_int16, C.c_int16)
 BATCH = C.CFUNCTYPE(C.c_size_t, C.POINTER(C.c_int16), C.c_size_t)
 POLL = C.CFUNCTYPE(None)
 INPUT = C.CFUNCTYPE(C.c_int16, U, U, U, U)
+GET_FRAMEBUFFER = C.CFUNCTYPE(C.c_size_t)
+GET_PROC_ADDRESS = C.CFUNCTYPE(P, C.c_char_p)
+HW_FRAME_VALID = C.c_void_p(-1).value
 MAX_IN_MEMORY_CONTENT = 512 * 1024 * 1024
 
 
@@ -90,6 +95,12 @@ class Host:
         self.initialized = False
         self.failed_core_load = False
         self.hardware_render_requested = False
+        self.hardware_request = None
+        self.hardware = None
+        self.hardware_frame_size = None
+        self.video_error = None
+        self.hw_frame_callback = GET_FRAMEBUFFER(lambda: self.hardware.fbo.value if self.hardware else 0)
+        self.hw_proc_callback = GET_PROC_ADDRESS(lambda name: self.s.SDL_GL_GetProcAddress(name))
         self.keys = None
         self.system_dir = Path(root) / 'system'
         self.assets_dir = Path(root) / 'assets'
@@ -124,6 +135,11 @@ class Host:
             ('SDL_RenderCopy',[P,P,P,P],C.c_int), ('SDL_RenderPresent',[P],None),
             ('SDL_PollEvent',[P],C.c_int), ('SDL_GetKeyboardState',[P],C.POINTER(C.c_uint8)),
             ('SDL_GetWindowSize',[P,C.POINTER(C.c_int),C.POINTER(C.c_int)],None),
+            ('SDL_GL_SetAttribute',[C.c_int,C.c_int],C.c_int),
+            ('SDL_GL_CreateContext',[P],P), ('SDL_GL_DeleteContext',[P],None),
+            ('SDL_GL_MakeCurrent',[P,P],C.c_int), ('SDL_GL_GetProcAddress',[C.c_char_p],P),
+            ('SDL_GL_GetDrawableSize',[P,C.POINTER(C.c_int),C.POINTER(C.c_int)],None),
+            ('SDL_GL_SwapWindow',[P],None),
             ('SDL_GetMouseState',[C.POINTER(C.c_int),C.POINTER(C.c_int)],U),
             ('SDL_OpenAudioDevice',[C.c_char_p,C.c_int,C.POINTER(AudioSpec),C.POINTER(AudioSpec),C.c_int],U),
             ('SDL_PauseAudioDevice',[U,C.c_int],None), ('SDL_CloseAudioDevice',[U],None),
@@ -154,10 +170,17 @@ class Host:
                 self.pixel_format = value
                 return True
             if cmd == 14:
-                if not self.hardware_render_requested:
-                    print('Core requested hardware rendering, which this host does not yet support.', flush=True)
                 self.hardware_render_requested = True
-                return False
+                if not data:
+                    return False
+                request = C.cast(data, C.POINTER(HardwareRender)).contents
+                if request.context_type not in (1, 3) or not request.context_reset:
+                    print(f'Unsupported hardware context type: {request.context_type}', flush=True)
+                    return False
+                request.get_current_framebuffer = C.cast(self.hw_frame_callback, P).value
+                request.get_proc_address = C.cast(self.hw_proc_callback, P).value
+                self.hardware_request = HardwareRender.from_buffer_copy(request)
+                return True
             if cmd == 16:
                 v = C.cast(data,C.POINTER(Variable)); index = 0
                 while v[index].key:
@@ -196,6 +219,12 @@ class Host:
         if not data or not width or not height: return
         try:
             if width > 8192 or height > 8192: raise ValueError('Unsupported frame size')
+            if data == HW_FRAME_VALID:
+                if not self.hardware:
+                    raise RuntimeError('Hardware frame received without an OpenGL context.')
+                self.hardware.present(width, height)
+                self.hardware_frame_size = (width, height)
+                return
             if not self.renderer or self.capture_frame:
                 self.frame = (C.string_at(data, pitch * height), width, height, pitch, self.pixel_format)
             if not self.renderer: return
@@ -212,6 +241,7 @@ class Host:
             self.s.SDL_RenderPresent(self.renderer)
         except Exception as exc:
             print('Video error:',exc,flush=True)
+            self.video_error = str(exc)
 
     def audio(self, left, right):
         data = (C.c_int16 * 2)(left,right)
@@ -254,7 +284,7 @@ class Host:
             self.initialized = False
             self.failed_core_load = True
             if self.hardware_render_requested:
-                raise RuntimeError('Core requires hardware rendering, which this host does not yet support.')
+                raise RuntimeError('Core requested a hardware context that could not be provided.')
             raise RuntimeError('Core rejected this game.')
         self.loaded=True
         self.restore_save()
@@ -265,25 +295,37 @@ class Host:
         fps=av.timing.fps if 1 <= av.timing.fps <= 240 else 60.0
         print(f'Video: {width}x{height}, {fps:.2f} fps; audio: {av.timing.sample_rate:.0f} Hz',flush=True)
         scale = int(self.settings['scale'])
-        self.window=self.s.SDL_CreateWindow(b'Savepoint - Game',0x2FFF0000,0x2FFF0000,min(width*scale,4096),min(height*scale,4096),0x24)
-        if not self.window: raise RuntimeError('Window creation failed: '+self.error())
-        self.s.SDL_SetHint(b'SDL_RENDER_SCALE_QUALITY', b'1' if self.settings['filter'] == 'linear' else b'0')
-        renderer = self.settings['renderer']
-        if renderer == 'software':
-            self.renderer = self.s.SDL_CreateRenderer(self.window, -1, 1)
-            used = 'software'
+        if self.hardware_request:
+            try:
+                self.hardware = OpenGLHost(self.s, self.hardware_request, width, height,
+                                           av.geometry.max_width, av.geometry.max_height, scale,
+                                           self.settings['filter'])
+                self.window = self.hardware.window
+                self.hardware.start()
+            except Exception:
+                # A core may have partially initialized native graphics state.
+                self.failed_core_load = True
+                raise
         else:
-            self.renderer = self.s.SDL_CreateRenderer(self.window, -1, 2)
-            used = 'accelerated'
-            if not self.renderer and renderer == 'auto':
+            self.window=self.s.SDL_CreateWindow(b'Savepoint - Game',0x2FFF0000,0x2FFF0000,min(width*scale,4096),min(height*scale,4096),0x24)
+            if not self.window: raise RuntimeError('Window creation failed: '+self.error())
+            self.s.SDL_SetHint(b'SDL_RENDER_SCALE_QUALITY', b'1' if self.settings['filter'] == 'linear' else b'0')
+            renderer = self.settings['renderer']
+            if renderer == 'software':
                 self.renderer = self.s.SDL_CreateRenderer(self.window, -1, 1)
-                used = 'software fallback'
-        if not self.renderer: raise RuntimeError('Renderer creation failed: '+self.error())
-        details = RendererInfo()
-        backend = ''
-        if self.s.SDL_GetRendererInfo(self.renderer, C.byref(details)) == 0 and details.name:
-            backend = ' (' + details.name.decode(errors='replace') + ')'
-        print(f'Renderer: {used}{backend}; scaling: {self.settings["filter"]}; window scale: {scale}x', flush=True)
+                used = 'software'
+            else:
+                self.renderer = self.s.SDL_CreateRenderer(self.window, -1, 2)
+                used = 'accelerated'
+                if not self.renderer and renderer == 'auto':
+                    self.renderer = self.s.SDL_CreateRenderer(self.window, -1, 1)
+                    used = 'software fallback'
+            if not self.renderer: raise RuntimeError('Renderer creation failed: '+self.error())
+            details = RendererInfo()
+            backend = ''
+            if self.s.SDL_GetRendererInfo(self.renderer, C.byref(details)) == 0 and details.name:
+                backend = ' (' + details.name.decode(errors='replace') + ')'
+            print(f'Renderer: {used}{backend}; scaling: {self.settings["filter"]}; window scale: {scale}x', flush=True)
         if 8000 <= av.timing.sample_rate <= 192000:
             desired=AudioSpec(int(av.timing.sample_rate),0x8010,2,0,1024,0,0,None,None); obtained=AudioSpec()
             self.audio_device=self.s.SDL_OpenAudioDevice(None,0,C.byref(desired),C.byref(obtained),0)
@@ -298,11 +340,15 @@ class Host:
             if keys and keys[41]: running=False
             if not running: break
             self.core.retro_run(); self.frames += 1
+            if self.video_error:
+                raise RuntimeError('Video callback failed: ' + self.video_error)
             deadline += 1/fps
             delay=deadline-time.monotonic()
             if delay > 0: time.sleep(min(delay,.05))
             elif delay < -0.25: deadline=time.monotonic()
-        if screenshot and self.frame: self.write_screenshot(screenshot)
+        if screenshot and self.hardware and self.hardware_frame_size:
+            self.hardware.save_ppm(screenshot, *self.hardware_frame_size)
+        elif screenshot and self.frame: self.write_screenshot(screenshot)
         print(f'Ran {self.frames} frames.',flush=True)
 
     def restore_save(self):
@@ -338,6 +384,10 @@ class Host:
                 if self.save_writes_allowed:
                     self.write_save()
                 self.core.retro_unload_game()
+            if self.hardware:
+                self.hardware.close()
+                self.hardware = None
+                self.window = None
             if self.initialized: self.core.retro_deinit()
         finally:
             if self.audio_device: self.s.SDL_CloseAudioDevice(self.audio_device)

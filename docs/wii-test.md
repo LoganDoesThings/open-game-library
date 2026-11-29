@@ -1,0 +1,7 @@
+# Wii / Dolphin OpenGL startup test
+
+On 2026-11-28, Savepoint's experimental desktop OpenGL host was tested on the project owner's Linux x86-64 computer (Intel i7-2600 and NVIDIA GTX 970). The test used the user's Super Smash Bros. Brawl `.rvz` and a Dolphin libretro nightly core reporting `2609.0.159+a91b1d311d`. A copy of the locally installed Dolphin system data was supplied in an isolated temporary configuration directory. This is a startup check, not a compatibility certification; core and system-data versions were not verified as matching.
+
+The standalone host created an OpenGL 3.3 context, ran 1,800 core frames, and captured a frame showing the game's prompt to create a save file. It exited with code 0. The test did not activate the prompt or confirm controller input, save creation/reload, audible sound quality, performance, or gameplay. Existing user saves were not used. Individual games and other hardware may behave differently.
+
+A synthetic OpenGL libretro core separately tests context initialization, framebuffer presentation, screenshot output, teardown, and a clean failure with SDL's dummy video driver. The host currently supports only a limited desktop OpenGL subset; Vulkan, OpenGL ES, Direct3D, context loss and many libretro interfaces remain unimplemented. Framebuffer size is bounded. A GPU-capable libretro core and any necessary system data are separate downloads and are not bundled.

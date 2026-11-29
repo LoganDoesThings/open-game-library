@@ -8,7 +8,7 @@
 
 ## The idea
 
-One simple library for games from different systems, with interchangeable libretro cores hosted by Savepoint itself. The project includes a small standalone host using SDL2 for a game window, audio, and basic input. Savepoint does **not** require RetroArch. Cores are third-party software and must be obtained separately; this repository does not contain cores, games, firmware, or BIOS files.
+One simple library for games from different systems, with interchangeable libretro cores hosted by Savepoint itself. Newer PlayStation and Xbox entries are library categories with substantial emulation work still required. The project includes a small standalone host using SDL2 for a game window, audio, and basic input. Savepoint does **not** require RetroArch. Cores are third-party software and must be obtained separately; this repository does not contain cores, games, firmware, or BIOS files.
 
 | Area | Current prototype |
 | :--- | :--- |
@@ -32,7 +32,7 @@ On Ubuntu, install `python3-tk` if Tk is missing. Add a game from **Library**, t
 
 ## What's next
 
-Controller input and editable bindings, reliable save handling, broader core compatibility, hardware-accelerated rendering, and real platform testing are priorities. See the [roadmap](ROADMAP.md), [performance guide](docs/performance.md), and [DS test notes](docs/ds-test.md). Linux packaging details are in the [build guide](packaging/README.md). See the [Rust and Python core-host experiment](benchmarks/README.md) for measured results and limitations.
+Controller input and editable bindings, reliable save handling, broader core compatibility, hardware-accelerated rendering, and real platform testing are priorities. See the [roadmap](ROADMAP.md), [performance guide](docs/performance.md), [modern-console status](docs/modern-consoles.md), and [DS test notes](docs/ds-test.md). Linux packaging details are in the [build guide](packaging/README.md). See the [Rust and Python core-host experiment](benchmarks/README.md) for measured results and limitations.
 
 ## Develop
 

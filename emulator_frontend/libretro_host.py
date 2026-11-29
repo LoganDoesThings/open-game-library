@@ -24,6 +24,14 @@ AUDIO = C.CFUNCTYPE(None, C.c_int16, C.c_int16)
 BATCH = C.CFUNCTYPE(C.c_size_t, C.POINTER(C.c_int16), C.c_size_t)
 POLL = C.CFUNCTYPE(None)
 INPUT = C.CFUNCTYPE(C.c_int16, U, U, U, U)
+MAX_IN_MEMORY_CONTENT = 512 * 1024 * 1024
+
+
+def read_in_memory_content(path):
+    """Avoid reading arbitrarily large disc images into host memory."""
+    if path.stat().st_size > MAX_IN_MEMORY_CONTENT:
+        raise RuntimeError('This core requested the entire game in memory; files larger than 512 MiB are not supported in that mode.')
+    return path.read_bytes()
 
 class SystemInfo(C.Structure):
     _fields_ = [('name', C.c_char_p), ('version', C.c_char_p), ('extensions', C.c_char_p), ('need_fullpath', C.c_bool), ('block_extract', C.c_bool)]
@@ -84,11 +92,13 @@ class Host:
         self.hardware_render_requested = False
         self.keys = None
         self.system_dir = Path(root) / 'system'
+        self.assets_dir = Path(root) / 'assets'
         identity = hashlib.sha256(os.fsencode(str(self.game_path.absolute()))).hexdigest()[:20]
         self.save_dir = Path(root) / 'saves' / identity
         self.system_dir.mkdir(parents=True, exist_ok=True)
+        self.assets_dir.mkdir(parents=True, exist_ok=True)
         self.save_dir.mkdir(parents=True, exist_ok=True)
-        self.paths = [os.fsencode(str(self.system_dir)), os.fsencode(str(self.save_dir))]
+        self.paths = [os.fsencode(str(self.system_dir)), os.fsencode(str(self.save_dir)), os.fsencode(str(self.assets_dir))]
         self.callbacks = (ENV(self.environment), VIDEO(self.video), AUDIO(self.audio), BATCH(self.audio_batch), POLL(self.input_poll), INPUT(self.input_state))
         self.core.retro_set_environment(self.callbacks[0])
         self.core.retro_set_video_refresh(self.callbacks[1])
@@ -135,8 +145,8 @@ class Host:
 
     def environment(self, cmd, data):
         try:
-            if cmd in (9, 31):
-                C.cast(data,C.POINTER(C.c_char_p))[0] = self.paths[0 if cmd == 9 else 1]
+            if cmd in (9, 30, 31):
+                C.cast(data,C.POINTER(C.c_char_p))[0] = self.paths[{9: 0, 31: 1, 30: 2}[cmd]]
                 return True
             if cmd == 10:
                 value = C.cast(data,C.POINTER(U))[0]
@@ -175,7 +185,7 @@ class Host:
             if cmd == 4:  # supports duplicate frames
                 C.cast(data,C.POINTER(C.c_bool))[0] = True
                 return True
-            if cmd in (11,18,32,35):  # input descriptors, no-game, controller info, subsystem info
+            if cmd in (11, 18):  # optional input descriptors and no-game hint
                 return True
             return False
         except Exception as exc:
@@ -236,7 +246,7 @@ class Host:
         path=os.fsencode(str(self.game_path.absolute()))
         content=None
         if not info.need_fullpath:
-            content=C.create_string_buffer(self.game_path.read_bytes())
+            content=C.create_string_buffer(read_in_memory_content(self.game_path))
         game=GameInfo(path, C.cast(content,P) if content else None, len(content)-1 if content else 0, None)
         if not self.core.retro_load_game(C.byref(game)):
             # Some cores cannot safely deinitialize after a failed graphics setup.

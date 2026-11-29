@@ -15,7 +15,58 @@ SYSTEMS = {
     "Nintendo 3DS": (".3ds", ".3dsx", ".cia"),
     "GameCube": (".gcm", ".rvz", ".gcz", ".iso"),
     "Wii": (".wbfs", ".rvz", ".gcz", ".iso"),
+    "PlayStation 3": (".sfb", ".sfo", ".iso", ".pkg", ".self", ".elf"),
+    "PlayStation 4": (".pkg",),
+    "PlayStation 5": (".pkg", ".elf"),
+    "Xbox": (".iso", ".xiso"),
+    "Xbox 360": (".iso", ".xex", ".zar", ".xcp", ".m3u"),
+    "Xbox One": (".xvc",),
 }
+
+CONSOLE_NOTES = {
+    "PlayStation 3": "Experimental core exists; PS3 firmware and further host support are required. Not yet tested in Savepoint.",
+    "PlayStation 4": "Experimental core exists; compatibility and required graphics support are not yet validated in Savepoint.",
+    "PlayStation 5": "Library only: no supported PS5 core is integrated in Savepoint.",
+    "Xbox": "Experimental core exists; console files and graphics support are required. Not yet tested in Savepoint.",
+    "Xbox 360": "Experimental core exists; its Vulkan or Direct3D graphics interface is not supported by this host yet.",
+    "Xbox One": "Library only: no supported Xbox One core is integrated in Savepoint.",
+}
+LIBRARY_ONLY = {"PlayStation 5", "Xbox One"}
+
+
+def is_game_file(path: Path, system: str) -> bool:
+    """Match only selected content formats; a match does not prove compatibility."""
+    if system not in SYSTEMS:
+        return False
+    if system in {"PlayStation 3", "PlayStation 4", "PlayStation 5"} and path.name.casefold() == 'eboot.bin':
+        return True
+    return path.suffix.lower() in SYSTEMS[system]
+
+
+def game_name(path: Path, system: str) -> str:
+    """Make common folder-based PS3 and PS4 entry points distinguishable."""
+    if system.startswith('PlayStation') and path.name.casefold() in {'ps3_disc.sfb', 'param.sfo', 'eboot.bin'}:
+        parent = path.parent
+        if parent.name.casefold() == 'usrdir':
+            parent = parent.parent
+        if parent.name.casefold() == 'ps3_game':
+            parent = parent.parent
+        return parent.name or path.stem
+    return path.stem
+
+
+def include_scanned_file(path: Path, system: str) -> bool:
+    if not is_game_file(path, system):
+        return False
+    # Prefer a disc's marker, or an installed game's metadata, over EBOOT.BIN.
+    if system == 'PlayStation 3':
+        if path.name.casefold() == 'param.sfo' and path.parent.name.casefold() == 'ps3_game' and (path.parent.parent / 'PS3_DISC.SFB').is_file():
+            return False
+        if path.name.casefold() == 'eboot.bin' and path.parent.name.casefold() == 'usrdir':
+            game_dir = path.parent.parent
+            if (game_dir / 'PARAM.SFO').is_file() or (game_dir.parent / 'PS3_DISC.SFB').is_file():
+                return False
+    return True
 
 
 def data_dir() -> Path:
@@ -140,6 +191,6 @@ def scan_folder(folder: str, system: str, cancel=None) -> list[dict]:
             if cancel is not None and cancel.is_set():
                 raise ScanCancelled()
             path = Path(directory) / filename
-            if path.suffix.lower() in SYSTEMS[system]:
-                games.append({"name": path.stem, "system": system, "path": str(path.absolute())})
+            if include_scanned_file(path, system):
+                games.append({"name": game_name(path, system), "system": system, "path": str(path.absolute())})
     return sorted(games, key=lambda game: (game["name"].casefold(), game["path"]))

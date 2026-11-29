@@ -27,7 +27,7 @@ void retro_get_system_info(struct info *i){ *i=(struct info){"Test core","1","te
 void retro_get_system_av_info(struct av *a){ *a=(struct av){{2,2,2,2,1.0f},{60.0,44100.0}}; }
 void retro_init(void){ static const struct variable options[]={{"desmume_num_cores", "CPU cores; 1|2|4"},{NULL,NULL}}; env(16,(void *)options); }
 void retro_deinit(void){}
-bool retro_load_game(const struct game *g){ unsigned pixel=2; return !getenv("SAVEPOINT_TEST_REJECT") && g && g->path && env(10,&pixel); }
+bool retro_load_game(const struct game *g){ unsigned pixel=2; const char *assets=NULL; return !getenv("SAVEPOINT_TEST_REJECT") && g && g->path && env(10,&pixel) && env(30,&assets) && assets; }
 void retro_unload_game(void){}
 void *retro_get_memory_data(unsigned id){ return id==0 ? save_data : NULL; }
 size_t retro_get_memory_size(unsigned id){ return id==0 ? sizeof(save_data) : 0; }

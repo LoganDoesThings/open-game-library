@@ -10,7 +10,7 @@ import json
 import tempfile
 from datetime import datetime
 from pathlib import Path
-from .core import SYSTEMS, PERFORMANCE_DEFAULTS, PERFORMANCE_VALUES, ScanCancelled, data_dir, load_config, machine_info, recommendation, save_config, scan_folder
+from .core import SYSTEMS, CONSOLE_NOTES, LIBRARY_ONLY, PERFORMANCE_DEFAULTS, PERFORMANCE_VALUES, ScanCancelled, data_dir, game_name, is_game_file, load_config, machine_info, recommendation, save_config, scan_folder
 from .controllers import ControllerError, ControllerMonitor
 
 
@@ -28,6 +28,7 @@ class App(tk.Tk):
             self.destroy()
             return
         self.system = tk.StringVar(value=list(SYSTEMS)[0])
+        self.system_note = tk.StringVar(value="")
         self.status = tk.StringVar(value="Add a game, then choose a core for its system.")
         self.scan_cancel = None
         self.scan_results = queue.Queue()
@@ -111,6 +112,7 @@ class App(tk.Tk):
         self.library_system.bind("<<ComboboxSelected>>", lambda _: self.change_system())
         ttk.Button(tools, text="Refresh", command=self.refresh_folders).pack(side="right", padx=(6, 0))
         ttk.Button(tools, text="Cancel scan", command=self.cancel_scan).pack(side="right")
+        ttk.Label(page, textvariable=self.system_note, style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(0, 6))
         searchrow = ttk.Frame(page)
         searchrow.pack(fill="x", pady=(0, 10))
         self.search = tk.StringVar()
@@ -149,6 +151,7 @@ class App(tk.Tk):
         core_selector.bind("<<ComboboxSelected>>", lambda _: self.change_system())
         self.core_status = tk.StringVar()
         ttk.Label(page, textvariable=self.core_status, style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(10, 8))
+        ttk.Label(page, textvariable=self.system_note, style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(0, 6))
         core_buttons = ttk.Frame(page)
         core_buttons.pack(side="bottom", fill="x", pady=(12, 0))
         ttk.Button(core_buttons, text="Add core…", style="Accent.TButton", command=self.add_core).pack(side="left")
@@ -246,6 +249,7 @@ class App(tk.Tk):
             button.configure(bg="#d4d4da" if key == page else "#e9e9ed", fg="#1d1d1f" if key == page else "#4c4c52")
 
     def change_system(self):
+        self.system_note.set(CONSOLE_NOTES.get(self.system.get(), ""))
         self.refresh_cores()
 
     def save_performance(self):
@@ -332,17 +336,17 @@ class App(tk.Tk):
     def add_game(self):
         system = self.system.get()
         path = filedialog.askopenfilename(parent=self, title="Choose a game for " + system,
-                                          filetypes=[("Supported game files", " ".join("*" + suffix for suffix in SYSTEMS[system])), ("All files", "*")])
+                                          filetypes=[("Recognized game files", " ".join([*("*" + suffix for suffix in SYSTEMS[system]), *(["eboot.bin", "EBOOT.BIN"] if system.startswith("PlayStation") else [])])), ("All files", "*")])
         if not path:
             return
         file = Path(path).absolute()
-        if not file.is_file() or file.suffix.lower() not in SYSTEMS[system]:
+        if not file.is_file() or not is_game_file(file, system):
             messagebox.showerror("Unsupported game", "Choose an existing game file with a supported extension for this system.", parent=self)
             return
         if any(game["path"] == str(file) and game["system"] == system for game in self.config_data["games"]):
             self.status.set("This game is already in the library.")
             return
-        self.config_data["games"].append({"name": file.stem, "system": system, "path": str(file)})
+        self.config_data["games"].append({"name": game_name(file, system), "system": system, "path": str(file)})
         if self.persist():
             self.refresh()
             self.status.set("Game added to your library.")
@@ -541,6 +545,8 @@ class App(tk.Tk):
         game = self.config_data["games"][index]
         try:
             system = game["system"]
+            if system in LIBRARY_ONLY:
+                raise ValueError(CONSOLE_NOTES[system])
             selected = self.config_data["active_cores"].get(system)
             profiles = self.config_data["core_profiles"].get(system, [])
             profile = next((item for item in profiles if item["core"] == selected), None)

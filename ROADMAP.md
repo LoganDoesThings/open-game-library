@@ -6,12 +6,19 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 
 - [x] Desktop library, individual-game and folder import, search, favorites, and background scans.
 - [x] Register and switch libretro cores per system.
+- [x] Catalog selected PlayStation 3–5 and Xbox through Xbox One formats with explicit compatibility status; none are validated as playable.
 - [x] Experimental standalone software-rendered libretro host with SDL window, audio, fixed keyboard controls, pointer input, and isolated save directories.
 - [x] Launch logs and a real DeSmuME/SoulSilver intro test without RetroArch.
 - [x] Basic hardware detection, display controls, and validated DeSmuME thread and 3D resolution settings.
 - [x] Synthetic core test for frame output and save RAM reload; rejects mismatched save sizes.
 
 ## Next priorities
+
+### Newer consoles
+
+- [ ] Implement and validate libretro hardware contexts, core options, firmware and writable storage required by experimental PS3, PS4, original Xbox, and Xbox 360 cores.
+- [ ] Research compatible PS5 and Xbox One core approaches as projects mature; their entries remain library-only.
+- [ ] Validate real games, controller support, licensing, and Linux performance separately for each system.
 
 ### A reliable standalone core host
 

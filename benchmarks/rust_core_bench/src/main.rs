@@ -48,7 +48,7 @@ struct Variable {
     value: *const c_char,
 }
 struct State {
-    paths: [CString; 2],
+    paths: [CString; 3],
     options: HashMap<Vec<u8>, CString>,
     frame: Vec<u8>,
     count: u64,
@@ -58,8 +58,13 @@ static mut STATE: *mut State = ptr::null_mut();
 unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
     let s = &mut *STATE;
     match cmd {
-        9 | 31 => {
-            *(data as *mut *const c_char) = s.paths[if cmd == 9 { 0 } else { 1 }].as_ptr();
+        9 | 30 | 31 => {
+            *(data as *mut *const c_char) = s.paths[match cmd {
+                9 => 0,
+                31 => 1,
+                _ => 2,
+            }]
+            .as_ptr();
             true
         }
         10 => *(data as *const c_uint) <= 2,
@@ -116,7 +121,7 @@ unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
             *(data as *mut bool) = false;
             true
         }
-        11 | 18 | 32 | 35 => true,
+        11 | 18 => true,
         _ => false,
     }
 }
@@ -169,12 +174,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let system = Path::new(&root).join("system");
     let save = Path::new(&root).join("saves");
+    let assets = Path::new(&root).join("assets");
     fs::create_dir_all(&system)?;
     fs::create_dir_all(&save)?;
+    fs::create_dir_all(&assets)?;
     let mut state = State {
         paths: [
             CString::new(system.to_string_lossy().as_bytes())?,
             CString::new(save.to_string_lossy().as_bytes())?,
+            CString::new(assets.to_string_lossy().as_bytes())?,
         ],
         options: HashMap::new(),
         frame: Vec::new(),

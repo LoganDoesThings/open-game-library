@@ -2,7 +2,8 @@ import tempfile
 import unittest
 import threading
 from pathlib import Path
-from emulator_frontend.core import ScanCancelled, load_config, performance_settings, recommendation, save_config, scan_folder
+from emulator_frontend.core import LIBRARY_ONLY, SYSTEMS, ScanCancelled, game_name, is_game_file, load_config, performance_settings, recommendation, save_config, scan_folder
+from emulator_frontend.libretro_host import MAX_IN_MEMORY_CONTENT, read_in_memory_content
 
 
 class CoreTests(unittest.TestCase):
@@ -13,6 +14,37 @@ class CoreTests(unittest.TestCase):
             (root / "sub" / "A.NDS").touch()
             (root / "B.gba").touch()
             self.assertEqual([g["name"] for g in scan_folder(directory, "Nintendo DS")], ["A"])
+
+    def test_modern_systems_and_shared_extensions_require_selected_console(self):
+        self.assertTrue({'PlayStation 3', 'PlayStation 4', 'PlayStation 5', 'Xbox', 'Xbox 360', 'Xbox One'}.issubset(SYSTEMS))
+        self.assertEqual(LIBRARY_ONLY, {'PlayStation 5', 'Xbox One'})
+        self.assertTrue(is_game_file(Path('game.iso'), 'Xbox'))
+        self.assertTrue(is_game_file(Path('game.iso'), 'Xbox 360'))
+        self.assertFalse(is_game_file(Path('save.bin'), 'PlayStation 4'))
+        self.assertTrue(is_game_file(Path('EBOOT.BIN'), 'PlayStation 4'))
+
+    def test_scan_ps3_disc_prefers_single_marker(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / 'Example game'
+            usrdir = root / 'PS3_GAME' / 'USRDIR'
+            usrdir.mkdir(parents=True)
+            (root / 'PS3_DISC.SFB').touch()
+            (root / 'PS3_GAME' / 'PARAM.SFO').touch()
+            (usrdir / 'EBOOT.BIN').touch()
+            (usrdir / 'unrelated.bin').touch()
+            games = scan_folder(directory, 'PlayStation 3')
+            self.assertEqual(len(games), 1)
+            self.assertEqual(games[0]['name'], 'Example game')
+            self.assertTrue(games[0]['path'].endswith('PS3_DISC.SFB'))
+            self.assertEqual(game_name(usrdir / 'EBOOT.BIN', 'PlayStation 3'), 'Example game')
+
+    def test_large_in_memory_content_is_rejected_before_read(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'large.iso'
+            with path.open('wb') as file:
+                file.truncate(MAX_IN_MEMORY_CONTENT + 1)
+            with self.assertRaisesRegex(RuntimeError, '512 MiB'):
+                read_in_memory_content(path)
 
     def test_configuration_round_trip(self):
         with tempfile.TemporaryDirectory() as directory:

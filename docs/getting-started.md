@@ -10,6 +10,8 @@ python3 -m emulator_frontend.app
 2. In **Cores**, choose the same system, select **Add core**, and pick its installed libretro core library. Select it and choose **Use selected**. You may add and switch between multiple cores for a system. The app does not verify compatibility or install firmware.
 3. Return to **Library**, choose the game and select **Play selected**. The host runs in a separate Savepoint process for isolation; it does not start another emulator application.
 
+PlayStation 3–5 and Xbox through Xbox One are available as library categories, but are not validated as playable. Some are explicitly library-only. See [modern-console status](modern-consoles.md).
+
 ## Controls and limits
 
 The standalone host currently maps the arrow keys to direction, Z/X to A/B, A/S to Y/X, Q/W to L/R, Enter to Start, right Shift to Select, and Escape to close the game. Experimental mouse pointer input is available. The controller test page detects SDL devices, but controllers and configurable bindings are **not yet wired into gameplay**. The host currently supports software-rendered frames; hardware-rendered cores, some core options and devices, and many libretro features are not implemented. Compatibility is not guaranteed.

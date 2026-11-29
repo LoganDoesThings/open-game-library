@@ -22,4 +22,18 @@ install -m 755 /tmp/savepoint-xvalkyrie-src/build/linux/savepoint-xvalkyrie-brid
   "${XDG_CONFIG_HOME:-$HOME/.config}/open-game-library/tools/"
 ```
 
-The bridge was built and tested on Linux against that upstream revision using synthetic malformed PE and XVD files. Both produced expected classifications; no real Xbox game or title execution was tested. XValkyrie explicitly does **not** execute Xbox titles on Linux. Windows build and runtime are untested in Savepoint. A real Windows backend requires a separately designed integration of `xv::runtime::execute`, graphics, input, audio, saves, and process lifecycle, followed by a trial on Windows with compatible authorized content. Its upstream execution function explicitly warns it is not sandboxed. The bridge in this revision exposes inspection only; it does not wrap or call execution.
+The bridge was built and tested on Linux against that upstream revision using synthetic malformed PE and XVD files. Both produced expected classifications; no real Xbox game or title execution was tested. XValkyrie explicitly does **not** execute Xbox titles on Linux. Windows build and runtime are untested in Savepoint. A real Windows backend requires a separately designed integration of `xv::runtime::execute`, graphics, input, audio, saves, and process lifecycle, followed by a trial on Windows with compatible authorized content. Its upstream execution function explicitly warns it is not sandboxed. The default bridge exposes inspection only; a separately gated Windows execution prototype is described below.
+
+## Experimental Windows execution work in progress
+
+A Windows-only `experimental-run` bridge entry point and a Savepoint-side command-line worker have been started, but **neither the Windows build nor title execution has been tested**. The regular library Play action remains disabled. The bridge's execution option is off by default; on non-Windows builds CMake rejects enabling it. A bridge built without the option reports `execution: false` through the `capabilities` command.
+
+The experimental code calls XValkyrie's `runtime::title_target`, `runtime::title_registry`, and `runtime::execute` for an executable identified as Xbox One, using a separate per-title saves and shader-cache folder. It requests the upstream offline network mode and leaves missing imports disallowed. That setting is not a network sandbox. The worker requires an unpacked `.exe` with a PE signature, asks the bridge for its protocol and execution capability, and constructs a separate process without a shell. XVC/XVD files are rejected. **A separate process is not a security sandbox:** the upstream runtime warns that guest code runs without one. Do not execute untrusted titles.
+
+For a future Windows development trial, configure XValkyrie at the pinned revision with the same injection variables above plus `-DSAVEPOINT_XV_EXPERIMENTAL_EXECUTION=ON`, then build `savepoint-xvalkyrie-bridge`. The exact Windows dependencies, runtime DLL deployment, link, graphics, audio, input, save behavior, title compatibility, and failure handling still need verification. After a Windows build exists, the source harness can be checked without launching the game using:
+
+```text
+python -m emulator_frontend.xbox_one_backend --bridge PATH_TO_BRIDGE_EXE --game PATH_TO_UNPACKED_GAME_EXE
+```
+
+The harness requires a bridge that advertises protocol 1 and experimental execution. Its explicit `--execute` flag requests a real launch; do not use it until the Windows build has been reviewed and tested. This is not enabled in the normal Savepoint UI or distributed as a prebuilt Windows backend.

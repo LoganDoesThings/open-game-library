@@ -6,6 +6,11 @@
 #include <iostream>
 #include <string>
 
+#if defined(_WIN32) && defined(SAVEPOINT_XV_EXPERIMENTAL_EXECUTION)
+#include "host/files.hpp"
+#include "runtime/console.hpp"
+#endif
+
 static int inspect(const std::filesystem::path &path) {
     try {
         const auto result = xv::launch_title(path);
@@ -28,8 +33,51 @@ static int inspect(const std::filesystem::path &path) {
     }
 }
 
+
+static int capabilities() {
+#if defined(_WIN32) && defined(SAVEPOINT_XV_EXPERIMENTAL_EXECUTION)
+    std::cout << "{\"protocol\":1,\"inspection\":true,\"execution\":true,\"experimental\":true}\n";
+#else
+    std::cout << "{\"protocol\":1,\"inspection\":true,\"execution\":false,\"experimental\":true}\n";
+#endif
+    return 0;
+}
+
+#if defined(_WIN32) && defined(SAVEPOINT_XV_EXPERIMENTAL_EXECUTION)
+// Runs guest code in this worker process. This process is NOT a security sandbox.
+static int experimental_run(const std::filesystem::path &path, const std::filesystem::path &storage) {
+    try {
+        const auto entry = xv::title_executable(path);
+        const auto bytes = xv::host::read_snapshot(entry, 256 * 1024 * 1024);
+        const auto target = xv::runtime::title_target(bytes);
+        if (!target || *target != xv::Target::durango) {
+            std::cerr << "Refusing to run: the executable was not identified as Xbox One.\n";
+            return 2;
+        }
+        std::filesystem::create_directories(storage / "saves");
+        std::filesystem::create_directories(storage / "shader-cache");
+        xv::runtime::ExecuteOptions options;
+        options.save_directory = storage / "saves";
+        options.shader_cache_directory = storage / "shader-cache";
+        options.console.network_mode = xv::NetworkMode::offline;
+        std::cerr << "Experimental XValkyrie runtime; guest code is not sandboxed.\n";
+        const auto code = xv::runtime::execute(entry, bytes, xv::runtime::title_registry(bytes), options);
+        std::cerr << "Xbox One runtime exit code: " << code << "\n";
+        return static_cast<int>(code);
+    } catch (const std::exception &e) {
+        std::cerr << "Xbox One runtime failed: " << e.what() << "\n";
+        return 1;
+    }
+}
+#endif
+
 #ifdef _WIN32
 int wmain(int argc, wchar_t **argv) {
+    if (argc == 2 && std::wstring(argv[1]) == L"capabilities") return capabilities();
+#if defined(SAVEPOINT_XV_EXPERIMENTAL_EXECUTION)
+    if (argc == 4 && std::wstring(argv[1]) == L"experimental-run")
+        return experimental_run(std::filesystem::path(argv[2]), std::filesystem::path(argv[3]));
+#endif
     if (argc != 3 || std::wstring(argv[1]) != L"inspect") {
         std::cerr << "Usage: savepoint-xvalkyrie-bridge inspect FILE\n";
         return 2;
@@ -38,6 +86,7 @@ int wmain(int argc, wchar_t **argv) {
 }
 #else
 int main(int argc, char **argv) {
+    if (argc == 2 && std::string(argv[1]) == "capabilities") return capabilities();
     if (argc != 3 || std::string(argv[1]) != "inspect") {
         std::cerr << "Usage: savepoint-xvalkyrie-bridge inspect FILE\n";
         return 2;

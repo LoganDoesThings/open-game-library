@@ -2,6 +2,10 @@
 import sys
 
 if __name__ == '__main__':
+    if len(sys.argv) > 1 and sys.argv[1] == '--xbox-one-worker':
+        del sys.argv[1]
+        from emulator_frontend.xbox_one_backend import main
+        sys.exit(main())
     if len(sys.argv) > 1 and sys.argv[1] == '--vulkan-queue-test':
         from emulator_frontend.vulkan_queue import main
         main()

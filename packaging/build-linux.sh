@@ -24,6 +24,9 @@ chmod +x "$build_dir/appdir/AppRun"
 cp -a "$build_dir/py-dist/Savepoint/." "$build_dir/zip/Project-Savepoint/"
 cp README.md ROADMAP.md "$build_dir/zip/Project-Savepoint/"
 cp -a docs assets packaging "$build_dir/zip/Project-Savepoint/"
+mkdir -p "$build_dir/zip/Project-Savepoint/benchmarks"
+cp benchmarks/README.md "$build_dir/zip/Project-Savepoint/benchmarks/"
+cp -a benchmarks/results "$build_dir/zip/Project-Savepoint/benchmarks/"
 cat > "$build_dir/zip/Project-Savepoint/Start-Savepoint.sh" <<'RUN'
 #!/bin/sh
 set -eu

@@ -2,6 +2,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 struct info { const char *name, *version, *extensions; bool fullpath, block; };
 struct geometry { unsigned w,h,mw,mh; float aspect; };
 struct timing { double fps, rate; };
@@ -25,7 +26,7 @@ void retro_get_system_info(struct info *i){ *i=(struct info){"Test core","1","te
 void retro_get_system_av_info(struct av *a){ *a=(struct av){{2,2,2,2,1.0f},{60.0,44100.0}}; }
 void retro_init(void){}
 void retro_deinit(void){}
-bool retro_load_game(const struct game *g){ unsigned pixel=2; return g && g->path && env(10,&pixel); }
+bool retro_load_game(const struct game *g){ unsigned pixel=2; return !getenv("SAVEPOINT_TEST_REJECT") && g && g->path && env(10,&pixel); }
 void retro_unload_game(void){}
 void *retro_get_memory_data(unsigned id){ return id==0 ? save_data : NULL; }
 size_t retro_get_memory_size(unsigned id){ return id==0 ? sizeof(save_data) : 0; }

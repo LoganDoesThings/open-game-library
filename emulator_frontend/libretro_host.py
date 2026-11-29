@@ -69,6 +69,8 @@ class Host:
         self.loaded = False
         self.save_writes_allowed = False
         self.initialized = False
+        self.failed_core_load = False
+        self.hardware_render_requested = False
         self.keys = None
         self.system_dir = Path(root) / 'system'
         identity = hashlib.sha256(os.fsencode(str(self.game_path.absolute()))).hexdigest()[:20]
@@ -128,6 +130,11 @@ class Host:
                 if value not in (0,1,2): return False
                 self.pixel_format = value
                 return True
+            if cmd == 14:
+                if not self.hardware_render_requested:
+                    print('Core requested hardware rendering, which this host does not yet support.', flush=True)
+                self.hardware_render_requested = True
+                return False
             if cmd == 16:
                 v = C.cast(data,C.POINTER(Variable)); index = 0
                 while v[index].key:
@@ -211,7 +218,14 @@ class Host:
         if not info.need_fullpath:
             content=C.create_string_buffer(self.game_path.read_bytes())
         game=GameInfo(path, C.cast(content,P) if content else None, len(content)-1 if content else 0, None)
-        if not self.core.retro_load_game(C.byref(game)): raise RuntimeError('Core rejected this game.')
+        if not self.core.retro_load_game(C.byref(game)):
+            # Some cores cannot safely deinitialize after a failed graphics setup.
+            # The isolated host process will release its resources on exit.
+            self.initialized = False
+            self.failed_core_load = True
+            if self.hardware_render_requested:
+                raise RuntimeError('Core requires hardware rendering, which this host does not yet support.')
+            raise RuntimeError('Core rejected this game.')
         self.loaded=True
         self.restore_save()
         self.save_writes_allowed=True
@@ -299,6 +313,10 @@ def main():
         return 0
     except Exception as exc:
         print('Host error:',exc,file=sys.stderr,flush=True)
+        if host and host.failed_core_load:
+            # Some cores crash in native library destructors after a failed
+            # initialization. This is already a dedicated worker process.
+            os._exit(1)
         return 1
     finally:
         if host:

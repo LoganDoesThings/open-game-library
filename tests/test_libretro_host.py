@@ -35,6 +35,11 @@ class LibretroHostTests(unittest.TestCase):
             bad = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=15)
             self.assertNotEqual(bad.returncode, 0)
             self.assertEqual(save.read_bytes(), b'wrong length')
+            environment['SAVEPOINT_TEST_REJECT'] = '1'
+            rejected = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=15)
+            self.assertEqual(rejected.returncode, 1, rejected.stderr)
+            self.assertIn('Core rejected this game', rejected.stderr)
+            self.assertEqual(save.read_bytes(), b'wrong length')
 
 
 if __name__ == '__main__':

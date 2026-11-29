@@ -1,0 +1,63 @@
+{
+  "cpu_affinity": 0,
+  "warmup": 300,
+  "trials": [
+    {
+      "host": "python",
+      "frames": 3600,
+      "seconds": 7.428348471003119,
+      "cpu_seconds": 7.427189000000001,
+      "fps": 484.62993006490694,
+      "video_callbacks": 3900,
+      "frame_sha256": "a6a8ae312abb5a1f98fd3d5b9077f5ba47833cc5496799e652cd05d62961db30"
+    },
+    {
+      "host": "rust",
+      "frames": 3600,
+      "seconds": 7.246258888,
+      "cpu_seconds": 7.245149338,
+      "fps": 496.8080847845082,
+      "video_callbacks": 3900,
+      "frame_bytes": 196608,
+      "frame_sha256": "a6a8ae312abb5a1f98fd3d5b9077f5ba47833cc5496799e652cd05d62961db30"
+    },
+    {
+      "host": "rust",
+      "frames": 3600,
+      "seconds": 7.465905216,
+      "cpu_seconds": 7.463663467999999,
+      "fps": 482.1920310861873,
+      "video_callbacks": 3900,
+      "frame_bytes": 196608,
+      "frame_sha256": "a6a8ae312abb5a1f98fd3d5b9077f5ba47833cc5496799e652cd05d62961db30"
+    },
+    {
+      "host": "python",
+      "frames": 3600,
+      "seconds": 7.483142080993275,
+      "cpu_seconds": 7.481824999999999,
+      "fps": 481.08133736278785,
+      "video_callbacks": 3900,
+      "frame_sha256": "a6a8ae312abb5a1f98fd3d5b9077f5ba47833cc5496799e652cd05d62961db30"
+    },
+    {
+      "host": "python",
+      "frames": 3600,
+      "seconds": 7.388548340997659,
+      "cpu_seconds": 7.387099,
+      "fps": 487.24050163200263,
+      "video_callbacks": 3900,
+      "frame_sha256": "a6a8ae312abb5a1f98fd3d5b9077f5ba47833cc5496799e652cd05d62961db30"
+    },
+    {
+      "host": "rust",
+      "frames": 3600,
+      "seconds": 7.204672403,
+      "cpu_seconds": 7.2034682619999995,
+      "fps": 499.67573799760453,
+      "video_callbacks": 3900,
+      "frame_bytes": 196608,
+      "frame_sha256": "a6a8ae312abb5a1f98fd3d5b9077f5ba47833cc5496799e652cd05d62961db30"
+    }
+  ]
+}

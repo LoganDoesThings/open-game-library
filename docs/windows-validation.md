@@ -22,3 +22,22 @@ and hardware rendering were not tested. This does not validate Xbox, Xbox 360,
 or Xbox One game execution. Xbox One remains unavailable through normal Play.
 The distribution license audit is incomplete, including Python, Tcl,
 PyInstaller, Microsoft runtime, and any other bundled component notices.
+
+
+## Updated source package validation on Windows
+
+Later on 2026-11-29, the supplied `Project-Savepoint-windows-source-current.zip`
+was integrated into the local Git checkout. It adds the experimental Xbox 360
+Vulkan bridge, extensionless Xbox 360 package detection, graphics diagnostics,
+and updated original Xbox and Xbox 360 Linux test reports.
+
+The updated source suite passed 40 of 45 tests on Windows, with the same five
+Linux-only or optional-integration skips. On this computer, AMD Radeon(TM)
+Graphics reported Vulkan 1.3.260. The graphics-queue test verified 64 bytes of
+GPU image readback. The hidden-window presentation test submitted a 64-by-64
+frame and verified swapchain pixels. These results exercise synthetic graphics
+on Windows. Windows Xbox and Xbox 360 core and game execution remain untested.
+
+The previous package checksum and 36-test totals above identify the earlier
+build. The updated archive has its own adjacent SHA-256 file. Production cores,
+games and firmware continue to be supplied separately.

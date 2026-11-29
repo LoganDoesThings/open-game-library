@@ -28,7 +28,7 @@ The goal is to run interchangeable libretro cores within one app. Today the prot
 
 | Area | Current prototype |
 | :--- | :--- |
-| **Library** | Add and search folders, scan in the background, refresh remembered folders, mark favorites, and launch a selected game. |
+| **Library** | Add individual games or search folders, scan in the background, refresh remembered folders, mark favorites, and launch a selected game. |
 | **Systems** | Recognizes selected file extensions for Game Boy / Color, Game Boy Advance, Nintendo DS, Nintendo 3DS, GameCube, and Wii. File recognition is not a compatibility guarantee. |
 | **Emulators** | Register multiple libretro cores per system and switch between them using RetroArch as the current host. Advanced launch commands can be set per system or game. |
 | **Input** | Test SDL2-recognized controllers, keyboard, and mouse; open an emulator to configure its controls. |
@@ -54,7 +54,7 @@ On Ubuntu, install `python3-tk` if Tk is missing. In the app, choose a system an
 - **Performance that makes sense** — GPU-aware recommendations and measured, transparent adjustments.
 - **More platforms** — real-device testing and packaged releases for Linux, Windows, and macOS.
 
-See the [full roadmap](ROADMAP.md) for the current priorities and outstanding work, and the [RetroArch comparison](docs/retroarch-comparison.md) for the design research.
+See the [full roadmap](ROADMAP.md) for the current priorities and outstanding work, and the [RetroArch comparison](docs/retroarch-comparison.md) for the design research. See the [Nintendo DS test notes](docs/ds-test.md) for a real startup check.
 
 ## Develop
 

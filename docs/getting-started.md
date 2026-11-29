@@ -8,7 +8,7 @@ Install Python 3.10 or newer with Tk support. On Ubuntu, if Tk is missing, insta
 python3 -m emulator_frontend.app
 ```
 
-1. In **Library**, select a console under **System for new folder**. Choose **Add folder** and select a folder containing games for that console. Scanning is recursive and does not follow directory symlinks. GameCube and Wii share extensions, so select the correct console and folder for each.
+1. In **Library**, select a console under **System for new folder**. Choose **Add game** for a single file, or **Add folder** to scan a folder containing games for that console. Scanning is recursive and does not follow directory symlinks. GameCube and Wii share extensions, so select the correct console and folder for each.
    Scans run in the background and can be cancelled. Successfully scanned folders are remembered; **Refresh** scans them again and adds new games. Refresh does not remove missing games, and a game manually removed from the library can be added again by a refresh. Use **Manage remembered folders** to stop scanning a folder. If any folder is unavailable, refresh reports an error and leaves the library unchanged.
 2. Install an emulator separately. In **Advanced setup**, **Find emulator** looks for mGBA on PATH for Game Boy systems and Dolphin on PATH for GameCube and Wii; it does not install software. **Browse** can select another executable, whose command may need additional arguments. Review and save a command for each console you use. `{game}` must appear exactly once as a separate argument. For example:
    - Standalone: `dolphin-emu -e {game}` (check the options supported by your installed version).
@@ -26,3 +26,7 @@ At startup the app reads basic OS, CPU thread count and memory information and s
 
 Only use games and firmware you are entitled to use. Some emulators and games require separately obtained firmware or additional configuration. Check each emulator's documentation and license before redistribution.
 
+
+## Launch diagnostics
+
+Each launch writes a log in the app configuration directory under `logs`. The **Diagnostics → View latest launch log** menu opens the latest log from the current app session. When using a selected RetroArch core, verbose host output is enabled. Logs can contain game paths and system information, so review them before sharing. A zero exit code alone does not establish that a game is playable.

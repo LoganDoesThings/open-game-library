@@ -1,0 +1,15 @@
+# Nintendo DS test: DeSmuME and Pokémon SoulSilver
+
+## Environment and method
+
+A Linux x86-64 test on the project owner's computer used RetroArch 1.22.2 and the Ubuntu-packaged DeSmuME libretro core (0.9.11-based). Both were extracted to a temporary test directory rather than installed system-wide. The test launched the owner's existing `.nds` file through Savepoint's core-selection flow. RetroArch configuration, system files, saves, and states were redirected to a temporary test directory; save RAM loading and writing were disabled and auto-patching was disabled.
+
+## Results
+
+- An initial 1,800-frame run exited with code 0. A captured frame showed the game's animated intro. Audio was deliberately disabled for this run; the resulting audio-driver messages are not evidence of a normal audio failure.
+- A separate 600-frame run with audio enabled initialized RetroArch's PulseAudio driver and exited with code 0. This verifies driver initialization, not that the output was audible or free of glitches.
+- After adding a single-file import action and launch logging, a further 600-frame run imported the game and registered the core through Savepoint, launched it through the normal app path, initialized audio, and exited with code 0. The log captured the core and host output.
+
+These are startup and intro checks, not a full playthrough or a compatibility, controller, save, performance, or long-term stability certification. No actual game inputs were tested. No real game saves were loaded or written. The exact extracted core was older; behavior can differ between versions.
+
+The test's raw logs and intro screenshot were saved locally to the user's Media drive, not committed to the repository. The game file and core are not included in this project.

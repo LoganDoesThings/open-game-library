@@ -5,8 +5,10 @@ import subprocess
 import queue
 import threading
 import shutil
+import tempfile
+from datetime import datetime
 from pathlib import Path
-from .core import SYSTEMS, ScanCancelled, build_command, command_for_game, discover_emulator, load_config, machine_info, parse_command, recommendation, retroarch_command, save_config, scan_folder
+from .core import SYSTEMS, ScanCancelled, build_command, command_for_game, data_dir, discover_emulator, load_config, machine_info, parse_command, recommendation, retroarch_command, save_config, scan_folder
 from .controllers import ControllerError, ControllerMonitor
 
 
@@ -28,6 +30,7 @@ class App(tk.Tk):
         self.status = tk.StringVar(value="Choose a system, configure its emulator, then add a game folder.")
         self.scan_cancel = None
         self.scan_results = queue.Queue()
+        self.last_log = None
         self._build()
         self.change_system()
         self.refresh()
@@ -43,6 +46,11 @@ class App(tk.Tk):
 
     def _build(self):
         self.configure(bg="#f5f5f7")
+        menu = tk.Menu(self)
+        diagnostics = tk.Menu(menu, tearoff=False)
+        diagnostics.add_command(label="View latest launch log", command=self.show_log)
+        menu.add_cascade(label="Diagnostics", menu=diagnostics)
+        self.configure(menu=menu)
         style = ttk.Style(self)
         if "clam" in style.theme_names():
             style.theme_use("clam")
@@ -91,6 +99,7 @@ class App(tk.Tk):
         top.pack(fill="x")
         ttk.Label(top, text="Library", style="Heading.TLabel").pack(side="left")
         ttk.Button(top, text="+  Add folder", style="Accent.TButton", command=self.add_folder).pack(side="right")
+        ttk.Button(top, text="Add game", command=self.add_game).pack(side="right", padx=(0, 8))
         ttk.Label(page, text="All your games, together in one place.", style="Muted.TLabel").pack(anchor="w", pady=(4, 18))
         tools = ttk.Frame(page)
         tools.pack(fill="x", pady=(0, 12))
@@ -334,6 +343,24 @@ class App(tk.Tk):
             return
         self.start_scan([{"path": folder, "system": self.system.get()}], remember=True)
 
+    def add_game(self):
+        system = self.system.get()
+        path = filedialog.askopenfilename(parent=self, title="Choose a game for " + system,
+                                          filetypes=[("Supported game files", " ".join("*" + suffix for suffix in SYSTEMS[system])), ("All files", "*")])
+        if not path:
+            return
+        file = Path(path).absolute()
+        if not file.is_file() or file.suffix.lower() not in SYSTEMS[system]:
+            messagebox.showerror("Unsupported game", "Choose an existing game file with a supported extension for this system.", parent=self)
+            return
+        if any(game["path"] == str(file) and game["system"] == system for game in self.config_data["games"]):
+            self.status.set("This game is already in the library.")
+            return
+        self.config_data["games"].append({"name": file.stem, "system": system, "path": str(file)})
+        if self.persist():
+            self.refresh()
+            self.status.set("Game added to your library.")
+
     def refresh_folders(self):
         folders = list(self.config_data["folders"])
         if not folders:
@@ -570,10 +597,55 @@ class App(tk.Tk):
             command = command_for_game(game, self.config_data["commands"], self.config_data["core_profiles"], self.config_data["active_cores"])
             if not command:
                 raise ValueError("Select this game's system and save an emulator command first.")
-            subprocess.Popen(build_command(command, game["path"]))
-            self.status.set("Launched " + game["name"])
+            args = build_command(command, game["path"])
+            if self.config_data["active_cores"].get(game["system"]) and not game.get("command", "").strip():
+                args.append("--verbose")
+            log_dir = data_dir() / "logs"
+            log_dir.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", prefix="launch-", suffix=".log", dir=log_dir, delete=False) as log:
+                self.last_log = Path(log.name)
+                log.write(f"Savepoint launch: {datetime.now().astimezone().isoformat()}\nGame: {game['name']}\nSystem: {game['system']}\nArguments: {args!r}\n\n")
+                log.flush()
+                process = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT)
+            self.status.set("Started " + game["name"] + ". View the launch log under Diagnostics.")
+            log_path = self.last_log
+            self.after(1000, lambda: self.check_process(process, game["name"], log_path))
         except (OSError, ValueError) as exc:
             messagebox.showerror("Could not launch game", str(exc), parent=self)
+
+    def check_process(self, process, name, log_path):
+        code = process.poll()
+        if code is None:
+            self.after(1000, lambda: self.check_process(process, name, log_path))
+            return
+        try:
+            with log_path.open("a", encoding="utf-8") as log:
+                log.write(f"\nProcess exit code: {code}\n")
+        except OSError:
+            pass
+        self.status.set(f"{name} exited with code {code}. See Diagnostics for the launch log.")
+
+    def show_log(self):
+        if self.last_log is None:
+            messagebox.showinfo("Launch log", f"No game launched this session. Saved logs are in:\n{data_dir() / 'logs'}", parent=self)
+            return
+        try:
+            with self.last_log.open("r", encoding="utf-8", errors="replace") as file:
+                content = file.read(2_000_000)
+        except OSError as exc:
+            messagebox.showerror("Could not read log", str(exc), parent=self)
+            return
+        window = tk.Toplevel(self)
+        window.title("Latest launch log")
+        window.geometry("760x520")
+        ttk.Label(window, text=f"{self.last_log}\nLogs may include game and computer details. Review before sharing.", wraplength=720).pack(anchor="w", padx=12, pady=10)
+        text = tk.Text(window, wrap="none")
+        scroll = ttk.Scrollbar(window, orient="vertical", command=text.yview)
+        text.configure(yscrollcommand=scroll.set)
+        scroll.pack(side="right", fill="y")
+        text.pack(fill="both", expand=True, padx=(12, 0), pady=(0, 12))
+        text.insert("1.0", content)
+        text.configure(state="disabled")
 
 
 def main():

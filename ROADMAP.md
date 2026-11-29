@@ -12,6 +12,7 @@ Project Savepoint is a working title. This roadmap tracks the prototype's direct
 - [x] Mark favorites and set per-game launch-command overrides.
 - [x] Test SDL2 joystick input and keyboard / mouse input; open emulator control settings.
 - [x] Display basic system details and a conservative recommendation.
+- [x] Record local launch logs and verify a DeSmuME/SoulSilver intro on Linux; full gameplay remains untested.
 
 ## Next priorities
 

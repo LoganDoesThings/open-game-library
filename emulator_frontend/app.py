@@ -300,7 +300,7 @@ class App(tk.Tk):
                     swapchain_text = "unknown" if swapchain is None else ("yes" if swapchain else "no")
                     api_text = "yes" if device.get("api_1_1") else "no"
                     lines.append(f"  Vulkan 1.1+: {api_text}; combined graphics/compute queue: {queue_text}; swapchain extension: {swapchain_text}")
-                lines.append("\nThese are preliminary capability checks, not a compatibility test. Presentation support and required features are not checked. Savepoint does not yet provide the Vulkan interface required by Xenia Edge; Xbox 360 is not playable yet.")
+                lines.append("\nThese are preliminary capability checks, not a compatibility test. The Xbox 360 Vulkan bridge is experimental; gameplay and performance remain unvalidated.")
                 self.vulkan_results.put((True, "\n".join(lines)))
             except (OSError, subprocess.SubprocessError, ValueError, TypeError) as exc:
                 self.vulkan_results.put((False, f"Vulkan check could not finish: {exc}"))
@@ -323,7 +323,7 @@ class App(tk.Tk):
                 detail = str(report.get("message", "Test completed."))
                 if report.get("device"):
                     detail += "\nDevice: " + str(report["device"])
-                detail += "\n\nThis checks a Vulkan image clear, transfer and readback. The libretro Vulkan interface, frame rendering and presentation are not implemented yet."
+                detail += "\n\nThis checks a Vulkan image clear, transfer and readback. It does not validate an emulator core or gameplay."
                 self.vulkan_results.put((report["success"], detail))
             except (OSError, subprocess.SubprocessError, ValueError, TypeError) as exc:
                 self.vulkan_results.put((False, f"Vulkan queue test could not finish: {exc}"))
@@ -349,7 +349,7 @@ class App(tk.Tk):
                     kind = " (software device)" if device.get("type") == 4 else ""
                     lines.append(f"• {device.get('name', 'Unknown device')}{kind}: " +
                                  ("present-capable queues " + ", ".join(map(str, queues)) if queues else "no matching queue"))
-                lines.append("\nThis checks surface support only; it does not render or present a frame. The libretro Vulkan interface is not implemented yet.")
+                lines.append("\nThis checks surface support only; it does not render or present a frame. The core Vulkan bridge remains experimental.")
                 self.vulkan_results.put((report["success"], "\n".join(lines)))
             except (OSError, subprocess.SubprocessError, ValueError, TypeError) as exc:
                 self.vulkan_results.put((False, f"Vulkan surface test could not finish: {exc}"))
@@ -375,7 +375,7 @@ class App(tk.Tk):
                 frame = report.get("frame", {})
                 if frame.get("swapchain_pixels_verified"):
                     detail += "\nSwapchain image readback matched the synthetic source."
-                detail += "\n\nThis submits one test frame to a hidden window; visible screen pixels are not verified. The libretro Vulkan interface is not implemented yet."
+                detail += "\n\nThis submits one test frame to a hidden window; visible screen pixels are not verified. The core Vulkan bridge remains experimental."
                 self.vulkan_results.put((report["success"], detail))
             except (OSError, subprocess.SubprocessError, ValueError, TypeError) as exc:
                 self.vulkan_results.put((False, f"Vulkan presentation test could not finish: {exc}"))
@@ -843,6 +843,10 @@ class App(tk.Tk):
                 log.write(f"Savepoint launch: {datetime.now().astimezone().isoformat()}\nGame: {game['name']}\nSystem: {game['system']}\nArguments: {args!r}\n\n")
                 log.flush()
                 env = os.environ.copy()
+                if system == 'Xbox 360':
+                    env['SAVEPOINT_EXPERIMENTAL_VULKAN'] = '1'
+                    log.write('Experimental Vulkan bridge enabled for Xbox 360.\n')
+                    log.flush()
                 local_lib = data_dir() / "lib"
                 if local_lib.is_dir() and sys.platform.startswith("linux"):
                     env["LD_LIBRARY_PATH"] = str(local_lib) + os.pathsep + env.get("LD_LIBRARY_PATH", "")

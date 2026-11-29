@@ -80,7 +80,7 @@ class Host:
         resolution = {'native': '256x192', '2x': '512x384', '3x': '768x576', '4x': '1024x768'}.get(self.settings['ds_resolution'])
         self.option_overrides = {
             b'desmume_use_external_bios': self.settings['ds_external_bios'].encode(),
-            # This host supports desktop OpenGL, but not Vulkan or D3D contexts.
+            # These cores use the host's desktop OpenGL path.
             b'rpcs3_renderer': b'opengl',
             b'xemu_renderer': b'opengl',
         }

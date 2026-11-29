@@ -4,14 +4,21 @@ Last reviewed 2026-11-29. These are engineering targets, not playable features i
 
 ## Xbox 360
 
-An experimental, opt-in Vulkan core bridge (`SAVEPOINT_EXPERIMENTAL_VULKAN=1`)
+An experimental Vulkan core bridge (automatically enabled by the app for Xbox 360,
+or via `SAVEPOINT_EXPERIMENTAL_VULKAN=1` for the host directly)
 has since negotiated a shared device with Xenia and produced a screenshot of
 the Xbox Live Arcade startup sequence from the Super Meat Boy trial on Linux.
 That was a bounded, network-isolated test using dummy audio and an isolated
 profile. Gameplay, input, sound, long runs, and ordinary app launch remain
 unverified. The bridge has limited synchronization and image-format support;
-it is not enabled for normal launches and must not be treated as general Vulkan
+it must not be treated as general Vulkan
 or Xbox 360 compatibility.
+
+An automated bounded test exercised the app's launch method for the Super Meat
+Boy trial with the bridge enabled by the app itself. The isolated Linux worker
+ran 400 host frames and captured the ESRB opening screen. The test used dummy
+video and audio, so a visible game window, interactive controls, and sound have
+not been verified through that launch path.
 
 A subsequent isolated 1,000-host-frame run of the same trial rendered Super
 Meat Boy's autosave warning and the Team Meat opening screen. Screenshots and
@@ -20,7 +27,7 @@ SDL used dummy video and audio, and no controls or save behavior were tested.
 The test logs reported slow frame capture and a GPU ringbuffer error at teardown;
 startup images are not evidence of playable performance or stable gameplay.
 
-The experimental [Xenia Edge libretro core](https://docs.libretro.com/library/xenia_edge/) supports Linux and uses Vulkan 1.1 or D3D12; it does not require console BIOS. Savepoint's isolated libretro host currently implements software and experimental OpenGL rendering, but rejects the core's Vulkan context request. A previous test loaded Xenia Edge and observed that request, but no game was run.
+The experimental [Xenia Edge libretro core](https://docs.libretro.com/library/xenia_edge/) supports Linux and uses Vulkan 1.1 or D3D12; it does not require console BIOS. Savepoint has a limited Vulkan bridge, tested on Linux through the Super Meat Boy trial's opening screens. D3D12 and broad Vulkan compatibility are not implemented.
 
 The **This computer → Check Vulkan devices** action runs a separate process that creates a basic Vulkan instance and lists devices, API versions, combined graphics/compute queues and whether the swapchain extension is advertised. The swapchain check is informational; actual presentation requires checking a particular surface. The separate **Test Vulkan graphics queue** action creates a logical device, clears a small Vulkan image, copies it to a host-visible buffer, waits for completion, reads it back and checks the pixels, then releases its resources. On the development computer it completed on the GTX 970. Neither check tests Xenia's full feature requirements, presentation, a real game, or Savepoint's Vulkan host, and devices may include software or duplicates. On 2026-11-29 the GTX 970 reported Vulkan 1.4.312, a combined graphics/compute queue and the swapchain extension; this does not establish Xenia compatibility.
 

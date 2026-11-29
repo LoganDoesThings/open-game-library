@@ -30,7 +30,7 @@ CONSOLE_NOTES = {
     "PlayStation 4": "Experimental core exists; compatibility and required graphics support are not yet validated in Savepoint.",
     "PlayStation 5": "Library only: no supported PS5 core is integrated in Savepoint.",
     "Xbox": "Halo: Combat Evolved reached its campaign opening in a Linux test. Gameplay and controls remain unvalidated. Console boot files are required.",
-    "Xbox 360": "Xenia Edge requested Vulkan in a smoke test; this host does not support Vulkan or Direct3D. No Xbox 360 game validated.",
+    "Xbox 360": "Experimental Vulkan bridge: Super Meat Boy reached its opening screens on Linux. Gameplay, input, audio and saves remain unvalidated.",
     "Xbox One": "Library only: no supported Xbox One core is integrated in Savepoint.",
 }
 LIBRARY_ONLY = {"PlayStation 5", "Xbox One", "Nintendo Switch"}

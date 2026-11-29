@@ -51,6 +51,28 @@ class ModernInspectionTests(unittest.TestCase):
         with patch('emulator_frontend.modern_inspection.data_dir', return_value=self.root):
             self.assertIn('Could not parse', inspect_game('PlayStation 5', self.game))
 
+    def test_xbox_one_xvalkyrie_preflight_when_built(self):
+        bridge_path = os.environ.get('SAVEPOINT_XV_BRIDGE')
+        if not bridge_path:
+            self.skipTest('Set SAVEPOINT_XV_BRIDGE to exercise upstream XValkyrie')
+        bridge = Path(bridge_path)
+        if not bridge.is_file():
+            self.skipTest('Optional XValkyrie bridge is not built')
+        tools = self.root / 'tools'
+        tools.mkdir()
+        (tools / bridge.name).symlink_to(bridge)
+        self.game.write_bytes(b'MZnot a real PE')
+        with patch('emulator_frontend.modern_inspection.data_dir', return_value=self.root):
+            report = inspect_game('Xbox One', self.game)
+        self.assertIn('XValkyrie preflight status: invalid image', report)
+        self.assertIn('Xbox One emulation', report)
+        data = bytearray(4096)
+        data[0x200:0x208] = b'msft-xvd'
+        self.game.write_bytes(data)
+        with patch('emulator_frontend.modern_inspection.data_dir', return_value=self.root):
+            report = inspect_game('Xbox One', self.game)
+        self.assertIn('XValkyrie preflight status: package unsupported', report)
+
     def test_missing_adapter_and_unsupported_system(self):
         self.game.write_bytes(b'\x4f\x15\x3d\x1d')
         with patch('emulator_frontend.modern_inspection.data_dir', return_value=self.root):

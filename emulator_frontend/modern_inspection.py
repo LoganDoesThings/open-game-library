@@ -18,7 +18,9 @@ def inspect_game(system, path):
         prefix = source.read(4096)
     result = [f'System: {system}', f'File: {path.name}', f'Size: {path.stat().st_size:,} bytes', '']
     if system == 'Xbox One':
-        if len(prefix) < 0x208:
+        if prefix.startswith(b'MZ'):
+            result.append('Windows PE signature found; the target and playability are not established.')
+        elif len(prefix) < 0x208:
             result.append('File is too short to contain an XVD signature.')
         elif prefix[0x200:0x208] != b'msft-xvd':
             result.append('XVD signature not found. The file format is unrecognized.')
@@ -30,6 +32,16 @@ def inspect_game(system, path):
             result.extend(['XVD container signature found (header only).', f'Header format version: {version}',
                            'Data encryption flag: ' + ('disabled' if flags & 2 else 'enabled'),
                            'Signature and integrity have not been verified.'])
+        bridge = data_dir() / 'tools' / ('savepoint-xvalkyrie-bridge.exe' if sys.platform == 'win32' else 'savepoint-xvalkyrie-bridge')
+        if bridge.is_file():
+            try:
+                trial = subprocess.run([str(bridge), 'inspect', str(path)], capture_output=True, text=True, timeout=15, errors='replace')
+                detail = (trial.stdout if trial.returncode == 0 else trial.stderr).strip()[:4000]
+                result.append(detail or 'XValkyrie preflight returned no details.')
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                result.append(f'XValkyrie preflight could not finish: {exc}')
+        elif prefix.startswith(b'MZ'):
+            result.append('Optional XValkyrie preflight bridge is not installed; see docs/xvalkyrie-bridge.md.')
         result.append('Xbox One emulation and XVC package opening are not integrated.')
     else:
         if prefix[:4] in SELF_MAGIC:

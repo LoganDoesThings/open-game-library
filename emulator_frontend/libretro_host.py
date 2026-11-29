@@ -180,7 +180,8 @@ class Host:
                     return False
                 request = C.cast(data, C.POINTER(HardwareRender)).contents
                 if request.context_type not in (1, 3) or not request.context_reset:
-                    print(f'Unsupported hardware context type: {request.context_type}', flush=True)
+                    detail = ' (Vulkan is not implemented by this host yet)' if request.context_type == 6 else ''
+                    print(f'Unsupported hardware context type: {request.context_type}{detail}', flush=True)
                     return False
                 request.get_current_framebuffer = C.cast(self.hw_frame_callback, P).value
                 request.get_proc_address = C.cast(self.hw_proc_callback, P).value

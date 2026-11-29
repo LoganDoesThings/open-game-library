@@ -267,6 +267,7 @@ class App(tk.Tk):
             ttk.Label(computer_body, text=label.upper(), style="Muted.TLabel").pack(anchor="w", pady=(12, 2))
             ttk.Label(computer_body, text=value, wraplength=560).pack(anchor="w")
         ttk.Button(computer_body, text="Check Vulkan devices", command=self.check_vulkan).pack(anchor="w", pady=(18, 0))
+        ttk.Button(computer_body, text="Test Vulkan graphics queue", command=self.check_vulkan_queue).pack(anchor="w", pady=(8, 0))
         self.vulkan_status = tk.StringVar(value="Vulkan check has not run.")
         ttk.Label(computer_body, textvariable=self.vulkan_status, style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(5, 0))
         ttk.Label(computer_body, text="RECOMMENDATION", style="Muted.TLabel").pack(anchor="w", pady=(20, 2))
@@ -295,6 +296,29 @@ class App(tk.Tk):
                 self.vulkan_results.put((True, "\n".join(lines)))
             except (OSError, subprocess.SubprocessError, ValueError, TypeError) as exc:
                 self.vulkan_results.put((False, f"Vulkan check could not finish: {exc}"))
+        threading.Thread(target=worker, daemon=True).start()
+        self.after(100, self.poll_vulkan)
+
+    def check_vulkan_queue(self):
+        if self.vulkan_busy:
+            return
+        self.vulkan_busy = True
+        self.vulkan_status.set("Testing Vulkan graphics queue in a separate process…")
+        def worker():
+            args = ([sys.executable, "--vulkan-queue-test"] if getattr(sys, "frozen", False)
+                    else [sys.executable, "-m", "emulator_frontend.vulkan_queue"])
+            try:
+                result = subprocess.run(args, capture_output=True, text=True, timeout=20, check=True)
+                report = json.loads(result.stdout)
+                if not isinstance(report, dict) or not isinstance(report.get("success"), bool):
+                    raise ValueError("Unexpected Vulkan queue test result")
+                detail = str(report.get("message", "Test completed."))
+                if report.get("device"):
+                    detail += "\nDevice: " + str(report["device"])
+                detail += "\n\nThis submits an empty command buffer only. The libretro Vulkan interface, frame rendering and presentation are not implemented yet."
+                self.vulkan_results.put((report["success"], detail))
+            except (OSError, subprocess.SubprocessError, ValueError, TypeError) as exc:
+                self.vulkan_results.put((False, f"Vulkan queue test could not finish: {exc}"))
         threading.Thread(target=worker, daemon=True).start()
         self.after(100, self.poll_vulkan)
 

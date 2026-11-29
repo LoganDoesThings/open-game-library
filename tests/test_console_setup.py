@@ -34,6 +34,24 @@ class ConsoleSetupTests(unittest.TestCase):
             self.assertEqual(target.read_bytes(), b'SCEUFtest')
             self.assertEqual(list(target.parent.glob('.savepoint-import-*')), [])
 
+    def test_handheld_slots_validate_and_copy_without_overwriting(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'dump.bin'
+            for system, sizes in [('Nintendo DS', (16384, 4096, 262144)),
+                                  ('Game Boy / Color', (256, 2304)),
+                                  ('Game Boy Advance', (16384,))]:
+                for slot, size in zip(slots_for(system), sizes):
+                    with self.subTest(slot=slot.name):
+                        source.write_bytes(b'bad')
+                        with self.assertRaises(ValueError):
+                            import_file(root, slot, source)
+                        source.write_bytes(bytes(size))
+                        destination = import_file(root, slot, source)
+                        self.assertEqual(destination.stat().st_size, size)
+                        with self.assertRaises(FileExistsError):
+                            import_file(root, slot, source)
+
     def test_wrong_file_formats_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

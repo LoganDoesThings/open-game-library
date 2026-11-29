@@ -13,6 +13,7 @@ SYSTEMS = {
     "Game Boy Advance": (".gba",),
     "Nintendo DS": (".nds",),
     "Nintendo 3DS": (".3ds", ".3dsx", ".cia"),
+    "Nintendo Switch": (".nsp", ".xci", ".nca"),
     "GameCube": (".gcm", ".rvz", ".gcz", ".iso"),
     "Wii": (".wbfs", ".rvz", ".gcz", ".iso"),
     "PlayStation 3": (".sfb", ".sfo", ".iso", ".pkg", ".self", ".elf"),
@@ -24,6 +25,7 @@ SYSTEMS = {
 }
 
 CONSOLE_NOTES = {
+    "Nintendo Switch": "Library only: no Switch engine or firmware integration is available.",
     "PlayStation 3": "Experimental core exists; PS3 firmware and further host support are required. Not yet tested in Savepoint.",
     "PlayStation 4": "Experimental core exists; compatibility and required graphics support are not yet validated in Savepoint.",
     "PlayStation 5": "Library only: no supported PS5 core is integrated in Savepoint.",
@@ -31,7 +33,7 @@ CONSOLE_NOTES = {
     "Xbox 360": "Experimental core exists; its Vulkan or Direct3D graphics interface is not supported by this host yet.",
     "Xbox One": "Library only: no supported Xbox One core is integrated in Savepoint.",
 }
-LIBRARY_ONLY = {"PlayStation 5", "Xbox One"}
+LIBRARY_ONLY = {"PlayStation 5", "Xbox One", "Nintendo Switch"}
 
 
 def is_game_file(path: Path, system: str) -> bool:
@@ -122,8 +124,8 @@ def machine_info() -> dict:
             "processor": processor or "Unknown", "threads": os.cpu_count(), "memory_bytes": memory, "gpu": gpu}
 
 
-PERFORMANCE_DEFAULTS = {"renderer": "auto", "filter": "nearest", "scale": "2", "ds_threads": "auto", "ds_resolution": "native"}
-PERFORMANCE_VALUES = {"renderer": ("auto", "accelerated", "software"), "filter": ("nearest", "linear"), "scale": ("1", "2", "3", "4"), "ds_threads": ("auto", "default", "1", "2", "3", "4"), "ds_resolution": ("native", "2x", "3x", "4x")}
+PERFORMANCE_DEFAULTS = {"renderer": "auto", "filter": "nearest", "scale": "2", "ds_threads": "auto", "ds_resolution": "native", "ds_external_bios": "disabled"}
+PERFORMANCE_VALUES = {"renderer": ("auto", "accelerated", "software"), "filter": ("nearest", "linear"), "scale": ("1", "2", "3", "4"), "ds_threads": ("auto", "default", "1", "2", "3", "4"), "ds_resolution": ("native", "2x", "3x", "4x"), "ds_external_bios": ("disabled", "enabled")}
 
 
 def performance_settings(saved: dict | None, info: dict | None = None) -> dict:

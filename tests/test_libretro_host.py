@@ -31,10 +31,11 @@ class LibretroHostTests(unittest.TestCase):
             second = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=15)
             self.assertEqual(second.returncode, 0, second.stderr + second.stdout)
             self.assertEqual(save.read_bytes(), bytes([11,2,3,4]))
-            command[-1] = '{"ds_threads":"4", "renderer":"software", "filter":"linear", "scale":"3"}'
+            command[-1] = '{"ds_threads":"4", "renderer":"software", "filter":"linear", "scale":"3", "ds_external_bios":"enabled"}'
             configured = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=15)
             self.assertEqual(configured.returncode, 0, configured.stderr + configured.stdout)
             self.assertIn('Core option desmume_num_cores: 4', configured.stdout)
+            self.assertIn('Core option desmume_use_external_bios: enabled', configured.stdout)
             self.assertIn('Renderer: software', configured.stdout)
             self.assertIn('scaling: linear; window scale: 3x', configured.stdout)
             self.assertEqual(save.read_bytes(), bytes([16,4,3,4]))

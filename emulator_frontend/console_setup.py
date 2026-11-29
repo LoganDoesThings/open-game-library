@@ -21,6 +21,18 @@ class Slot:
 
 
 SLOTS = (
+    Slot('Game Boy / Color', 'Game Boy BIOS (mGBA, optional)', 'gb_bios.bin', 'gb_bios',
+         'Optional 256-byte Game Boy BIOS for mGBA.'),
+    Slot('Game Boy / Color', 'Game Boy Color BIOS (mGBA, optional)', 'gbc_bios.bin', 'gbc_bios',
+         'Optional 2304-byte Game Boy Color BIOS for mGBA.'),
+    Slot('Game Boy Advance', 'Game Boy Advance BIOS (mGBA, optional)', 'gba_bios.bin', 'gba_bios',
+         'Optional 16 KiB GBA BIOS for mGBA.'),
+    Slot('Nintendo DS', 'DS ARM7 BIOS (optional)', 'bios7.bin', 'ds_arm7',
+         'Optional 16 KiB ARM7 BIOS for DeSmuME or melonDS.'),
+    Slot('Nintendo DS', 'DS ARM9 BIOS (optional)', 'bios9.bin', 'ds_arm9',
+         'Optional 4 KiB ARM9 BIOS for DeSmuME or melonDS.'),
+    Slot('Nintendo DS', 'DS firmware (optional)', 'firmware.bin', 'ds_firmware',
+         'DS firmware for DeSmuME or melonDS; may contain console-specific information.'),
     Slot('PlayStation 3', 'PS3 system update', 'PS3UPDAT.PUP', 'pup',
          'Official PS3 update PUP for the experimental RPCS3 core.'),
     Slot('Xbox', 'MCPX boot ROM', 'xemu/mcpx_1.0.bin', 'mcpx',
@@ -35,6 +47,11 @@ SLOTS = (
 
 # Only paths documented by the corresponding potential cores are created.
 DIRECTORIES = {
+    'Game Boy / Color': (),
+    'Game Boy Advance': (),
+    'Nintendo DS': (),
+    'Nintendo 3DS': (),
+    'Nintendo Switch': (),
     'PlayStation 3': ('rpcs3',),
     'PlayStation 4': ('shadPS4/sys_modules', 'shadPS4/fonts/font', 'shadPS4/fonts/font2'),
     'PlayStation 5': (),
@@ -46,6 +63,11 @@ DIRECTORIES = {
 }
 
 NOTES = {
+    'Game Boy / Color': 'mGBA can use optional Game Boy and Game Boy Color BIOS files.',
+    'Game Boy Advance': 'mGBA can use an optional Game Boy Advance BIOS.',
+    'Nintendo DS': 'DeSmuME and melonDS can use optional DS BIOS and firmware. Enable external BIOS in Performance for DeSmuME.',
+    'Nintendo 3DS': 'Requirements vary by core and game. No 3DS firmware import layout is verified in Savepoint.',
+    'Nintendo Switch': 'Library only: no Switch engine, firmware installer, or keys integration is available.',
     'PlayStation 3': 'RPCS3 core: official PS3 update required. Firmware presence does not establish compatibility.',
     'PlayStation 4': 'shadPS4 core: system modules and fonts may be required by particular games. Place your own files in the shown folders.',
     'PlayStation 5': 'Research only: no integrated PS5 engine or verified firmware layout yet.',
@@ -90,6 +112,12 @@ def validate_source(source: Path, slot: Slot) -> None:
     if not source.is_file():
         raise ValueError('Choose an existing file.')
     size = source.stat().st_size
+    expected_sizes = {'gb_bios': 256, 'gbc_bios': 2304, 'gba_bios': 16384,
+                      'ds_arm7': 16384, 'ds_arm9': 4096}
+    if slot.kind in expected_sizes and size != expected_sizes[slot.kind]:
+        raise ValueError(f'{slot.name} must be {expected_sizes[slot.kind]} bytes.')
+    if slot.kind == 'ds_firmware' and size not in (128 * 1024, 256 * 1024, 512 * 1024):
+        raise ValueError('DS firmware must be 128, 256, or 512 KiB.')
     if slot.kind == 'mcpx' and size != 512:
         raise ValueError('MCPX boot ROM must be 512 bytes.')
     if slot.kind == 'bios' and size not in (256 * 1024, 1024 * 1024):

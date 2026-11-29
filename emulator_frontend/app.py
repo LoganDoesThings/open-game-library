@@ -179,6 +179,9 @@ class App(tk.Tk):
         ttk.Label(page, text="System files", style="Section.TLabel").pack(anchor="w")
         self.setup_list = tk.Listbox(page, activestyle="none", selectmode="browse", height=5, relief="flat", highlightthickness=1, highlightbackground="#e0e0e5", bg="white", fg="#1d1d1f", selectbackground="#dcecff", selectforeground="#155fac", font=("TkDefaultFont", 10))
         self.setup_list.pack(fill="both", expand=True, pady=(6, 8))
+        self.setup_detail = tk.StringVar(value="Select a file to see its purpose.")
+        ttk.Label(page, textvariable=self.setup_detail, style="Muted.TLabel", wraplength=560).pack(anchor="w")
+        self.setup_list.bind("<<ListboxSelect>>", self.show_setup_detail)
         setup_buttons = ttk.Frame(page)
         setup_buttons.pack(fill="x")
         ttk.Button(setup_buttons, text="Import selected file…", style="Accent.TButton", command=self.import_setup_file).pack(side="left")
@@ -226,7 +229,7 @@ class App(tk.Tk):
         settings_canvas.bind("<Configure>", lambda event: settings_canvas.itemconfigure(settings_window, width=event.width))
         saved = self.config_data['performance']
         self.performance_vars = {}
-        for key, label in (("renderer", "Display renderer"), ("filter", "Image filter"), ("scale", "Initial window scale"), ("ds_threads", "DeSmuME 3D renderer threads"), ("ds_resolution", "DeSmuME 3D internal resolution")):
+        for key, label in (("renderer", "Display renderer"), ("filter", "Image filter"), ("scale", "Initial window scale"), ("ds_threads", "DeSmuME 3D renderer threads"), ("ds_resolution", "DeSmuME 3D internal resolution"), ("ds_external_bios", "DeSmuME external BIOS / firmware")):
             ttk.Label(settings_body, text=label, style="Section.TLabel").pack(anchor="w", pady=(7, 2))
             value = saved.get(key, PERFORMANCE_DEFAULTS[key])
             if value not in PERFORMANCE_VALUES[key]:
@@ -286,6 +289,7 @@ class App(tk.Tk):
             note += "\nFolders under system: " + ", ".join(paths)
         self.setup_note.set(note)
         self.setup_list.delete(0, "end")
+        self.setup_detail.set("Select a file to see its purpose.")
         available = slots_for(system)
         if not available:
             self.setup_list.insert("end", "No individual managed file slots for this system.")
@@ -296,6 +300,15 @@ class App(tk.Tk):
             except (OSError, ValueError):
                 state = "Path unavailable"
             self.setup_list.insert("end", f"{slot.name}  ·  {state}")
+
+    def show_setup_detail(self, _event=None):
+        selected = self.setup_list.curselection()
+        slots = slots_for(self.system.get())
+        if selected and selected[0] < len(slots):
+            slot = slots[selected[0]]
+            self.setup_detail.set(slot.explanation + " Destination: " + slot.relative_path)
+        else:
+            self.setup_detail.set("Select a file to see its purpose.")
 
     def prepare_setup(self):
         system = self.system.get()

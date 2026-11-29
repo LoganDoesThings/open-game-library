@@ -17,7 +17,8 @@ class CoreTests(unittest.TestCase):
 
     def test_modern_systems_and_shared_extensions_require_selected_console(self):
         self.assertTrue({'PlayStation 3', 'PlayStation 4', 'PlayStation 5', 'Xbox', 'Xbox 360', 'Xbox One'}.issubset(SYSTEMS))
-        self.assertEqual(LIBRARY_ONLY, {'PlayStation 5', 'Xbox One'})
+        self.assertEqual(LIBRARY_ONLY, {'PlayStation 5', 'Xbox One', 'Nintendo Switch'})
+        self.assertTrue(is_game_file(Path('game.nsp'), 'Nintendo Switch'))
         self.assertTrue(is_game_file(Path('game.iso'), 'Xbox'))
         self.assertTrue(is_game_file(Path('game.iso'), 'Xbox 360'))
         self.assertFalse(is_game_file(Path('save.bin'), 'PlayStation 4'))

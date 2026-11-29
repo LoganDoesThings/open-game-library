@@ -6,7 +6,6 @@ not load RetroArch. Unsupported environment requests return false.
 from __future__ import annotations
 import argparse
 import ctypes as C
-import ctypes.util
 import hashlib
 import os
 import sys
@@ -14,6 +13,7 @@ import time
 from pathlib import Path
 
 from .core import data_dir
+from .sdl_runtime import find_sdl2
 
 P = C.c_void_p
 U = C.c_uint
@@ -50,9 +50,7 @@ class Host:
         self.core_path, self.game_path = Path(core_path), Path(game_path)
         if not self.core_path.is_file() or not self.game_path.is_file():
             raise RuntimeError('Core or game file does not exist.')
-        name = C.util.find_library('SDL2') or C.util.find_library('SDL2-2.0')
-        if not name:
-            name = {'win32': 'SDL2.dll', 'darwin': 'libSDL2.dylib'}.get(sys.platform)
+        name = find_sdl2()
         if not name:
             raise RuntimeError('SDL2 runtime not found.')
         self.s = C.CDLL(name)

@@ -1,0 +1,10 @@
+"""Entry point shared by packaged desktop app and its isolated core host."""
+import sys
+
+if __name__ == '__main__':
+    if len(sys.argv) > 1 and sys.argv[1] == '--host':
+        del sys.argv[1]
+        from emulator_frontend.libretro_host import main
+        sys.exit(main())
+    from emulator_frontend.app import main
+    main()

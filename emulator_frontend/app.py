@@ -493,7 +493,10 @@ class App(tk.Tk):
                 raise ValueError("Choose a core for this system in the Cores section first.")
             if not Path(profile["core"]).is_file() or not Path(game["path"]).is_file():
                 raise ValueError("The game or selected core file no longer exists.")
-            args = [sys.executable, "-m", "emulator_frontend.libretro_host", "--core", profile["core"], "--game", game["path"]]
+            if getattr(sys, "frozen", False):
+                args = [sys.executable, "--host", "--core", profile["core"], "--game", game["path"]]
+            else:
+                args = [sys.executable, "-m", "emulator_frontend.libretro_host", "--core", profile["core"], "--game", game["path"]]
             log_dir = data_dir() / "logs"
             log_dir.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", prefix="launch-", suffix=".log", dir=log_dir, delete=False) as log:

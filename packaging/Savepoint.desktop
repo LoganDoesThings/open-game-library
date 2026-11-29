@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Project Savepoint
+Comment=Game library and experimental standalone libretro frontend
+Exec=Savepoint
+Icon=project-savepoint
+Terminal=false
+Categories=Game;Emulator;

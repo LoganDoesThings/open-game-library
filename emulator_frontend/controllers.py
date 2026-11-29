@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import ctypes
-import ctypes.util
-import sys
+
+from .sdl_runtime import find_sdl2
 
 
 class ControllerError(Exception):
@@ -13,10 +13,7 @@ class ControllerError(Exception):
 class ControllerMonitor:
     """Read connected SDL joystick devices without grabbing input."""
     def __init__(self):
-        name = ctypes.util.find_library("SDL2") or ctypes.util.find_library("SDL2-2.0")
-        if not name:
-            names = {"win32": "SDL2.dll", "darwin": "libSDL2.dylib"}
-            name = names.get(sys.platform)
+        name = find_sdl2()
         if not name:
             raise ControllerError("SDL2 was not found. Install the SDL2 runtime to test controllers.")
         try:

@@ -32,7 +32,7 @@ On Ubuntu, install `python3-tk` if Tk is missing. Add a game from **Library**, t
 
 ## What's next
 
-Controller input and editable bindings, reliable save handling, broader core compatibility, hardware-accelerated rendering, and real platform testing are priorities. See the [roadmap](ROADMAP.md) and [DS test notes](docs/ds-test.md).
+Controller input and editable bindings, reliable save handling, broader core compatibility, hardware-accelerated rendering, and real platform testing are priorities. See the [roadmap](ROADMAP.md) and [DS test notes](docs/ds-test.md). Linux packaging details are in the [build guide](packaging/README.md).
 
 ## Develop
 

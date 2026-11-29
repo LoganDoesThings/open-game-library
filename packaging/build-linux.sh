@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+: "${PYINSTALLER:=pyinstaller}"
+: "${APPIMAGETOOL:?Set APPIMAGETOOL to a verified x86_64 appimagetool executable}"
+: "${APPIMAGE_RUNTIME:?Set APPIMAGE_RUNTIME to a verified x86_64 AppImage runtime}"
+: "${SDL_LIBRARY:=/usr/lib/x86_64-linux-gnu/libSDL2-2.0.so.0}"
+if [[ "$(uname -m)" != x86_64 ]]; then echo "Only x86_64 Linux builds are configured." >&2; exit 1; fi
+if [[ ! -f "$SDL_LIBRARY" ]]; then echo "SDL2 runtime not found: $SDL_LIBRARY" >&2; exit 1; fi
+build_dir=$(mktemp -d "${TMPDIR:-/tmp}/savepoint-build.XXXXXXXX")
+trap 'rm -rf "$build_dir"' EXIT
+mkdir -p "$project_dir/dist" "$build_dir/appdir/usr/bin" "$build_dir/zip/Project-Savepoint"
+cd "$project_dir"
+"$PYINSTALLER" --noconfirm --clean --onedir --name Savepoint --distpath "$build_dir/py-dist" --workpath "$build_dir/py-work" --specpath "$build_dir" --add-binary "$SDL_LIBRARY:." launcher.py
+cp -a "$build_dir/py-dist/Savepoint/." "$build_dir/appdir/usr/bin/"
+cp packaging/Savepoint.desktop packaging/project-savepoint.svg "$build_dir/appdir/"
+cat > "$build_dir/appdir/AppRun" <<'RUN'
+#!/bin/sh
+set -eu
+APPDIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+exec "$APPDIR/usr/bin/Savepoint" "$@"
+RUN
+chmod +x "$build_dir/appdir/AppRun"
+cp -a "$build_dir/py-dist/Savepoint/." "$build_dir/zip/Project-Savepoint/"
+cp README.md ROADMAP.md "$build_dir/zip/Project-Savepoint/"
+cp -a docs assets packaging "$build_dir/zip/Project-Savepoint/"
+cat > "$build_dir/zip/Project-Savepoint/Start-Savepoint.sh" <<'RUN'
+#!/bin/sh
+set -eu
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+exec "$DIR/Savepoint" "$@"
+RUN
+chmod +x "$build_dir/zip/Project-Savepoint/Start-Savepoint.sh"
+cat > "$build_dir/zip/Project-Savepoint/PACKAGE-INFO.txt" <<'INFO'
+Project Savepoint — experimental Linux x86_64 build
+
+Run Start-Savepoint.sh or the Savepoint executable. Cores, firmware and games are not included. This build was made on the builder's Linux distribution and may not run on older distributions; see README.md and docs/getting-started.md. SDL2, Python, and Tk are bundled. Project data and logs are stored in the user's configuration directory.
+INFO
+mkdir -p "$build_dir/zip/Project-Savepoint/licenses" "$build_dir/appdir/usr/share/licenses/Savepoint"
+for license in /usr/share/doc/libsdl2-2.0-0/copyright /usr/share/doc/python3.14/copyright /usr/share/doc/libtk8.6/copyright /usr/share/doc/libtcl8.6/copyright; do
+ if [[ -f "$license" ]]; then
+  name=$(basename "$(dirname "$license")")-copyright
+  cp "$license" "$build_dir/zip/Project-Savepoint/licenses/$name"
+  cp "$license" "$build_dir/appdir/usr/share/licenses/Savepoint/$name"
+ fi
+done
+rm -f "$project_dir/dist/Project-Savepoint-x86_64.AppImage" "$project_dir/dist/Project-Savepoint-linux-x86_64.zip"
+ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGETOOL" --runtime-file "$APPIMAGE_RUNTIME" "$build_dir/appdir" "$project_dir/dist/Project-Savepoint-x86_64.AppImage"
+(cd "$build_dir/zip" && zip -q -r "$project_dir/dist/Project-Savepoint-linux-x86_64.zip" Project-Savepoint)
+(cd "$project_dir/dist" && sha256sum Project-Savepoint-x86_64.AppImage Project-Savepoint-linux-x86_64.zip > SHA256SUMS.txt)

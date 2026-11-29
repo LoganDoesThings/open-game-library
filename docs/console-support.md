@@ -1,0 +1,30 @@
+# Console support and current status
+
+Savepoint is a frontend and experimental core host. A library category means
+it can organize selected file types; it does not guarantee a compatible core,
+firmware, game, controls, audio, saves, or performance. Cores, games, and
+firmware are not included. Test results below describe the specific Linux
+experiments in this project, not every game or platform.
+
+| Console | Current status |
+| --- | --- |
+| Game Boy | Library and compatible-core path; real-game play not validated here. |
+| Game Boy Color | Library and compatible-core path; real-game play not validated here. |
+| Game Boy Advance | Library and compatible-core path; real-game play not validated here. |
+| Nintendo DS | DeSmuME reached the Pokémon SoulSilver introduction; gameplay and saves need testing. |
+| Nintendo 3DS | Library and candidate-core path; games and hardware requirements not validated. |
+| Nintendo GameCube | Library and candidate-core path; real-game play not validated here. |
+| Nintendo Wii | A compatible core reached Brawl's save prompt; gameplay and saves need testing. |
+| Nintendo Switch | Library only; launching disabled. |
+| PlayStation 3 | A homebrew application reached its main screen; commercial games and controls not validated. |
+| PlayStation 4 | Library and experimental candidate-core path; games not validated. |
+| PlayStation 5 | Library and optional file inspection only; launching disabled. |
+| Original Xbox | Halo: Combat Evolved reached its campaign opening cinematic; gameplay and controls not validated. |
+| Xbox 360 | Super Meat Boy trial reached opening screens using the experimental Vulkan bridge on Linux; gameplay, sound and saves unvalidated. |
+| Xbox One | Library and file inspection only; launching disabled. |
+
+Windows package startup and a synthetic core were tested on Windows 11; real
+console cores and games were not. macOS is untested. Existing tests do not
+establish controller support: controller detection exists, but gameplay
+controller input and remapping are not connected. See [getting started](getting-started.md),
+[modern systems](modern-consoles.md), and [Xbox engineering notes](xbox-engine-path.md).

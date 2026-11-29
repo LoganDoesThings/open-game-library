@@ -29,3 +29,12 @@ Production cores, actual games, physical controllers, real audio and video outpu
 The package contains the project license, SDL2 license and Tk license file. Python, Tcl, PyInstaller and Microsoft runtime redistribution notices still need review and completion before public distribution. A full license audit was not completed.
 
 The tested source snapshot must be reconciled with the repository before these results can establish a reproducible build from a committed revision.
+
+
+## Follow-up source integration
+
+The subsequent `Project-Savepoint-windows-source-current.zip` was integrated
+into the local Git checkout on 2026-11-29, including the Windows packaging
+script and Vulkan bridge. The historical results above describe the earlier
+archive. See [current Windows validation](windows-validation.md) for the updated
+source test totals and Windows GPU diagnostics.

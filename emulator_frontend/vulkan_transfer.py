@@ -69,8 +69,8 @@ class TransferBuffer:
         self.lib, self.device, self.size = lib, device, size
         self.buffer, self.memory = H(), H()
         self.mapped = False
-        if size <= 0 or size % 4 or size > 1024 * 1024:
-            raise ValueError('Test buffer size must be a positive multiple of four, at most 1 MiB.')
+        if size <= 0 or size % 4 or size > 64 * 1024 * 1024:
+            raise ValueError('Transfer buffer size must be a positive multiple of four, at most 64 MiB.')
         self.create_buffer = _bind(lib, 'vkCreateBuffer', [P, C.POINTER(BufferCreateInfo), P, C.POINTER(H)])
         self.destroy_buffer = _bind(lib, 'vkDestroyBuffer', [P, H, P], None)
         self.get_requirements = _bind(lib, 'vkGetBufferMemoryRequirements', [P, H, C.POINTER(MemoryRequirements)], None)

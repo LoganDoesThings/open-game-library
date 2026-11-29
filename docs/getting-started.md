@@ -18,7 +18,11 @@ Use **Console setup** to prepare documented system folders and import selected f
 
 ## Controls and limits
 
-The standalone host currently maps the arrow keys to direction, Z/X to A/B, A/S to Y/X, Q/W to L/R, Enter to Start, right Shift to Select, and Escape to close the game. Experimental mouse pointer input is available. The controller test page detects SDL devices, but controllers and configurable bindings are **not yet wired into gameplay**. The host supports software-rendered frames and an experimental desktop OpenGL path. Vulkan, other hardware interfaces, some core options and devices, and many libretro features are not implemented. Compatibility is not guaranteed.
+The standalone host currently maps the arrow keys to direction, Z/X to A/B, A/S to Y/X, Q/W to L/R, Enter to Start, right Shift to Select, and Escape to close the game. Experimental mouse pointer input is available. The controller test page detects SDL devices, but controllers and configurable bindings are **not yet wired into gameplay**. The host supports software-rendered frames, experimental desktop OpenGL, and a limited experimental Vulkan bridge for Xbox 360 launches. Many core options, devices, and libretro features are not implemented. Compatibility is not guaranteed.
+
+## Trying Xbox 360
+
+Choose **Xbox 360** in the library, add your game and register a compatible Xenia Edge libretro core under **Cores**. For an extensionless Xbox Live Arcade package, choose **All files** in the file chooser. Select the registered core using **Use selected**, then select the game and **Play selected**. The experimental Vulkan bridge is automatically enabled for Xbox 360 launches. It was startup-tested on Linux with one Super Meat Boy trial; Windows, gameplay, audio, controllers, saves, and other games remain unvalidated. A separate worker is not a security sandbox. Use an isolated copy of game data and keep independent backups of saves.
 
 ## Performance
 

@@ -45,6 +45,17 @@ class CoreTests(unittest.TestCase):
             self.assertTrue(games[0]['path'].endswith('PS3_DISC.SFB'))
             self.assertEqual(game_name(usrdir / 'EBOOT.BIN', 'PlayStation 3'), 'Example game')
 
+    def test_xbox_360_extensionless_packages_require_a_recognized_header(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for signature in (b'LIVE', b'PIRS', b'CON '):
+                (root / signature.decode().strip()).write_bytes(signature + b'test')
+            (root / 'other').write_bytes(b'nope')
+            self.assertEqual(len(scan_folder(directory, 'Xbox 360')), 3)
+            self.assertFalse(is_game_file(root / 'missing', 'Xbox 360'))
+            self.assertFalse(is_game_file(root / 'other', 'Xbox 360'))
+            self.assertFalse(is_game_file(root / 'LIVE', 'Xbox'))
+
     def test_large_in_memory_content_is_rejected_before_read(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'large.iso'

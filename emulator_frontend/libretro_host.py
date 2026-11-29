@@ -80,7 +80,7 @@ class Host:
         resolution = {'native': '256x192', '2x': '512x384', '3x': '768x576', '4x': '1024x768'}.get(self.settings['ds_resolution'])
         self.option_overrides = {
             b'desmume_use_external_bios': self.settings['ds_external_bios'].encode(),
-            # This host supports desktop OpenGL, but not Vulkan or D3D contexts.
+            # These cores use the host's desktop OpenGL path.
             b'rpcs3_renderer': b'opengl',
             b'xemu_renderer': b'opengl',
         }
@@ -102,6 +102,10 @@ class Host:
         self.hardware_render_requested = False
         self.hardware_request = None
         self.hardware = None
+        self.vulkan = None
+        self.vulkan_started = False
+        self.vulkan_negotiation = None
+        self.experimental_vulkan = os.environ.get('SAVEPOINT_EXPERIMENTAL_VULKAN') == '1'
         self.hardware_frame_size = None
         self.video_error = None
         self.hw_frame_callback = GET_FRAMEBUFFER(lambda: self.hardware.fbo.value if self.hardware else 0)
@@ -166,6 +170,25 @@ class Host:
 
     def environment(self, cmd, data):
         try:
+            if cmd == 56 and self.experimental_vulkan and data:
+                C.cast(data, C.POINTER(U))[0] = 6
+                return True
+            if cmd == (41 | 0x10000) and self.vulkan and data:
+                C.cast(data, C.POINTER(P))[0] = C.addressof(self.vulkan.interface)
+                return True
+            if cmd == (43 | 0x10000) and self.experimental_vulkan and data:
+                from .vulkan_core import Negotiation, NegotiationV1
+                negotiation = C.cast(data, C.POINTER(NegotiationV1)).contents
+                if negotiation.interface_type != 0 or negotiation.interface_version not in (1, 2):
+                    return False
+                if negotiation.interface_version >= 2:
+                    extended = C.cast(data, C.POINTER(Negotiation)).contents
+                    if extended.create_instance or extended.create_device2:
+                        return False
+                self.vulkan_negotiation = Negotiation(negotiation.interface_type, negotiation.interface_version,
+                                                     negotiation.get_application_info, negotiation.create_device,
+                                                     negotiation.destroy_device, None, None)
+                return True
             if cmd in (9, 30, 31):
                 C.cast(data,C.POINTER(C.c_char_p))[0] = self.paths[{9: 0, 31: 1, 30: 2}[cmd]]
                 return True
@@ -179,6 +202,9 @@ class Host:
                 if not data:
                     return False
                 request = C.cast(data, C.POINTER(HardwareRender)).contents
+                if request.context_type == 6 and request.context_reset and self.experimental_vulkan:
+                    self.hardware_request = HardwareRender.from_buffer_copy(request)
+                    return True
                 if request.context_type not in (1, 3) or not request.context_reset:
                     detail = ' (Vulkan is not implemented by this host yet)' if request.context_type == 6 else ''
                     print(f'Unsupported hardware context type: {request.context_type}{detail}', flush=True)
@@ -226,6 +252,12 @@ class Host:
         try:
             if width > 8192 or height > 8192: raise ValueError('Unsupported frame size')
             if data == HW_FRAME_VALID:
+                if self.vulkan:
+                    raw = self.vulkan.read_frame(width, height)
+                    self.pixel_format = 1
+                    pixels = C.create_string_buffer(raw)
+                    self.video(C.cast(pixels, P), width, height, width * 4)
+                    return
                 if not self.hardware:
                     raise RuntimeError('Hardware frame received without an OpenGL context.')
                 self.hardware.present(width, height)
@@ -293,6 +325,10 @@ class Host:
                 raise RuntimeError('Core requested a hardware context that could not be provided.')
             raise RuntimeError('Core rejected this game.')
         self.loaded=True
+        if self.hardware_request and self.hardware_request.context_type == 6:
+            from .vulkan_core import VulkanCoreContext
+            self.vulkan = VulkanCoreContext(self.vulkan_negotiation)
+            print('Experimental Vulkan core bridge initialized.', flush=True)
         self.restore_save()
         self.save_writes_allowed=True
         av=AVInfo(); self.core.retro_get_system_av_info(C.byref(av))
@@ -301,7 +337,7 @@ class Host:
         fps=av.timing.fps if 1 <= av.timing.fps <= 240 else 60.0
         print(f'Video: {width}x{height}, {fps:.2f} fps; audio: {av.timing.sample_rate:.0f} Hz',flush=True)
         scale = int(self.settings['scale'])
-        if self.hardware_request:
+        if self.hardware_request and not self.vulkan:
             try:
                 self.hardware = OpenGLHost(self.s, self.hardware_request, width, height,
                                            av.geometry.max_width, av.geometry.max_height, scale,
@@ -332,6 +368,11 @@ class Host:
             if self.s.SDL_GetRendererInfo(self.renderer, C.byref(details)) == 0 and details.name:
                 backend = ' (' + details.name.decode(errors='replace') + ')'
             print(f'Renderer: {used}{backend}; scaling: {self.settings["filter"]}; window scale: {scale}x', flush=True)
+            if self.vulkan and self.hardware_request.context_reset:
+                C.CFUNCTYPE(None)(self.hardware_request.context_reset)()
+                self.vulkan_started = True
+                if self.vulkan.error:
+                    raise RuntimeError(self.vulkan.error)
         if 8000 <= av.timing.sample_rate <= 192000:
             desired=AudioSpec(int(av.timing.sample_rate),0x8010,2,0,1024,0,0,None,None); obtained=AudioSpec()
             self.audio_device=self.s.SDL_OpenAudioDevice(None,0,C.byref(desired),C.byref(obtained),0)
@@ -390,6 +431,11 @@ class Host:
                 if self.save_writes_allowed:
                     self.write_save()
                 self.core.retro_unload_game()
+            if self.vulkan:
+                if self.vulkan_started and self.hardware_request.context_destroy:
+                    C.CFUNCTYPE(None)(self.hardware_request.context_destroy)()
+                self.vulkan.close()
+                self.vulkan = None
             if self.hardware:
                 self.hardware.close()
                 self.hardware = None

@@ -4,7 +4,7 @@
 
 <p align="center"><a href="#getting-started">Getting started</a> &nbsp;·&nbsp; <a href="ROADMAP.md">Roadmap</a> &nbsp;·&nbsp; <a href="docs/getting-started.md">Setup guide</a></p>
 
-> **Early prototype.** Project Savepoint is a temporary name. Linux startup tests have reached a SoulSilver intro and a Brawl save prompt; gameplay and broad compatibility remain unverified.
+> **Early prototype.** Project Savepoint is a temporary name. Linux startup tests have reached a SoulSilver intro and a Brawl save prompt; gameplay and broad compatibility remain unverified. A Windows 11 package passed startup and synthetic-core smoke tests; real games and devices have not been validated on Windows.
 
 ## The idea
 
@@ -19,6 +19,10 @@ One simple library for games from different systems, with interchangeable libret
 | **Console setup** | Prepare documented system folders and import selected user-provided firmware files, including optional DS and Game Boy BIOS files, without overwriting existing files. |
 | **Modern-console inspection** | Inspect XVD headers and optionally use RPS5E’s PS5 SELF header parser; neither feature runs games. |
 | **Performance** | Hardware information, automatic starting settings, display scaling, and supported DeSmuME 3D controls. |
+
+## Console support
+
+See the [console support list](docs/console-support.md) for each system and its current test status.
 
 ## Documentation site
 
@@ -50,4 +54,4 @@ Savepoint’s own code and documentation are available under the [MIT License](L
 python3 -m unittest discover -s tests -v
 ```
 
-Linux is the initial target; Windows and macOS are untested. Use game files and firmware you are entitled to use, and review individual cores' licenses before redistribution.
+Linux is the initial target. See [Windows validation](docs/windows-validation.md) for the experimental Windows test scope; macOS is untested. Use game files and firmware you are entitled to use, and review individual cores' licenses before redistribution.

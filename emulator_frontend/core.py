@@ -29,8 +29,8 @@ CONSOLE_NOTES = {
     "PlayStation 3": "A PS3 homebrew title reached its main screen with RPCS3. Commercial games, controls and saves remain unvalidated.",
     "PlayStation 4": "Experimental core exists; compatibility and required graphics support are not yet validated in Savepoint.",
     "PlayStation 5": "Library only: no supported PS5 core is integrated in Savepoint.",
-    "Xbox": "Experimental xemu core loaded in a smoke test; no Xbox game validated. Console boot files are required.",
-    "Xbox 360": "Xenia Edge requested Vulkan in a smoke test; this host does not support Vulkan or Direct3D. No Xbox 360 game validated.",
+    "Xbox": "Halo: Combat Evolved reached its campaign opening in a Linux test. Gameplay and controls remain unvalidated. Console boot files are required.",
+    "Xbox 360": "Experimental Vulkan bridge: Super Meat Boy reached its opening screens on Linux. Gameplay, input, audio and saves remain unvalidated.",
     "Xbox One": "Library only: no supported Xbox One core is integrated in Savepoint.",
 }
 LIBRARY_ONLY = {"PlayStation 5", "Xbox One", "Nintendo Switch"}
@@ -44,6 +44,15 @@ def is_game_file(path: Path, system: str) -> bool:
         return True
     if system in {"PlayStation 3", "PlayStation 4", "PlayStation 5"} and path.name.casefold() == 'eboot.bin':
         return True
+    if system == 'Xbox 360' and not path.suffix:
+        # XBLA / Games on Demand packages often have no extension. A magic
+        # match identifies a candidate only; it doesn't validate the content.
+        try:
+            if path.is_file():
+                with path.open('rb') as file:
+                    return file.read(4) in (b'LIVE', b'PIRS', b'CON ')
+        except OSError:
+            return False
     return path.suffix.lower() in SYSTEMS[system]
 
 

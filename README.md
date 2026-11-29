@@ -38,7 +38,7 @@ On Ubuntu, install `python3-tk` if Tk is missing. Add a game from **Library**, t
 
 ## What's next
 
-Controller input and editable bindings, reliable save handling, broader core compatibility, hardware-accelerated rendering, and real platform testing are priorities. See the [roadmap](ROADMAP.md), [performance guide](docs/performance.md), [modern-console status](docs/modern-consoles.md), [file inspection](docs/modern-console-inspection.md), [console setup](docs/console-setup.md), [DS test notes](docs/ds-test.md), and [Wii test notes](docs/wii-test.md). Linux packaging details are in the [build guide](packaging/README.md). See the [Rust and Python core-host experiment](benchmarks/README.md) for measured results and limitations.
+Controller input and editable bindings, reliable save handling, broader core compatibility, hardware-accelerated rendering, and real platform testing are priorities. See the [roadmap](ROADMAP.md), [performance guide](docs/performance.md), [modern-console status](docs/modern-consoles.md), [Xbox engine path](docs/xbox-engine-path.md), [file inspection](docs/modern-console-inspection.md), [console setup](docs/console-setup.md), [DS test notes](docs/ds-test.md), and [Wii test notes](docs/wii-test.md). Linux packaging details are in the [build guide](packaging/README.md). See the [Rust and Python core-host experiment](benchmarks/README.md) for measured results and limitations.
 
 ## License
 

@@ -35,6 +35,8 @@ class App(tk.Tk):
         self.scan_cancel = None
         self.scan_results = queue.Queue()
         self.last_log = None
+        self.vulkan_results = queue.Queue()
+        self.vulkan_busy = False
         self.setup_busy = False
         self.setup_results = queue.Queue()
         self.computer_info = machine_info()
@@ -264,10 +266,47 @@ class App(tk.Tk):
         for label, value in (("Operating system", info["os"]), ("Architecture", info["architecture"]), ("Processor", info["processor"]), ("CPU threads", str(info["threads"] or "Unknown")), ("Memory", ram), ("Graphics", info["gpu"] or "Not detected")):
             ttk.Label(computer_body, text=label.upper(), style="Muted.TLabel").pack(anchor="w", pady=(12, 2))
             ttk.Label(computer_body, text=value, wraplength=560).pack(anchor="w")
+        ttk.Button(computer_body, text="Check Vulkan devices", command=self.check_vulkan).pack(anchor="w", pady=(18, 0))
+        self.vulkan_status = tk.StringVar(value="Vulkan check has not run.")
+        ttk.Label(computer_body, textvariable=self.vulkan_status, style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(5, 0))
         ttk.Label(computer_body, text="RECOMMENDATION", style="Muted.TLabel").pack(anchor="w", pady=(20, 2))
         ttk.Label(computer_body, text=recommendation(info), wraplength=560).pack(anchor="w")
         ttk.Label(computer_body, text="This is general guidance, not a benchmark.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(8, 0))
         self.show_page("library")
+
+    def check_vulkan(self):
+        if self.vulkan_busy:
+            return
+        self.vulkan_busy = True
+        self.vulkan_status.set("Checking Vulkan in a separate process…")
+        def worker():
+            args = ([sys.executable, "--vulkan-probe"] if getattr(sys, "frozen", False)
+                    else [sys.executable, "-m", "emulator_frontend.vulkan_probe"])
+            try:
+                result = subprocess.run(args, capture_output=True, text=True, timeout=15, check=True)
+                report = json.loads(result.stdout)
+                if not isinstance(report, dict) or not isinstance(report.get("devices"), list):
+                    raise ValueError("Unexpected Vulkan probe result")
+                lines = [report.get("message", "Vulkan probe completed.")]
+                for device in report["devices"]:
+                    kind = " (software device)" if device.get("type") == 4 else ""
+                    lines.append(f"• {device.get('name', 'Unknown device')}: Vulkan {device.get('api', 'unknown')}{kind}")
+                lines.append("\nThis checks device discovery only. Savepoint does not yet provide the Vulkan interface required by Xenia Edge; Xbox 360 is not playable yet.")
+                self.vulkan_results.put((True, "\n".join(lines)))
+            except (OSError, subprocess.SubprocessError, ValueError, TypeError) as exc:
+                self.vulkan_results.put((False, f"Vulkan check could not finish: {exc}"))
+        threading.Thread(target=worker, daemon=True).start()
+        self.after(100, self.poll_vulkan)
+
+    def poll_vulkan(self):
+        try:
+            success, detail = self.vulkan_results.get_nowait()
+        except queue.Empty:
+            self.after(100, self.poll_vulkan)
+            return
+        self.vulkan_busy = False
+        self.vulkan_status.set("Vulkan check completed." if success else "Vulkan check failed.")
+        messagebox.showinfo("Vulkan device check", detail, parent=self)
 
     def show_page(self, page):
         if page == "input" and not self.input_ready:

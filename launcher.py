@@ -2,6 +2,10 @@
 import sys
 
 if __name__ == '__main__':
+    if len(sys.argv) > 1 and sys.argv[1] == '--vulkan-probe':
+        from emulator_frontend.vulkan_probe import main
+        main()
+        sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == '--host':
         del sys.argv[1]
         from emulator_frontend.libretro_host import main

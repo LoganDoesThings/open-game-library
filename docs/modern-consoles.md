@@ -20,3 +20,5 @@ A 512 MiB limit applies when a core asks the frontend to load an entire content 
 See [PS5 and Xbox One integration research](ps5-xbox-one-research.md) for candidate projects, hardware requirements and the proposed path to native integration.
 
 See [the modern-console smoke test](modern-console-smoke-test.md) for the precise test conditions and outcomes.
+
+See [Xbox 360 and Xbox One: path to integration](xbox-engine-path.md) for the Vulkan readiness check and remaining engine work.

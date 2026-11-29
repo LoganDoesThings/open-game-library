@@ -26,7 +26,7 @@ class CoreTests(unittest.TestCase):
     def test_configuration_round_trip(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "data" / "config.json"
-            data = {"games": [{"name": "A", "system": "Nintendo DS", "path": "/a"}], "commands": {}, "folders": [], "control_commands": {}}
+            data = {"games": [{"name": "A", "system": "Nintendo DS", "path": "/a"}], "commands": {}, "folders": [], "control_commands": {}, "core_profiles": {}, "active_cores": {}}
             save_config(data, path)
             self.assertEqual(load_config(path), data)
 
@@ -39,6 +39,8 @@ class CoreTests(unittest.TestCase):
             path.write_text('{"games": [], "commands": {}}')
             self.assertEqual(load_config(path)["folders"], [])
             self.assertEqual(load_config(path)["control_commands"], {})
+            self.assertEqual(load_config(path)["core_profiles"], {})
+            self.assertEqual(load_config(path)["active_cores"], {})
 
     def test_cancel_scan_discards_results(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -75,6 +77,28 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(command_for_game(game, defaults), "default {game}")
         del game["command"]
         self.assertEqual(command_for_game(game, defaults), "default {game}")
+
+    def test_selected_core_priority_and_unavailable_core(self):
+        with tempfile.TemporaryDirectory() as directory:
+            executable = Path(directory) / "retroarch"
+            first = Path(directory) / "first.so"
+            second = Path(directory) / "second.so"
+            gamefile = Path(directory) / "game.nds"
+            for path in (executable, first, second, gamefile):
+                path.touch()
+            profiles = {"Nintendo DS": [{"executable": str(executable), "core": str(first)}, {"executable": str(executable), "core": str(second)}]}
+            game = {"system": "Nintendo DS", "path": str(gamefile)}
+            active = {"Nintendo DS": str(first)}
+            defaults = {"Nintendo DS": "default {game}"}
+            self.assertEqual(build_command(command_for_game(game, defaults, profiles, active), str(gamefile))[2], str(first))
+            active["Nintendo DS"] = str(second)
+            self.assertEqual(build_command(command_for_game(game, defaults, profiles, active), str(gamefile))[2], str(second))
+            game["command"] = "custom {game}"
+            self.assertEqual(command_for_game(game, defaults, profiles, active), "custom {game}")
+            game["command"] = ""
+            second.unlink()
+            with self.assertRaises(ValueError):
+                command_for_game(game, defaults, profiles, active)
 
 if __name__ == "__main__":
     unittest.main()

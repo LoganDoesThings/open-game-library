@@ -7,12 +7,20 @@ Project Savepoint is a working title. This roadmap tracks the prototype's direct
 - [x] Linux-first Python desktop interface with library, emulator, controller, and computer sections.
 - [x] Add, search, and launch recognized game files through user-configured emulator commands.
 - [x] Remember game folders and scan or refresh them in a cancellable background task.
+- [x] Register and switch libretro cores per system using RetroArch as the temporary core host.
 - [x] Discover mGBA and Dolphin on PATH and prepare commands for user-selected RetroArch cores.
 - [x] Mark favorites and set per-game launch-command overrides.
 - [x] Test SDL2 joystick input and keyboard / mouse input; open emulator control settings.
 - [x] Display basic system details and a conservative recommendation.
 
 ## Next priorities
+
+### Build the unified core host
+
+- [ ] Implement the libretro frontend lifecycle and environment callbacks in Savepoint.
+- [ ] Integrate video, audio, input, timing, and safe core shutdown; then support hardware-rendered cores.
+- [ ] Test individual cores, firmware handling, saves, isolation, and compatibility before making direct hosting the default.
+- [ ] Review licensing and packaging for each redistributable core.
 
 ### Make playing a game easier
 

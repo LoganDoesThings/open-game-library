@@ -4,7 +4,7 @@ This comparison is based on the official Libretro documentation. Savepoint curre
 
 | Capability | RetroArch | Savepoint prototype |
 | --- | --- | --- |
-| Emulation | Loads libretro cores directly and supplies frontend services. | Launches an installed emulator or RetroArch with a user-selected core. Does not host libretro cores. |
+| Emulation | Loads libretro cores directly and supplies frontend services. | Launches RetroArch with a user-selected core; users can switch between registered cores for each system. Direct core hosting is planned but not implemented. |
 | Library | Database-based and manual scanning, playlists, optional thumbnails. | User-selected folder scans based on extensions, search and favorites. No title database or thumbnail service. |
 | Launch settings | Supports core, folder, and content-specific overrides. | System-wide command with an optional per-game launch-command override; it does not edit emulator settings. |
 | Input | Controller autoconfiguration, remaps, and hotkeys. | SDL2 input tester; mappings are still configured in the emulator. |

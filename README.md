@@ -22,7 +22,7 @@
 
 Bring games from different systems into one simple library, with accessible controls and an experience that feels at home on Linux. The longer-term goal is a polished, cross-platform frontend that makes emulator setup, controllers, and performance easier to manage.
 
-The project uses separately installed emulators or compatible RetroArch cores to run games. It does not currently include an emulator, cores, games, firmware, BIOS files, or decryption tools. Compatibility depends on the emulator, its configuration, and the individual game.
+The goal is to run interchangeable libretro cores within one app. Today the prototype uses one separately installed RetroArch as its core host; direct core hosting inside Savepoint is not implemented. It can also launch separately installed emulators through advanced commands. It does not currently include an emulator, cores, games, firmware, BIOS files, or decryption tools. Compatibility depends on the emulator, its configuration, and the individual game.
 
 ## What works today
 
@@ -30,7 +30,7 @@ The project uses separately installed emulators or compatible RetroArch cores to
 | :--- | :--- |
 | **Library** | Add and search folders, scan in the background, refresh remembered folders, mark favorites, and launch a selected game. |
 | **Systems** | Recognizes selected file extensions for Game Boy / Color, Game Boy Advance, Nintendo DS, Nintendo 3DS, GameCube, and Wii. File recognition is not a compatibility guarantee. |
-| **Emulators** | Save launch commands per system or game; discover mGBA or Dolphin on PATH, or select a RetroArch core. |
+| **Emulators** | Register multiple libretro cores per system and switch between them using RetroArch as the current host. Advanced launch commands can be set per system or game. |
 | **Input** | Test SDL2-recognized controllers, keyboard, and mouse; open an emulator to configure its controls. |
 | **Computer** | Show basic operating-system, CPU, and memory information with a conservative starting recommendation. |
 
@@ -44,7 +44,7 @@ cd open-game-library
 python3 -m emulator_frontend.app
 ```
 
-On Ubuntu, install `python3-tk` if Tk is missing. In the app, choose a system and add a game folder, then use **Emulators** to save the matching launch command. The [setup guide](docs/getting-started.md) walks through emulator commands, controller testing, and library behavior.
+On Ubuntu, install `python3-tk` if Tk is missing. In the app, choose a system and add a game folder, then use **Cores** to add and select a compatible installed core. Use **Advanced setup** for other launch commands. The [setup guide](docs/getting-started.md) walks through emulator commands, controller testing, and library behavior.
 
 ## Where it's going
 

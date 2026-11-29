@@ -5,6 +5,7 @@ import subprocess
 import queue
 import threading
 import shutil
+from pathlib import Path
 from .core import SYSTEMS, ScanCancelled, build_command, command_for_game, discover_emulator, load_config, machine_info, parse_command, recommendation, retroarch_command, save_config, scan_folder
 from .controllers import ControllerError, ControllerMonitor
 
@@ -69,7 +70,7 @@ class App(tk.Tk):
         tk.Label(sidebar, text="◉", bg="#e9e9ed", fg="#1677e8", font=("TkDefaultFont", 24, "bold")).pack(anchor="w", padx=22, pady=(24, 0))
         tk.Label(sidebar, text="OPEN GAME\nLIBRARY", bg="#e9e9ed", fg="#1d1d1f", justify="left", font=("TkDefaultFont", 11, "bold")).pack(anchor="w", padx=24, pady=(5, 28))
         self.nav_buttons = {}
-        for key, label in (("library", "Library"), ("emulators", "Emulators"), ("input", "Controllers"), ("computer", "This computer")):
+        for key, label in (("library", "Library"), ("cores", "Cores"), ("emulators", "Advanced setup"), ("input", "Controllers"), ("computer", "This computer")):
             button = tk.Button(sidebar, text=label, anchor="w", relief="flat", borderwidth=0, padx=14, pady=10, font=("TkDefaultFont", 10, "bold"), bg="#e9e9ed", fg="#4c4c52", activebackground="#dcdce1", command=lambda page=key: self.show_page(page))
             button.pack(fill="x", padx=12, pady=2)
             self.nav_buttons[key] = button
@@ -78,7 +79,7 @@ class App(tk.Tk):
         content = ttk.Frame(shell, padding=(28, 24))
         content.pack(side="left", fill="both", expand=True)
         self.pages = {}
-        for key in ("library", "emulators", "input", "computer"):
+        for key in ("library", "cores", "emulators", "input", "computer"):
             page = ttk.Frame(content)
             page.grid(row=0, column=0, sticky="nsew")
             self.pages[key] = page
@@ -129,8 +130,27 @@ class App(tk.Tk):
         actions.pack(side="bottom", fill="x", pady=(14, 0))
         table.pack(fill="both", expand=True)
 
+        page = self.pages["cores"]
+        ttk.Label(page, text="Cores", style="Heading.TLabel").pack(anchor="w")
+        ttk.Label(page, text="Choose a core for each system. You can switch cores anytime.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(4, 18))
+        core_selector = ttk.Combobox(page, textvariable=self.system, values=list(SYSTEMS), state="readonly", width=28)
+        core_selector.pack(anchor="w")
+        core_selector.bind("<<ComboboxSelected>>", lambda _: self.change_system())
+        self.core_status = tk.StringVar()
+        ttk.Label(page, textvariable=self.core_status, style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(10, 8))
+        core_buttons = ttk.Frame(page)
+        core_buttons.pack(side="bottom", fill="x", pady=(12, 0))
+        ttk.Button(core_buttons, text="Add core…", style="Accent.TButton", command=self.add_core).pack(side="left")
+        ttk.Button(core_buttons, text="Use selected", command=self.select_core).pack(side="left", padx=6)
+        ttk.Button(core_buttons, text="Remove", command=self.remove_core).pack(side="left")
+        ttk.Button(page, text="Use system default instead", command=self.clear_core).pack(side="bottom", anchor="w", pady=(6, 0))
+        ttk.Label(page, text="Prototype: cores run through an installed RetroArch. Game-specific launch commands take priority.", style="Muted.TLabel", wraplength=560).pack(side="bottom", anchor="w", pady=(8, 0))
+        self.core_list = tk.Listbox(page, activestyle="none", selectmode="browse", relief="flat", highlightthickness=1, highlightbackground="#e0e0e5", bg="white", fg="#1d1d1f", selectbackground="#dcecff", selectforeground="#155fac", font=("TkDefaultFont", 10))
+        self.core_list.pack(fill="both", expand=True)
+        self.core_list.bind("<Double-1>", lambda _: self.select_core())
+
         page = self.pages["emulators"]
-        ttk.Label(page, text="Emulators", style="Heading.TLabel").pack(anchor="w")
+        ttk.Label(page, text="Advanced setup", style="Heading.TLabel").pack(anchor="w")
         ttk.Label(page, text="Choose the app that runs games for each system.", style="Muted.TLabel").pack(anchor="w", pady=(4, 24))
         ttk.Label(page, text="System", style="Section.TLabel").pack(anchor="w", pady=(0, 8))
         selector = ttk.Combobox(page, textvariable=self.system, values=list(SYSTEMS), state="readonly", width=28)
@@ -193,8 +213,76 @@ class App(tk.Tk):
 
     def change_system(self):
         self.command.set(self.config_data["commands"].get(self.system.get(), ""))
+        self.refresh_cores()
         if self.input_ready:
             self.control_command.set(self.config_data["control_commands"].get(self.system.get(), ""))
+
+    def refresh_cores(self):
+        system = self.system.get()
+        selected = self.config_data["active_cores"].get(system)
+        self.core_list.delete(0, "end")
+        for profile in self.config_data["core_profiles"].get(system, []):
+            marker = "●  " if profile["core"] == selected else "     "
+            self.core_list.insert("end", marker + Path(profile["core"]).name + "   —   " + profile["core"])
+        self.core_status.set("Active: " + (Path(selected).name if selected else "System default (no core selected)"))
+
+    def add_core(self):
+        executable = shutil.which("retroarch")
+        if not executable:
+            messagebox.showinfo("RetroArch required", "For now, Savepoint uses an installed RetroArch to run cores. Select its executable.", parent=self)
+            executable = filedialog.askopenfilename(parent=self, title="Choose RetroArch executable")
+            if not executable:
+                return
+        core = filedialog.askopenfilename(parent=self, title="Choose an installed libretro core", filetypes=[("Core libraries", "*.so *.dll *.dylib"), ("All files", "*")])
+        if not core:
+            return
+        try:
+            retroarch_command(executable, core)
+        except ValueError as exc:
+            messagebox.showerror("Could not add core", str(exc), parent=self)
+            return
+        system = self.system.get()
+        profiles = self.config_data["core_profiles"].setdefault(system, [])
+        if any(profile["core"] == core for profile in profiles):
+            self.core_status.set("This core is already in the list.")
+            return
+        profiles.append({"core": core, "executable": executable})
+        if self.persist():
+            self.refresh_cores()
+            self.core_status.set("Core added. Select it and choose Use selected.")
+
+    def select_core(self):
+        selection = self.core_list.curselection()
+        if not selection:
+            self.core_status.set("Select a core first.")
+            return
+        system = self.system.get()
+        profile = self.config_data["core_profiles"][system][selection[0]]
+        try:
+            retroarch_command(profile["executable"], profile["core"])
+        except ValueError as exc:
+            messagebox.showerror("Core unavailable", str(exc), parent=self)
+            return
+        self.config_data["active_cores"][system] = profile["core"]
+        if self.persist():
+            self.refresh_cores()
+
+    def clear_core(self):
+        self.config_data["active_cores"].pop(self.system.get(), None)
+        if self.persist():
+            self.refresh_cores()
+
+    def remove_core(self):
+        selection = self.core_list.curselection()
+        if not selection:
+            self.core_status.set("Select a core first.")
+            return
+        system = self.system.get()
+        removed = self.config_data["core_profiles"][system].pop(selection[0])
+        if self.config_data["active_cores"].get(system) == removed["core"]:
+            self.config_data["active_cores"].pop(system)
+        if self.persist():
+            self.refresh_cores()
 
     def persist(self):
         try:
@@ -448,7 +536,7 @@ class App(tk.Tk):
         favorite = tk.BooleanVar(value=game.get("favorite", False))
         ttk.Checkbutton(frame, text="Add to favorites", variable=favorite).pack(anchor="w", pady=(0, 14))
         ttk.Label(frame, text="Game-specific launch command").pack(anchor="w")
-        ttk.Label(frame, text="Leave blank to use this system's default. Include {game} as a separate argument.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(4, 6))
+        ttk.Label(frame, text="Leave blank to use the selected core or system default. Include {game} as a separate argument.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(4, 6))
         command = tk.StringVar(value=game.get("command", ""))
         ttk.Entry(frame, textvariable=command).pack(fill="x")
 
@@ -478,8 +566,8 @@ class App(tk.Tk):
             self.status.set("Select a game first.")
             return
         game = self.config_data["games"][index]
-        command = command_for_game(game, self.config_data["commands"])
         try:
+            command = command_for_game(game, self.config_data["commands"], self.config_data["core_profiles"], self.config_data["active_cores"])
             if not command:
                 raise ValueError("Select this game's system and save an emulator command first.")
             subprocess.Popen(build_command(command, game["path"]))

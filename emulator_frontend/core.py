@@ -68,12 +68,12 @@ def recommendation(info: dict) -> str:
 def load_config(path: Path | None = None) -> dict:
     path = path or data_dir() / "config.json"
     if not path.exists():
-        return {"games": [], "commands": {}, "folders": [], "control_commands": {}}
+        return {"games": [], "commands": {}, "folders": [], "control_commands": {}, "core_profiles": {}, "active_cores": {}}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or not isinstance(data.get("games", []), list) or not isinstance(data.get("commands", {}), dict) or not isinstance(data.get("folders", []), list) or not isinstance(data.get("control_commands", {}), dict):
+        if not isinstance(data, dict) or not isinstance(data.get("games", []), list) or not isinstance(data.get("commands", {}), dict) or not isinstance(data.get("folders", []), list) or not isinstance(data.get("control_commands", {}), dict) or not isinstance(data.get("core_profiles", {}), dict) or not isinstance(data.get("active_cores", {}), dict):
             raise ValueError("Invalid configuration structure")
-        return {"games": data.get("games", []), "commands": data.get("commands", {}), "folders": data.get("folders", []), "control_commands": data.get("control_commands", {})}
+        return {"games": data.get("games", []), "commands": data.get("commands", {}), "folders": data.get("folders", []), "control_commands": data.get("control_commands", {}), "core_profiles": data.get("core_profiles", {}), "active_cores": data.get("active_cores", {})}
     except (OSError, ValueError) as exc:
         raise ValueError(f"Could not read configuration {path}: {exc}") from exc
 
@@ -155,9 +155,19 @@ def retroarch_command(executable: str, core: str) -> str:
     return shlex.join(arguments)
 
 
-def command_for_game(game: dict, commands: dict) -> str:
-    """Prefer a nonempty per-game command over the system default."""
-    return game.get("command", "").strip() or commands.get(game["system"], "")
+def command_for_game(game: dict, commands: dict, profiles=None, active=None) -> str:
+    """Use game override, selected core, then system command, in that order."""
+    override = game.get("command", "").strip()
+    if override:
+        return override
+    system = game["system"]
+    selected = (active or {}).get(system)
+    if selected:
+        match = next((profile for profile in (profiles or {}).get(system, []) if profile["core"] == selected), None)
+        if match is None:
+            raise ValueError("Selected core is no longer registered. Choose a core in the Cores page.")
+        return retroarch_command(match["executable"], match["core"])
+    return commands.get(system, "")
 
 
 def build_command(template: str, game_path: str) -> list[str]:

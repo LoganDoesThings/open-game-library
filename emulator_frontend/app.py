@@ -268,6 +268,8 @@ class App(tk.Tk):
             ttk.Label(computer_body, text=value, wraplength=560).pack(anchor="w")
         ttk.Button(computer_body, text="Check Vulkan devices", command=self.check_vulkan).pack(anchor="w", pady=(18, 0))
         ttk.Button(computer_body, text="Test Vulkan graphics queue", command=self.check_vulkan_queue).pack(anchor="w", pady=(8, 0))
+        ttk.Button(computer_body, text="Test Vulkan window support", command=self.check_vulkan_surface).pack(anchor="w", pady=(8, 0))
+        ttk.Button(computer_body, text="Test Vulkan frame presentation", command=self.check_vulkan_present).pack(anchor="w", pady=(8, 0))
         self.vulkan_status = tk.StringVar(value="Vulkan check has not run.")
         ttk.Label(computer_body, textvariable=self.vulkan_status, style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(5, 0))
         ttk.Label(computer_body, text="RECOMMENDATION", style="Muted.TLabel").pack(anchor="w", pady=(20, 2))
@@ -292,7 +294,13 @@ class App(tk.Tk):
                 for device in report["devices"]:
                     kind = " (software device)" if device.get("type") == 4 else ""
                     lines.append(f"• {device.get('name', 'Unknown device')}: Vulkan {device.get('api', 'unknown')}{kind}")
-                lines.append("\nThis checks device discovery only. Savepoint does not yet provide the Vulkan interface required by Xenia Edge; Xbox 360 is not playable yet.")
+                    queues = device.get("graphics_compute_queues")
+                    queue_text = "unknown" if queues is None else ("yes" if queues else "no")
+                    swapchain = device.get("swapchain_extension")
+                    swapchain_text = "unknown" if swapchain is None else ("yes" if swapchain else "no")
+                    api_text = "yes" if device.get("api_1_1") else "no"
+                    lines.append(f"  Vulkan 1.1+: {api_text}; combined graphics/compute queue: {queue_text}; swapchain extension: {swapchain_text}")
+                lines.append("\nThese are preliminary capability checks, not a compatibility test. Presentation support and required features are not checked. Savepoint does not yet provide the Vulkan interface required by Xenia Edge; Xbox 360 is not playable yet.")
                 self.vulkan_results.put((True, "\n".join(lines)))
             except (OSError, subprocess.SubprocessError, ValueError, TypeError) as exc:
                 self.vulkan_results.put((False, f"Vulkan check could not finish: {exc}"))
@@ -319,6 +327,58 @@ class App(tk.Tk):
                 self.vulkan_results.put((report["success"], detail))
             except (OSError, subprocess.SubprocessError, ValueError, TypeError) as exc:
                 self.vulkan_results.put((False, f"Vulkan queue test could not finish: {exc}"))
+        threading.Thread(target=worker, daemon=True).start()
+        self.after(100, self.poll_vulkan)
+
+    def check_vulkan_surface(self):
+        if self.vulkan_busy:
+            return
+        self.vulkan_busy = True
+        self.vulkan_status.set("Testing Vulkan window support in a separate process…")
+        def worker():
+            args = ([sys.executable, "--vulkan-surface-test"] if getattr(sys, "frozen", False)
+                    else [sys.executable, "-m", "emulator_frontend.vulkan_surface"])
+            try:
+                result = subprocess.run(args, capture_output=True, text=True, timeout=20, check=True)
+                report = json.loads(result.stdout)
+                if not isinstance(report, dict) or not isinstance(report.get("success"), bool):
+                    raise ValueError("Unexpected Vulkan surface test result")
+                lines = [str(report.get("message", "Test completed."))]
+                for device in report.get("devices", []):
+                    queues = device.get("queue_families", [])
+                    kind = " (software device)" if device.get("type") == 4 else ""
+                    lines.append(f"• {device.get('name', 'Unknown device')}{kind}: " +
+                                 ("present-capable queues " + ", ".join(map(str, queues)) if queues else "no matching queue"))
+                lines.append("\nThis checks surface support only; it does not render or present a frame. The libretro Vulkan interface is not implemented yet.")
+                self.vulkan_results.put((report["success"], "\n".join(lines)))
+            except (OSError, subprocess.SubprocessError, ValueError, TypeError) as exc:
+                self.vulkan_results.put((False, f"Vulkan surface test could not finish: {exc}"))
+        threading.Thread(target=worker, daemon=True).start()
+        self.after(100, self.poll_vulkan)
+
+    def check_vulkan_present(self):
+        if self.vulkan_busy:
+            return
+        self.vulkan_busy = True
+        self.vulkan_status.set("Testing Vulkan frame presentation in a separate process…")
+        def worker():
+            args = ([sys.executable, "--vulkan-present-test"] if getattr(sys, "frozen", False)
+                    else [sys.executable, "-m", "emulator_frontend.vulkan_surface", "--present"])
+            try:
+                result = subprocess.run(args, capture_output=True, text=True, timeout=30, check=True)
+                report = json.loads(result.stdout)
+                if not isinstance(report, dict) or not isinstance(report.get("success"), bool):
+                    raise ValueError("Unexpected Vulkan presentation test result")
+                detail = str(report.get("message", "Test completed."))
+                if report.get("device"):
+                    detail += "\nDevice: " + str(report["device"])
+                frame = report.get("frame", {})
+                if frame.get("swapchain_pixels_verified"):
+                    detail += "\nSwapchain image readback matched the synthetic source."
+                detail += "\n\nThis submits one test frame to a hidden window; visible screen pixels are not verified. The libretro Vulkan interface is not implemented yet."
+                self.vulkan_results.put((report["success"], detail))
+            except (OSError, subprocess.SubprocessError, ValueError, TypeError) as exc:
+                self.vulkan_results.put((False, f"Vulkan presentation test could not finish: {exc}"))
         threading.Thread(target=worker, daemon=True).start()
         self.after(100, self.poll_vulkan)
 
@@ -539,7 +599,7 @@ class App(tk.Tk):
             return
         file = Path(path).absolute()
         if not file.is_file() or not is_game_file(file, system):
-            messagebox.showerror("Unsupported game", "Choose an existing game file with a supported extension for this system.", parent=self)
+            messagebox.showerror("Unsupported game", "Choose an existing game file recognized for this system. For extensionless Xbox 360 packages, select All files.", parent=self)
             return
         if any(game["path"] == str(file) and game["system"] == system for game in self.config_data["games"]):
             self.status.set("This game is already in the library.")

@@ -4,9 +4,71 @@ Last reviewed 2026-11-29. These are engineering targets, not playable features i
 
 ## Xbox 360
 
+An experimental, opt-in Vulkan core bridge (`SAVEPOINT_EXPERIMENTAL_VULKAN=1`)
+has since negotiated a shared device with Xenia and produced a screenshot of
+the Xbox Live Arcade startup sequence from the Super Meat Boy trial on Linux.
+That was a bounded, network-isolated test using dummy audio and an isolated
+profile. Gameplay, input, sound, long runs, and ordinary app launch remain
+unverified. The bridge has limited synchronization and image-format support;
+it is not enabled for normal launches and must not be treated as general Vulkan
+or Xbox 360 compatibility.
+
 The experimental [Xenia Edge libretro core](https://docs.libretro.com/library/xenia_edge/) supports Linux and uses Vulkan 1.1 or D3D12; it does not require console BIOS. Savepoint's isolated libretro host currently implements software and experimental OpenGL rendering, but rejects the core's Vulkan context request. A previous test loaded Xenia Edge and observed that request, but no game was run.
 
-The **This computer → Check Vulkan devices** action runs a separate process that creates a basic Vulkan instance and lists physical devices and their reported API versions. This establishes loader and device discovery only. The separate **Test Vulkan graphics queue** action creates a logical device, clears a small Vulkan image, copies it to a host-visible buffer, waits for completion, reads it back and checks the pixels, then releases its resources. On the development computer it completed on the GTX 970. It does not test required device features, extensions, presentation, a real game, or Savepoint's Vulkan host, and it may show software devices or duplicate entries. On the development computer the loader listed a GTX 970 reporting Vulkan 1.4.312 and a software renderer; this alone does not establish Xenia compatibility.
+The **This computer → Check Vulkan devices** action runs a separate process that creates a basic Vulkan instance and lists devices, API versions, combined graphics/compute queues and whether the swapchain extension is advertised. The swapchain check is informational; actual presentation requires checking a particular surface. The separate **Test Vulkan graphics queue** action creates a logical device, clears a small Vulkan image, copies it to a host-visible buffer, waits for completion, reads it back and checks the pixels, then releases its resources. On the development computer it completed on the GTX 970. Neither check tests Xenia's full feature requirements, presentation, a real game, or Savepoint's Vulkan host, and devices may include software or duplicates. On 2026-11-29 the GTX 970 reported Vulkan 1.4.312, a combined graphics/compute queue and the swapchain extension; this does not establish Xenia compatibility.
+
+The **Test Vulkan window support** action creates a hidden SDL Vulkan
+window and surface in an isolated process, checks whether a combined
+graphics/compute queue supports presentation to that surface, and destroys
+the resources. On the development computer the GTX 970 reported support for
+queue family 0. The test does not create a swapchain or submit or present a
+frame, and does not implement the libretro Vulkan interface. A dummy SDL video
+driver was also tested and returned a controlled failure. **Test Vulkan
+frame presentation** goes one step further: in a separate process it creates
+a logical device and swapchain, acquires an image, fills it from a synthetic
+source image, and submits it to the presentation queue using semaphores. On 2026-11-29 the GTX 970
+accepted a 64×64 frame without reporting a presentation error. The window is
+hidden and the test does not verify visible pixels. It does not yet handle
+core-owned images, long-running frame synchronization, swapchain recreation,
+or the libretro negotiation/render interfaces required by Xenia.
+
+A later extension clears a separate synthetic Vulkan source image, blits it
+to the swapchain image, and, when the surface permits transfer-source usage,
+checks a small pixel readback before presentation. On the development GTX 970,
+that readback matched the expected red pixels. This is a single same-queue
+test image, not a frame supplied by an emulator core; source-image ownership,
+cross-queue synchronization and actual libretro callbacks remain unimplemented.
+An optional visible test window can be run from source with
+`python3 -m emulator_frontend.vulkan_surface --present --visible`.
+On the development desktop, the user confirmed seeing the red test window;
+the automated swapchain readback also matched the expected pixels. This does
+not validate game rendering or the libretro interface.
+
+An isolated test on 2026-11-29 loaded the Linux nightly Xenia Edge core
+`074d3f0` / libretro `6acda17` (SHA-256
+`8cf8ac05bf76b710e7edd3bf9ac3b2b2bccf96132c1bf4a6e159822f97123526`)
+with a deliberately invalid synthetic XEX. The core requested Vulkan hardware
+context type 6, which Savepoint rejected before content could be evaluated.
+The test did not run an Xbox 360 title. Its isolated logs and test files are
+outside the repository.
+
+Another isolated test on 2026-11-29 used a community-hosted [Super Meat Boy
+Xbox 360 trial](https://digiex.net/threads/super-meat-boy-xbox-360-arcade-trial-download.7045/).
+The ZIP passed its CRC check and contained one extensionless `LIVE` package;
+the ZIP SHA-256 was `154bd9332214f372415902d3e6a13a95bef5a205cb16690091adc840aa2a85`,
+and the extracted package SHA-256 was
+`ce2d74ac05fb4b123fd725214f71f5be4c73e9d38a604a4a2086126ded2ac848`.
+These checks do not prove authenticity, distribution rights or safety. A
+network-isolated Linux process, with only the selected core and game mounted
+read-only and temporary writable storage, again failed at the unsupported Vulkan
+context request. The game did not boot; the core's ability to read this package
+format also remains unverified.
+
+Savepoint can now identify extensionless `LIVE`, `PIRS` and `CON ` package
+candidates when scanning Xbox 360 folders. To add one manually, select **All
+files** in the file chooser. The four-byte signature only identifies a possible
+package; it does not validate the file or establish that the selected core can
+load it. Xenia Edge's advertised extensions and package handling vary by build.
 
 To make the core usable without RetroArch or a separate emulator application, implement and test the [libretro Vulkan hardware-render and negotiation interfaces](https://github.com/libretro/RetroArch/blob/master/libretro-common/include/libretro_vulkan.h) in Savepoint. The work includes instance/device and queue negotiation, supported extensions and features, synchronization and frame ownership, SDL window/surface presentation, resize, teardown, error handling, and GPU capability reporting. Follow with a small open-source Vulkan libretro test core, then a legally obtainable Xbox 360 homebrew test and real-game tests on supported hardware. Confirm audio, input and save behavior independently before calling it playable. A Vulkan device probe or test-image readback does not implement any of those interfaces.
 

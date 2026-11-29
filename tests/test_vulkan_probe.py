@@ -5,12 +5,17 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from emulator_frontend.vulkan_probe import inspect_vulkan, version
+from emulator_frontend.vulkan_probe import inspect_vulkan, version, graphics_compute_queues, QueueFamilyProperties
 
 
 class VulkanProbeTests(unittest.TestCase):
     def test_version_decoding(self):
         self.assertEqual(version((1 << 22) | (3 << 12) | 275), '1.3.275')
+
+    def test_queue_must_support_graphics_and_compute_and_exist(self):
+        families = [QueueFamilyProperties(1, 1), QueueFamilyProperties(2, 1),
+                    QueueFamilyProperties(3, 0), QueueFamilyProperties(7, 1)]
+        self.assertEqual(graphics_compute_queues(families), [3])
 
     @patch('emulator_frontend.vulkan_probe.sys.platform', 'linux')
     @patch('emulator_frontend.vulkan_probe.ctypes.util.find_library', return_value=None)
@@ -30,6 +35,9 @@ class VulkanProbeTests(unittest.TestCase):
         for device in report['devices']:
             self.assertTrue(device['name'])
             self.assertRegex(device['api'], r'^\d+\.\d+\.\d+$')
+            self.assertIsInstance(device['api_1_1'], bool)
+            self.assertIn(type(device['swapchain_extension']), (bool, type(None)))
+            self.assertIn(type(device['graphics_compute_queues']), (list, type(None)))
 
 
 if __name__ == '__main__':

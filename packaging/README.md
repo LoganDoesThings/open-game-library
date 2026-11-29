@@ -1,4 +1,31 @@
-# Linux package build
+# Package builds
+
+## Windows x86-64 (experimental)
+
+Build on 64-bit Windows with Python 3.10 or newer, Tk, PyInstaller, and the
+64-bit SDL2 runtime. Download SDL2 from its official release and retain its
+license file. The SDL2 DLL and Python must have the same architecture.
+In PowerShell from the project root, with PyInstaller installed in the chosen
+Python environment, run:
+
+```powershell
+python -m pip install pyinstaller
+.\packaging\build-windows.ps1 -SdlDll C:\path\to\SDL2.dll -SdlLicense C:\path\to\SDL2-LICENSE.txt
+```
+
+The script produces `dist/Project-Savepoint-windows-x86_64.zip` and a SHA-256
+file. Extract the entire ZIP and run `Savepoint\Savepoint.exe`; the executable
+depends on files alongside it and is not a standalone single-file installer.
+It does not include cores, firmware or games. It deliberately refuses to
+overwrite an existing Windows archive. A Windows 11 x64 build passed startup
+and synthetic-core smoke tests; see [Windows validation](../docs/windows-validation.md)
+for the exact scope. Real games, production cores, controllers and hardware
+rendering still require testing. Complete the distribution license review before
+public distribution.
+The console window is retained for diagnostic output. Xbox One support remains
+experimental and the normal Play button does not run Xbox One games.
+
+## Linux
 
 The packaging script creates a Linux x86-64 AppImage and a ZIP containing a PyInstaller one-directory build, plus SHA-256 checksums. It bundles the Python runtime, Tk and SDL2. Emulator cores, firmware, ROMs, user configuration and saves are deliberately excluded. The AppImage and ZIP use the same user configuration directory as the source version.
 

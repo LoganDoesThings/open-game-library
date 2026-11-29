@@ -25,7 +25,7 @@ void retro_set_input_state(int16_t (*f)(unsigned,unsigned,unsigned,unsigned)){ i
 unsigned retro_api_version(void){ return 1; }
 void retro_get_system_info(struct info *i){ *i=(struct info){"Test core","1","test",true,false}; }
 void retro_get_system_av_info(struct av *a){ *a=(struct av){{2,2,2,2,1.0f},{60.0,44100.0}}; }
-void retro_init(void){ static const struct variable options[]={{"desmume_num_cores", "CPU cores; 1|2|4"},{"desmume_use_external_bios", "External BIOS; disabled|enabled"},{NULL,NULL}}; env(16,(void *)options); }
+void retro_init(void){ static const struct variable options[]={{"desmume_num_cores", "CPU cores; 1|2|4"},{"desmume_use_external_bios", "External BIOS; disabled|enabled"},{"rpcs3_renderer", "Renderer; vulkan|opengl"},{"xemu_renderer", "Renderer; vulkan|opengl"},{NULL,NULL}}; env(16,(void *)options); }
 void retro_deinit(void){}
 bool retro_load_game(const struct game *g){ unsigned pixel=2; const char *assets=NULL; return !getenv("SAVEPOINT_TEST_REJECT") && g && g->path && env(10,&pixel) && env(30,&assets) && assets; }
 void retro_unload_game(void){}

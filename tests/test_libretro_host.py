@@ -36,6 +36,8 @@ class LibretroHostTests(unittest.TestCase):
             self.assertEqual(configured.returncode, 0, configured.stderr + configured.stdout)
             self.assertIn('Core option desmume_num_cores: 4', configured.stdout)
             self.assertIn('Core option desmume_use_external_bios: enabled', configured.stdout)
+            self.assertIn('Core option rpcs3_renderer: opengl', configured.stdout)
+            self.assertIn('Core option xemu_renderer: opengl', configured.stdout)
             self.assertIn('Renderer: software', configured.stdout)
             self.assertIn('scaling: linear; window scale: 3x', configured.stdout)
             self.assertEqual(save.read_bytes(), bytes([16,4,3,4]))

@@ -26,11 +26,11 @@ SYSTEMS = {
 
 CONSOLE_NOTES = {
     "Nintendo Switch": "Library only: no Switch engine or firmware integration is available.",
-    "PlayStation 3": "Experimental core exists; PS3 firmware and further host support are required. Not yet tested in Savepoint.",
+    "PlayStation 3": "Experimental RPCS3 core initialized OpenGL in a smoke test; no PS3 game validated. Firmware and more host support are required.",
     "PlayStation 4": "Experimental core exists; compatibility and required graphics support are not yet validated in Savepoint.",
     "PlayStation 5": "Library only: no supported PS5 core is integrated in Savepoint.",
-    "Xbox": "Experimental core exists; console files and graphics support are required. Not yet tested in Savepoint.",
-    "Xbox 360": "Experimental core exists; its Vulkan or Direct3D graphics interface is not supported by this host yet.",
+    "Xbox": "Experimental xemu core loaded in a smoke test; no Xbox game validated. Console boot files are required.",
+    "Xbox 360": "Xenia Edge requested Vulkan in a smoke test; this host does not support Vulkan or Direct3D. No Xbox 360 game validated.",
     "Xbox One": "Library only: no supported Xbox One core is integrated in Savepoint.",
 }
 LIBRARY_ONLY = {"PlayStation 5", "Xbox One", "Nintendo Switch"}

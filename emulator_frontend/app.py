@@ -25,6 +25,21 @@ from .controllers import (
 from .console_setup import DIRECTORIES, NOTES, import_file, prepare_directories, safe_destination, slots_for, system_root
 
 
+COLORS = {
+    "background": "#0b1117",
+    "sidebar": "#101820",
+    "surface": "#151f29",
+    "surface_hover": "#1c2b35",
+    "border": "#2a3945",
+    "text": "#e6edf3",
+    "muted": "#9aabb8",
+    "accent": "#d6fb4a",
+    "accent_hover": "#c5e83e",
+    "accent_ink": "#151b0d",
+    "selected": "#203b3d",
+}
+
+
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -32,13 +47,13 @@ class App(tk.Tk):
         self.protocol("WM_DELETE_WINDOW", self.destroy)
         screen_width = self.winfo_screenwidth()
         screen_height = self.winfo_screenheight()
-        width = min(1120, max(800, screen_width - 80))
-        height = min(760, max(560, screen_height - 100))
+        width = min(1120, max(480, screen_width - 48))
+        height = min(760, max(360, screen_height - 80))
         self.geometry(
             f"{width}x{height}+{max(0, (screen_width - width) // 2)}"
             f"+{max(0, (screen_height - height) // 2)}"
         )
-        self.minsize(min(800, width), min(560, height))
+        self.minsize(min(480, width), min(360, height))
         try:
             self.config_data = load_config()
         except ValueError as exc:
@@ -55,6 +70,9 @@ class App(tk.Tk):
         self.vulkan_busy = False
         self.setup_busy = False
         self.setup_results = queue.Queue()
+        self.inspect_busy = False
+        self.inspect_results = queue.Queue()
+        self.inspect_timer = None
         self.computer_info = machine_info()
         self._build()
         self.change_system()
@@ -67,47 +85,145 @@ class App(tk.Tk):
         if getattr(self, "input_monitor", None) is not None:
             self.input_monitor.close()
             self.input_monitor = None
+        if getattr(self, "inspect_timer", None) is not None:
+            self.after_cancel(self.inspect_timer)
+            self.inspect_timer = None
         super().destroy()
 
     def _build(self):
-        self.configure(bg="#f5f5f7")
-        menu = tk.Menu(self)
-        diagnostics = tk.Menu(menu, tearoff=False)
+        self.configure(bg=COLORS["background"])
+        menu = tk.Menu(
+            self, bg=COLORS["sidebar"], fg=COLORS["text"],
+            activebackground=COLORS["surface_hover"], activeforeground=COLORS["accent"],
+            relief="flat", borderwidth=0,
+        )
+        diagnostics = tk.Menu(
+            menu, tearoff=False, bg=COLORS["sidebar"], fg=COLORS["text"],
+            activebackground=COLORS["surface_hover"], activeforeground=COLORS["accent"],
+            relief="flat", borderwidth=0,
+        )
         diagnostics.add_command(label="View latest launch log", command=self.show_log)
         menu.add_cascade(label="Diagnostics", menu=diagnostics)
         self.configure(menu=menu)
         style = ttk.Style(self)
         if "clam" in style.theme_names():
             style.theme_use("clam")
-        style.configure("TFrame", background="#f5f5f7")
-        style.configure("Card.TFrame", background="#ffffff")
-        style.configure("Sidebar.TFrame", background="#e9e9ed")
-        style.configure("TLabel", background="#f5f5f7", foreground="#1d1d1f", font=("TkDefaultFont", 10))
-        style.configure("Muted.TLabel", foreground="#6e6e73")
-        style.configure("Heading.TLabel", font=("TkDefaultFont", 23, "bold"))
+        style.configure("TFrame", background=COLORS["background"])
+        style.configure("Card.TFrame", background=COLORS["surface"])
+        style.configure("Sidebar.TFrame", background=COLORS["sidebar"])
+        style.configure(
+            "TLabel", background=COLORS["background"], foreground=COLORS["text"],
+            font=("TkDefaultFont", 10),
+        )
+        style.configure("Muted.TLabel", foreground=COLORS["muted"])
+        style.configure("Heading.TLabel", font=("TkDefaultFont", 24, "bold"))
         style.configure("Section.TLabel", font=("TkDefaultFont", 13, "bold"))
-        style.configure("BrandMark.TLabel", background="#1677e8", foreground="white", padding=(10, 5), font=("TkDefaultFont", 18, "bold"))
-        style.configure("Brand.TLabel", background="#e9e9ed", foreground="#1d1d1f", font=("TkDefaultFont", 11, "bold"))
-        style.configure("BrandSub.TLabel", background="#e9e9ed", foreground="#6e6e73", font=("TkDefaultFont", 9))
-        style.configure("NavSection.TLabel", background="#e9e9ed", foreground="#777780", font=("TkDefaultFont", 8, "bold"))
-        style.configure("Nav.TButton", anchor="w", padding=(14, 10), background="#e9e9ed", foreground="#4c4c52", borderwidth=0, font=("TkDefaultFont", 10, "bold"))
-        style.map("Nav.TButton", background=[("active", "#dedee3"), ("focus", "#dedee3")])
-        style.configure("NavSelected.TButton", anchor="w", padding=(14, 10), background="#d4d4da", foreground="#1d1d1f", borderwidth=0, font=("TkDefaultFont", 10, "bold"))
-        style.map("NavSelected.TButton", background=[("active", "#d4d4da"), ("focus", "#d4d4da")])
-        style.configure("SidebarFooter.TLabel", background="#e9e9ed", foreground="#88888f", font=("TkDefaultFont", 8, "bold"))
-        style.configure("TButton", padding=(12, 8), background="#e9e9ed", borderwidth=0, foreground="#1d1d1f")
-        style.map("TButton", background=[("active", "#dbdbe0"), ("disabled", "#eeeeef")])
-        style.configure("Accent.TButton", background="#1677e8", foreground="white", padding=(18, 9))
-        style.map("Accent.TButton", background=[("active", "#0868cf")], foreground=[("disabled", "#dddddd")])
-        style.configure("Treeview", background="white", fieldbackground="white", foreground="#1d1d1f", rowheight=38, borderwidth=0, font=("TkDefaultFont", 10))
-        style.configure("Treeview.Heading", background="#f0f0f3", foreground="#6e6e73", padding=(8, 8), font=("TkDefaultFont", 9, "bold"), relief="flat")
-        style.map("Treeview", background=[("selected", "#dcecff")], foreground=[("selected", "#155fac")])
-        style.configure("TEntry", padding=6, fieldbackground="white")
-        style.configure("TCombobox", padding=5, fieldbackground="white")
+        style.configure(
+            "BrandMark.TLabel", background=COLORS["accent"], foreground=COLORS["accent_ink"],
+            padding=(10, 5), font=("TkDefaultFont", 17, "bold"),
+        )
+        style.configure(
+            "Brand.TLabel", background=COLORS["sidebar"], foreground=COLORS["text"],
+            font=("TkDefaultFont", 11, "bold"),
+        )
+        style.configure(
+            "BrandSub.TLabel", background=COLORS["sidebar"], foreground=COLORS["muted"],
+            font=("TkDefaultFont", 9),
+        )
+        style.configure(
+            "NavSection.TLabel", background=COLORS["sidebar"], foreground=COLORS["muted"],
+            font=("TkDefaultFont", 8, "bold"),
+        )
+        style.configure(
+            "Nav.TButton", anchor="w", padding=(14, 9), background=COLORS["sidebar"],
+            foreground=COLORS["muted"], borderwidth=0, font=("TkDefaultFont", 10, "bold"),
+        )
+        style.map(
+            "Nav.TButton",
+            background=[("active", COLORS["surface_hover"]), ("focus", COLORS["surface_hover"])],
+            foreground=[("active", COLORS["text"]), ("focus", COLORS["text"])],
+        )
+        style.configure(
+            "NavSelected.TButton", anchor="w", padding=(14, 9),
+            background=COLORS["selected"], foreground=COLORS["accent"],
+            borderwidth=0, font=("TkDefaultFont", 10, "bold"),
+        )
+        style.map(
+            "NavSelected.TButton",
+            background=[("active", COLORS["selected"]), ("focus", COLORS["selected"])],
+        )
+        style.configure(
+            "SidebarFooter.TLabel", background=COLORS["sidebar"], foreground=COLORS["muted"],
+            font=("TkDefaultFont", 8, "bold"),
+        )
+        style.configure(
+            "TButton", padding=(12, 8), background=COLORS["surface"],
+            borderwidth=0, foreground=COLORS["text"],
+        )
+        style.map(
+            "TButton",
+            background=[("active", COLORS["surface_hover"]), ("disabled", COLORS["sidebar"])],
+            foreground=[("disabled", COLORS["muted"])],
+        )
+        style.configure(
+            "Accent.TButton", background=COLORS["accent"], foreground=COLORS["accent_ink"],
+            padding=(18, 9), font=("TkDefaultFont", 10, "bold"),
+        )
+        style.map(
+            "Accent.TButton",
+            background=[("active", COLORS["accent_hover"]), ("disabled", COLORS["surface_hover"])],
+            foreground=[("disabled", COLORS["muted"])],
+        )
+        style.configure(
+            "Treeview", background=COLORS["surface"], fieldbackground=COLORS["surface"],
+            foreground=COLORS["text"], rowheight=36, borderwidth=0,
+            font=("TkDefaultFont", 10),
+        )
+        style.configure(
+            "Treeview.Heading", background=COLORS["sidebar"], foreground=COLORS["muted"],
+            padding=(8, 8), font=("TkDefaultFont", 9, "bold"), relief="flat",
+        )
+        style.map(
+            "Treeview", background=[("selected", COLORS["selected"])],
+            foreground=[("selected", COLORS["accent"])],
+        )
+        style.configure(
+            "TEntry", padding=7, fieldbackground=COLORS["surface"],
+            foreground=COLORS["text"],
+        )
+        style.configure(
+            "TCombobox", padding=6, fieldbackground=COLORS["surface"],
+            foreground=COLORS["text"], arrowcolor=COLORS["accent"],
+        )
+        style.map(
+            "TCombobox",
+            fieldbackground=[("readonly", COLORS["surface"])],
+            foreground=[("readonly", COLORS["text"])],
+        )
+        style.configure(
+            "TCheckbutton", background=COLORS["background"], foreground=COLORS["text"],
+            focuscolor=COLORS["accent"],
+        )
+        style.map(
+            "TCheckbutton",
+            background=[("active", COLORS["background"])],
+            foreground=[("disabled", COLORS["muted"])],
+        )
+        style.configure(
+            "TLabelframe", background=COLORS["background"], bordercolor=COLORS["border"],
+        )
+        style.configure(
+            "TLabelframe.Label", background=COLORS["background"],
+            foreground=COLORS["accent"], font=("TkDefaultFont", 9, "bold"),
+        )
+        style.configure(
+            "TScrollbar", background=COLORS["surface"], troughcolor=COLORS["background"],
+            bordercolor=COLORS["background"], arrowcolor=COLORS["muted"],
+        )
 
         shell = ttk.Frame(self)
         shell.pack(fill="both", expand=True)
-        sidebar = ttk.Frame(shell, style="Sidebar.TFrame", width=198)
+        sidebar = ttk.Frame(shell, style="Sidebar.TFrame", width=190)
         sidebar.pack(side="left", fill="y")
         sidebar.pack_propagate(False)
         ttk.Label(sidebar, text="S", style="BrandMark.TLabel").pack(anchor="w", padx=22, pady=(24, 0))
@@ -126,7 +242,7 @@ class App(tk.Tk):
             self.nav_buttons[key] = button
         ttk.Label(sidebar, text="YOUR GAMES.\nYOUR SPACE.", style="SidebarFooter.TLabel", justify="left").pack(side="bottom", anchor="w", padx=24, pady=24)
 
-        content = ttk.Frame(shell, padding=(28, 24))
+        content = ttk.Frame(shell, padding=(32, 28))
         content.pack(side="left", fill="both", expand=True)
         self.pages = {}
         for key in ("library", "cores", "setup", "input", "performance", "computer"):
@@ -199,7 +315,13 @@ class App(tk.Tk):
         ttk.Button(core_buttons, text="Remove", command=self.remove_core).pack(side="left")
         ttk.Button(page, text="Clear selected core", command=self.clear_core).pack(side="bottom", anchor="w", pady=(6, 0))
         ttk.Label(page, text="Experimental standalone core hosting. Compatibility varies by core and game.", style="Muted.TLabel", wraplength=560).pack(side="bottom", anchor="w", pady=(8, 0))
-        self.core_list = tk.Listbox(page, activestyle="none", selectmode="browse", relief="flat", highlightthickness=1, highlightbackground="#e0e0e5", bg="white", fg="#1d1d1f", selectbackground="#dcecff", selectforeground="#155fac", font=("TkDefaultFont", 10))
+        self.core_list = tk.Listbox(
+            page, activestyle="none", selectmode="browse", relief="flat",
+            highlightthickness=1, highlightbackground=COLORS["border"],
+            bg=COLORS["surface"], fg=COLORS["text"],
+            selectbackground=COLORS["selected"], selectforeground=COLORS["accent"],
+            font=("TkDefaultFont", 10),
+        )
         self.core_list.pack(fill="both", expand=True)
         self.core_list.bind("<Double-1>", lambda _: self.select_core())
 
@@ -212,7 +334,13 @@ class App(tk.Tk):
         self.setup_note = tk.StringVar()
         ttk.Label(page, textvariable=self.setup_note, style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(10, 8))
         ttk.Label(page, text="System files", style="Section.TLabel").pack(anchor="w")
-        self.setup_list = tk.Listbox(page, activestyle="none", selectmode="browse", height=5, relief="flat", highlightthickness=1, highlightbackground="#e0e0e5", bg="white", fg="#1d1d1f", selectbackground="#dcecff", selectforeground="#155fac", font=("TkDefaultFont", 10))
+        self.setup_list = tk.Listbox(
+            page, activestyle="none", selectmode="browse", height=5, relief="flat",
+            highlightthickness=1, highlightbackground=COLORS["border"],
+            bg=COLORS["surface"], fg=COLORS["text"],
+            selectbackground=COLORS["selected"], selectforeground=COLORS["accent"],
+            font=("TkDefaultFont", 10),
+        )
         self.setup_list.pack(fill="both", expand=True, pady=(6, 8))
         self.setup_detail = tk.StringVar(value="Select a file to see its purpose.")
         ttk.Label(page, textvariable=self.setup_detail, style="Muted.TLabel", wraplength=560).pack(anchor="w")
@@ -235,7 +363,7 @@ class App(tk.Tk):
         selector.bind("<<ComboboxSelected>>", lambda _: self.change_system())
         input_view = ttk.Frame(page)
         input_view.pack(fill="both", expand=True, pady=(12, 0))
-        canvas = tk.Canvas(input_view, bg="#f5f5f7", highlightthickness=0)
+        canvas = tk.Canvas(input_view, bg=COLORS["background"], highlightthickness=0)
         scrollbar = ttk.Scrollbar(input_view, orient="vertical", command=canvas.yview)
         canvas.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side="right", fill="y")
@@ -253,7 +381,7 @@ class App(tk.Tk):
         ttk.Label(page, text="Choose how Savepoint displays games and how DeSmuME runs.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(4, 12))
         settings_view = ttk.Frame(page)
         settings_view.pack(fill="both", expand=True)
-        settings_canvas = tk.Canvas(settings_view, bg="#f5f5f7", highlightthickness=0)
+        settings_canvas = tk.Canvas(settings_view, bg=COLORS["background"], highlightthickness=0)
         settings_scroll = ttk.Scrollbar(settings_view, orient="vertical", command=settings_canvas.yview)
         settings_canvas.configure(yscrollcommand=settings_scroll.set)
         settings_scroll.pack(side="right", fill="y")
@@ -285,7 +413,7 @@ class App(tk.Tk):
         ttk.Label(page, text="A starting point for your setup.", style="Muted.TLabel").pack(anchor="w", pady=(4, 24))
         computer_view = ttk.Frame(page)
         computer_view.pack(fill="both", expand=True)
-        computer_canvas = tk.Canvas(computer_view, bg="#f5f5f7", highlightthickness=0)
+        computer_canvas = tk.Canvas(computer_view, bg=COLORS["background"], highlightthickness=0)
         computer_scroll = ttk.Scrollbar(computer_view, orient="vertical", command=computer_canvas.yview)
         computer_canvas.configure(yscrollcommand=computer_scroll.set)
         computer_scroll.pack(side="right", fill="y")
@@ -423,7 +551,10 @@ class App(tk.Tk):
             return
         self.vulkan_busy = False
         self.vulkan_status.set("Vulkan check completed." if success else "Vulkan check failed.")
-        messagebox.showinfo("Vulkan device check", detail, parent=self)
+        if success:
+            messagebox.showinfo("Vulkan device check", detail, parent=self)
+        else:
+            messagebox.showerror("Vulkan device check failed", detail, parent=self)
 
     def show_page(self, page):
         if page == "input" and not self.input_ready:
@@ -898,6 +1029,9 @@ class App(tk.Tk):
             self.status.set("Game removed from the library. Its file was not deleted.")
 
     def inspect_selected(self):
+        if self.inspect_busy:
+            self.status.set("A game inspection is already running.")
+            return
         index = self.selected()
         if index is None:
             self.status.set("Select a game first.")
@@ -906,15 +1040,32 @@ class App(tk.Tk):
         if game["system"] not in {"PlayStation 5", "Xbox One"}:
             messagebox.showinfo("Inspect game", "Inspection is currently available for PlayStation 5 and Xbox One entries.", parent=self)
             return
+        self.inspect_busy = True
         self.status.set("Inspecting selected file…")
+
         def worker():
             try:
                 detail = inspect_game(game["system"], game["path"])
-                title = "Game inspection"
+                self.inspect_results.put((True, "Game inspection", detail))
             except (OSError, ValueError) as exc:
-                title, detail = "Inspection failed", str(exc)
-            self.after(0, lambda: (self.status.set("Inspection finished."), messagebox.showinfo(title, detail, parent=self)))
+                self.inspect_results.put((False, "Inspection failed", str(exc)))
+
         threading.Thread(target=worker, daemon=True).start()
+        self.inspect_timer = self.after(100, self.poll_inspection)
+
+    def poll_inspection(self):
+        try:
+            success, title, detail = self.inspect_results.get_nowait()
+        except queue.Empty:
+            self.inspect_timer = self.after(100, self.poll_inspection)
+            return
+        self.inspect_busy = False
+        self.inspect_timer = None
+        self.status.set("Inspection finished." if success else "Inspection failed.")
+        if success:
+            messagebox.showinfo(title, detail, parent=self)
+        else:
+            messagebox.showerror(title, detail, parent=self)
 
     def game_options(self):
         index = self.selected()
@@ -1012,7 +1163,12 @@ class App(tk.Tk):
         window.title("Latest launch log")
         window.geometry("760x520")
         ttk.Label(window, text=f"{self.last_log}\nLogs may include game and computer details. Review before sharing.", wraplength=720).pack(anchor="w", padx=12, pady=10)
-        text = tk.Text(window, wrap="none")
+        text = tk.Text(
+            window, wrap="none", bg=COLORS["surface"], fg=COLORS["text"],
+            insertbackground=COLORS["accent"], selectbackground=COLORS["selected"],
+            selectforeground=COLORS["accent"], relief="flat", borderwidth=0,
+            font=("TkFixedFont", 10),
+        )
         scroll = ttk.Scrollbar(window, orient="vertical", command=text.yview)
         text.configure(yscrollcommand=scroll.set)
         scroll.pack(side="right", fill="y")

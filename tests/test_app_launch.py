@@ -1,7 +1,9 @@
 import json
+import queue
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from emulator_frontend.app import App
@@ -24,6 +26,26 @@ class FakeApp:
         return 0
     def after(self, *args):
         pass
+
+
+class FakeInspectionApp:
+    def __init__(self):
+        self.config_data = {'games': [{'system': 'PlayStation 5', 'path': '/tmp/game.pkg'}]}
+        self.status = Value()
+        self.inspect_busy = False
+        self.inspect_results = queue.Queue()
+        self.inspect_timer = None
+        self.scheduled = []
+
+    def selected(self):
+        return 0
+
+    def after(self, delay, callback):
+        self.scheduled.append((delay, callback))
+        return 'timer'
+
+    def poll_inspection(self):
+        return App.poll_inspection(self)
 
 
 class LaunchTests(unittest.TestCase):
@@ -52,6 +74,44 @@ class LaunchTests(unittest.TestCase):
                  patch('emulator_frontend.app.subprocess.Popen') as popen:
                 App.launch(app)
             self.assertEqual(popen.call_args.kwargs['env']['SAVEPOINT_EXPERIMENTAL_VULKAN'], '0')
+
+    def test_inspection_result_is_shown_from_the_ui_poll(self):
+        app = FakeInspectionApp()
+        thread_factory = lambda *, target, daemon: SimpleNamespace(start=target)
+        with patch('emulator_frontend.app.inspect_game', return_value='Header details'), \
+                 patch('emulator_frontend.app.threading.Thread', side_effect=thread_factory), \
+                 patch('emulator_frontend.app.messagebox.showinfo') as showinfo:
+            App.inspect_selected(app)
+            self.assertEqual(len(app.scheduled), 1)
+            showinfo.assert_not_called()
+            App.poll_inspection(app)
+        self.assertEqual(app.status.value, 'Inspection finished.')
+        showinfo.assert_called_once_with('Game inspection', 'Header details', parent=app)
+
+    def test_inspection_errors_are_reported_as_errors(self):
+        app = FakeInspectionApp()
+        thread_factory = lambda *, target, daemon: SimpleNamespace(start=target)
+        with patch('emulator_frontend.app.inspect_game', side_effect=ValueError('bad header')), \
+                 patch('emulator_frontend.app.threading.Thread', side_effect=thread_factory), \
+                 patch('emulator_frontend.app.messagebox.showerror') as showerror:
+            App.inspect_selected(app)
+            App.poll_inspection(app)
+        self.assertEqual(app.status.value, 'Inspection failed.')
+        showerror.assert_called_once_with('Inspection failed', 'bad header', parent=app)
+
+    def test_vulkan_failure_is_reported_as_an_error(self):
+        app = SimpleNamespace(
+            vulkan_results=queue.Queue(),
+            vulkan_busy=True,
+            vulkan_status=Value(),
+        )
+        app.vulkan_results.put((False, 'probe failed'))
+        with patch('emulator_frontend.app.messagebox.showerror') as showerror, \
+                 patch('emulator_frontend.app.messagebox.showinfo') as showinfo:
+            App.poll_vulkan(app)
+        self.assertEqual(app.vulkan_status.value, 'Vulkan check failed.')
+        showerror.assert_called_once_with('Vulkan device check failed', 'probe failed', parent=app)
+        showinfo.assert_not_called()
 
 
 if __name__ == '__main__':

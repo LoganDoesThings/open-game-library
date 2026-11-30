@@ -66,7 +66,7 @@ NOTES = {
     'Game Boy / Color': 'mGBA can use optional Game Boy and Game Boy Color BIOS files.',
     'Game Boy Advance': 'mGBA can use an optional Game Boy Advance BIOS.',
     'Nintendo DS': 'DeSmuME and melonDS can use optional DS BIOS and firmware. Enable external BIOS in Performance for DeSmuME.',
-    'Nintendo 3DS': 'Requirements vary by core and game. No 3DS firmware import layout is verified in Savepoint.',
+    'Nintendo 3DS': 'Azahar requires decrypted game content. System data, NAND and Mii data (when needed) belong in the per-game Azahar save directory; Savepoint does not import or verify them.',
     'Nintendo Switch': 'Library only: no Switch engine, firmware installer, or keys integration is available.',
     'PlayStation 3': 'RPCS3 core: official PS3 update required. Firmware presence does not establish compatibility.',
     'PlayStation 4': 'shadPS4 core: system modules and fonts may be required by particular games. Place your own files in the shown folders.',
@@ -74,8 +74,8 @@ NOTES = {
     'Xbox': 'xemu core: boot ROM, compatible flash image, and writable virtual hard disk are required.',
     'Xbox 360': 'Xenia Edge documents no firmware requirement; it manages content, saves and cache under Xenia-Edge.',
     'Xbox One': 'Research only: no integrated Xbox One engine or verified firmware layout yet.',
-    'GameCube': 'Dolphin expects its own Sys directory inside dolphin-emu. This app does not download or populate it.',
-    'Wii': 'Dolphin expects its own Sys directory inside dolphin-emu. This app does not download or populate it.',
+    'GameCube': 'The Dolphin libretro core accepts disc images and homebrew DOL/ELF files. Its Sys support data is stored under dolphin-emu; GameCube IPL is optional and user-supplied.',
+    'Wii': 'The Dolphin libretro core accepts disc images and homebrew DOL/ELF files. Its Sys support data is stored under dolphin-emu; game data files may need to accompany homebrew apps.',
 }
 
 

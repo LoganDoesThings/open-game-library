@@ -30,6 +30,14 @@ class CoreTests(unittest.TestCase):
         self.assertFalse(is_game_file(Path('save.bin'), 'PlayStation 4'))
         self.assertTrue(is_game_file(Path('EBOOT.BIN'), 'PlayStation 4'))
 
+    def test_dolphin_homebrew_formats_are_recognized_for_the_selected_system(self):
+        self.assertTrue(is_game_file(Path('snowlords.dol'), 'GameCube'))
+        self.assertTrue(is_game_file(Path('homebrew.elf'), 'GameCube'))
+        self.assertTrue(is_game_file(Path('boot.dol'), 'Wii'))
+        self.assertTrue(is_game_file(Path('game.wad'), 'Wii'))
+        self.assertTrue(is_game_file(Path('discs.m3u'), 'Wii'))
+        self.assertFalse(is_game_file(Path('boot.dol'), 'Nintendo DS'))
+
     def test_scan_ps3_disc_prefers_single_marker(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / 'Example game'

@@ -6,6 +6,14 @@ U = C.c_uint
 I = C.c_int
 
 
+def _safe_framebuffer_size(width, height, max_width, max_height):
+    reported_width, reported_height = max(width, max_width), max(height, max_height)
+    if (reported_width > 8192 or reported_height > 8192
+            or reported_width * reported_height > 16_777_216):
+        return width, height
+    return reported_width, reported_height
+
+
 class OpenGLHost:
     """Own an SDL GL context and a libretro framebuffer for one core process."""
     def __init__(self, sdl, request, width, height, max_width, max_height, scale, image_filter):
@@ -16,7 +24,14 @@ class OpenGLHost:
         self.fbo = U(0)
         self.texture = U(0)
         self.depth_buffer = U(0)
-        self.width, self.height = max(width, max_width), max(height, max_height)
+        reported_width, reported_height = max(width, max_width), max(height, max_height)
+        self.width, self.height = _safe_framebuffer_size(width, height, max_width, max_height)
+        if (self.width, self.height) != (reported_width, reported_height):
+            print(
+                f'OpenGL core reported oversized maximum framebuffer '
+                f'{reported_width}x{reported_height}; starting at {width}x{height}.',
+                flush=True,
+            )
         self.ready = False
         if self.width > 8192 or self.height > 8192 or self.width * self.height > 16_777_216:
             raise RuntimeError('Core requested an OpenGL framebuffer too large for the experimental host.')

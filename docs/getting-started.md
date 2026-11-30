@@ -18,7 +18,7 @@ Use **Console setup** to prepare documented system folders and import selected f
 
 ## Controls and limits
 
-The standalone host currently maps the arrow keys to direction, Z/X to A/B, A/S to Y/X, Q/W to L/R, Enter to Start, right Shift to Select, and Escape to close the game. Experimental mouse pointer input is available. The controller test page detects SDL devices, but controllers and configurable bindings are **not yet wired into gameplay**. The host supports software-rendered frames, experimental desktop OpenGL, and a limited experimental Vulkan bridge for Xbox 360 launches. Many core options, devices, and libretro features are not implemented. Compatibility is not guaranteed.
+The standalone host maps keyboard and SDL joystick input to libretro controls. Open **Controllers** to test connected devices, remap keyboard keys, and set controller button numbers using the values shown by the device tester. Changes apply on the next launch; Escape still closes the game. D-pad hats and standard analog axes use default mappings; per-game profiles, player assignment, analog remapping and hot-plugging are not implemented. This input path is experimental and physical Xbox, Switch and GameCube devices have not been validated. Experimental mouse pointer input is also available. The host supports software-rendered frames, experimental desktop OpenGL, and a limited experimental Vulkan bridge for Xbox 360 launches. Many core options, devices, and libretro features are not implemented. Compatibility is not guaranteed.
 
 ## Trying Xbox 360
 

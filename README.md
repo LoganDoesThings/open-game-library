@@ -14,7 +14,7 @@ One simple library for games from different systems, with interchangeable libret
 | :--- | :--- |
 | **Library** | Add individual games and folders, search, favorite, and run games. |
 | **Cores** | Register and switch installed libretro core files for each system. The experimental host supports software frames and a limited desktop OpenGL path; other core APIs and Vulkan remain unfinished. |
-| **Input** | Fixed keyboard controls and experimental mouse pointer input. The SDL controller tester exists, but gamepad input and binding changes are not connected to the standalone host yet. |
+| **Input** | SDL joystick input for up to four players, configurable libretro button and keyboard mappings, and experimental mouse pointer input. Physical controllers and platform-specific mappings still need testing. |
 | **Save data** | The host provides per-game local directories and handles libretro save RAM when a core exposes it. DeSmuME save behavior needs actual gameplay testing; keep independent backups. |
 | **Console setup** | Prepare documented system folders and import selected user-provided firmware files, including optional DS and Game Boy BIOS files, without overwriting existing files. |
 | **Modern-console inspection** | Inspect XVD headers and optionally use RPS5E’s PS5 SELF header parser; neither feature runs games. |

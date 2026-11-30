@@ -67,7 +67,7 @@ class CoreTests(unittest.TestCase):
     def test_configuration_round_trip(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "data" / "config.json"
-            data = {"games": [{"name": "A", "system": "Nintendo DS", "path": "/a"}], "commands": {}, "folders": [], "control_commands": {}, "core_profiles": {}, "active_cores": {}, "performance": {}}
+            data = {"games": [{"name": "A", "system": "Nintendo DS", "path": "/a"}], "commands": {}, "folders": [], "control_commands": {}, "core_profiles": {}, "active_cores": {}, "performance": {}, "input_bindings": {"keyboard": {"0": 3}, "controller": {"btn": {"0": 5}}}}
             save_config(data, path)
             self.assertEqual(load_config(path), data)
 
@@ -83,6 +83,7 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(load_config(path)["core_profiles"], {})
             self.assertEqual(load_config(path)["active_cores"], {})
             self.assertEqual(load_config(path)["performance"], {})
+            self.assertEqual(load_config(path)["input_bindings"], {})
 
     def test_performance_auto_and_invalid_values(self):
         self.assertEqual(performance_settings({}, {"threads": 8})['ds_threads'], '2')

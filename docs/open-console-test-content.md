@@ -32,10 +32,12 @@ and GPU, a 4,500-frame run reached the profile and difficulty menus. A second
 cinematic. The harness simulated Start presses, captured frames at intervals,
 and used SDL's dummy audio driver; both runs exited with code zero. Actual
 controller and keyboard interaction, audio output, player movement, long-term
-stability, and in-game save/reload were not tested. The current host does not
-yet provide gamepad input or analog stick mapping, so this result does not
-establish that Halo or Xbox games are playable in Savepoint. The game and boot
-files remain outside the repository and are not distributed with the project.
+stability, and in-game save/reload were not tested. At the time of this test,
+the host did not provide gamepad input or analog stick mapping. The later
+experimental input bridge remains unvalidated with physical devices, so this
+result does not establish that Halo or Xbox games are playable in Savepoint.
+The game and boot files remain outside the repository and are not distributed
+with the project.
 
 ## PlayStation 3
 

@@ -1,3 +1,4 @@
+import ctypes
 import ctypes.util
 import os
 from pathlib import Path
@@ -7,8 +8,21 @@ import sys
 import tempfile
 import unittest
 
+from emulator_frontend.libretro_host import Host
+
 
 class LibretroHostTests(unittest.TestCase):
+    def test_keyboard_bindings_route_to_libretro_button_ids(self):
+        host = object.__new__(Host)
+        host.keyboard_bindings = {0: 30}
+        host.keys = (ctypes.c_uint8 * 512)()
+        host.keys[30] = 1
+        host.gamepad = None
+        host.window = None
+        self.assertEqual(host.input_state(0, 1, 0, 0), 1)
+        self.assertEqual(host.input_state(0, 1, 0, 8), 0)
+        self.assertEqual(host.input_state(1, 1, 0, 0), 0)
+
     def test_host_runs_synthetic_core_and_persists_save(self):
         if sys.platform != 'linux' or not shutil.which('gcc') or not (ctypes.util.find_library('SDL2') or ctypes.util.find_library('SDL2-2.0')):
             self.skipTest('Requires Linux, gcc and SDL2 runtime')
@@ -21,10 +35,11 @@ class LibretroHostTests(unittest.TestCase):
             subprocess.run(['gcc', '-shared', '-fPIC', str(source), '-o', str(core)], check=True, capture_output=True)
             environment = os.environ.copy()
             environment.update({'XDG_CONFIG_HOME': str(root), 'SDL_VIDEODRIVER': 'dummy', 'SDL_AUDIODRIVER': 'dummy'})
-            command = [sys.executable, '-m', 'emulator_frontend.libretro_host', '--core', str(core), '--game', str(game), '--frames', '5', '--screenshot', str(root/'frame.ppm'), '--settings', '{"ds_threads":"2"}']
+            command = [sys.executable, '-m', 'emulator_frontend.libretro_host', '--core', str(core), '--game', str(game), '--frames', '5', '--screenshot', str(root/'frame.ppm'), '--bindings', '{"keyboard":{"0":30},"controller":{"btn":{"0":2}}}', '--settings', '{"ds_threads":"2"}']
             first = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=15)
             self.assertEqual(first.returncode, 0, first.stderr + first.stdout)
             self.assertIn('Ran 5 frames.', first.stdout)
+            self.assertIn('No controllers detected; keyboard input only.', first.stdout)
             self.assertTrue((root/'frame.ppm').read_bytes().startswith(b'P6\n2 2\n255\n'))
             save = next(root.glob('open-game-library/saves/*/save.ram'))
             self.assertEqual(save.read_bytes(), bytes([6,2,3,4]))
@@ -46,6 +61,11 @@ class LibretroHostTests(unittest.TestCase):
             self.assertEqual(unavailable.returncode, 0, unavailable.stderr + unavailable.stdout)
             self.assertIn('requested value unavailable', unavailable.stdout)
             self.assertEqual(save.read_bytes(), bytes([21,1,3,4]))
+            invalid_bindings = command.copy()
+            invalid_bindings[invalid_bindings.index('--bindings') + 1] = '{"keyboard":{"0":999}}'
+            invalid = subprocess.run(invalid_bindings, env=environment, capture_output=True, text=True, timeout=15)
+            self.assertEqual(invalid.returncode, 1)
+            self.assertIn('SDL scancode', invalid.stderr)
             save.write_bytes(b'wrong length')
             bad = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=15)
             self.assertNotEqual(bad.returncode, 0)

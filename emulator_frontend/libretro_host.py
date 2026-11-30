@@ -17,6 +17,7 @@ from .core import data_dir, performance_settings
 from .sdl_runtime import find_sdl2
 from .libretro_types import HardwareRender
 from .opengl_host import OpenGLHost
+from .controllers import GamepadInput, normalize_input_bindings
 
 P = C.c_void_p
 U = C.c_uint
@@ -62,15 +63,18 @@ def function(lib, name, args, result):
     return fn
 
 class Host:
-    def __init__(self, core_path, game_path, root, settings=None):
+    def __init__(self, core_path, game_path, root, settings=None, bindings=None):
         self.core_path, self.game_path = Path(core_path), Path(game_path)
         if not self.core_path.is_file() or not self.game_path.is_file():
             raise RuntimeError('Core or game file does not exist.')
+        self.input_bindings = normalize_input_bindings(bindings)
+        self.keyboard_bindings = self.input_bindings["keyboard"]
         name = find_sdl2()
         if not name:
             raise RuntimeError('SDL2 runtime not found.')
         self.s = C.CDLL(name)
         self._sdl_functions()
+        # SDL_INIT_JOYSTICK is required for the raw gamepad bridge.
         if self.s.SDL_Init(0x20 | 0x10 | 0x200) != 0:
             raise RuntimeError('SDL initialization failed: ' + self.error())
         self.core = C.CDLL(str(self.core_path))
@@ -111,6 +115,16 @@ class Host:
         self.hw_frame_callback = GET_FRAMEBUFFER(lambda: self.hardware.fbo.value if self.hardware else 0)
         self.hw_proc_callback = GET_PROC_ADDRESS(lambda name: self.s.SDL_GL_GetProcAddress(name))
         self.keys = None
+        # Gamepad bridge: initialised here so SDL joystick subsystem is already up
+        try:
+            self.gamepad = GamepadInput(self.s, bindings=self.input_bindings["controller"])
+            if self.gamepad.handles:
+                print(f'Controllers detected: {len(self.gamepad.handles)}', flush=True)
+            else:
+                print('No controllers detected; keyboard input only.', flush=True)
+        except (AttributeError, OSError, ValueError) as exc:
+            print(f'Controller initialisation failed: {exc}', flush=True)
+            self.gamepad = None
         self.system_dir = Path(root) / 'system'
         self.assets_dir = Path(root) / 'assets'
         identity = hashlib.sha256(os.fsencode(str(self.game_path.absolute()))).hexdigest()[:20]
@@ -290,13 +304,24 @@ class Host:
         return count
     def input_poll(self):
         self.keys = self.s.SDL_GetKeyboardState(None)
+        if self.gamepad:
+            self.gamepad.poll()
+
     def input_state(self, port, device, index, ident):
-        if port != 0: return 0
-        if device == 1 and self.keys:
-            # libretro B,Y,Select,Start,Up,Down,Left,Right,A,X,L,R
-            mapping = {0:27, 1:4, 2:229, 3:40, 4:82, 5:81, 6:80, 7:79, 8:29, 9:22, 10:20, 11:26}
-            return int(bool(self.keys[mapping[ident]])) if ident in mapping else 0
-        if device == 6 and self.window:  # pointer, mapped to the whole combined framebuffer
+        # --- RETRO_DEVICE_JOYPAD (1) ---
+        if device == 1:
+            # Gamepad has priority; keyboard is a fallback for port 0
+            if self.gamepad and self.gamepad.button_state(port, ident):
+                return 1
+            if port == 0 and self.keys:
+                scancode = self.keyboard_bindings.get(ident)
+                return int(bool(self.keys[scancode])) if scancode is not None else 0
+            return 0
+        # --- RETRO_DEVICE_ANALOG (5) ---
+        if device == 5 and self.gamepad:
+            return self.gamepad.analog_state(port, index, ident)
+        # --- RETRO_DEVICE_POINTER (6) ---
+        if device == 6 and self.window:
             x=C.c_int(); y=C.c_int(); w=C.c_int(); h=C.c_int()
             buttons=self.s.SDL_GetMouseState(C.byref(x),C.byref(y)); self.s.SDL_GetWindowSize(self.window,C.byref(w),C.byref(h))
             if not w.value or not h.value: return 0
@@ -442,6 +467,9 @@ class Host:
                 self.window = None
             if self.initialized: self.core.retro_deinit()
         finally:
+            if getattr(self, 'gamepad', None):
+                self.gamepad.close()
+                self.gamepad = None
             if self.audio_device: self.s.SDL_CloseAudioDevice(self.audio_device)
             if self.texture: self.s.SDL_DestroyTexture(self.texture)
             if self.renderer: self.s.SDL_DestroyRenderer(self.renderer)
@@ -452,6 +480,7 @@ def main():
     parser=argparse.ArgumentParser(description='Experimental standalone libretro host')
     parser.add_argument('--core',required=True); parser.add_argument('--game',required=True)
     parser.add_argument('--settings', default='{}', help=argparse.SUPPRESS)
+    parser.add_argument('--bindings', default='{}', help=argparse.SUPPRESS)
     parser.add_argument('--frames',type=int,default=0,help=argparse.SUPPRESS)
     parser.add_argument('--screenshot',help=argparse.SUPPRESS)
     args=parser.parse_args()
@@ -459,7 +488,9 @@ def main():
     try:
         options = json.loads(args.settings)
         if not isinstance(options, dict): raise ValueError('Settings must be a JSON object.')
-        host=Host(args.core,args.game,data_dir(), options)
+        bindings = json.loads(args.bindings)
+        if not isinstance(bindings, dict): raise ValueError('Bindings must be a JSON object.')
+        host=Host(args.core,args.game,data_dir(), options, bindings)
         host.run(args.frames,args.screenshot)
         return 0
     except Exception as exc:

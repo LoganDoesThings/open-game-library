@@ -12,7 +12,16 @@ from datetime import datetime
 from pathlib import Path
 from .core import SYSTEMS, CONSOLE_NOTES, LIBRARY_ONLY, PERFORMANCE_DEFAULTS, PERFORMANCE_VALUES, ScanCancelled, data_dir, game_name, is_game_file, load_config, machine_info, recommendation, save_config, scan_folder
 from .modern_inspection import inspect_game
-from .controllers import ControllerError, ControllerMonitor
+from .controllers import (
+    ControllerError,
+    ControllerMonitor,
+    DEFAULT_BTN_MAP,
+    DEFAULT_KEYBOARD_MAP,
+    GamepadInput,
+    KEYBOARD_BUTTON_NAMES,
+    SDL_SCANCODES,
+    normalize_input_bindings,
+)
 from .console_setup import DIRECTORIES, NOTES, import_file, prepare_directories, safe_destination, slots_for, system_root
 
 
@@ -202,7 +211,7 @@ class App(tk.Tk):
 
         page = self.pages["input"]
         ttk.Label(page, text="Controllers", style="Heading.TLabel").pack(anchor="w")
-        ttk.Label(page, text="Test your devices and see the current keyboard controls.", style="Muted.TLabel").pack(anchor="w", pady=(4, 18))
+        ttk.Label(page, text="Test devices and configure keyboard and controller input for libretro games.", style="Muted.TLabel").pack(anchor="w", pady=(4, 18))
         ttk.Label(page, text="System", style="Section.TLabel").pack(anchor="w", pady=(0, 5))
         selector = ttk.Combobox(page, textvariable=self.system, values=list(SYSTEMS), state="readonly", width=28)
         selector.pack(anchor="w")
@@ -685,9 +694,103 @@ class App(tk.Tk):
         ttk.Label(page, textvariable=key_reading, style="Muted.TLabel").pack(anchor="w", pady=(4, 10))
         test.bind("<KeyPress>", lambda event: key_reading.set(f"Key: {event.keysym}"))
         test.bind("<ButtonPress>", lambda event: key_reading.set(f"Mouse button: {event.num}"))
-        ttk.Label(page, text="In-game keyboard controls", style="Section.TLabel").pack(anchor="w", pady=(0, 5))
-        ttk.Label(page, text="Arrows: direction · Z/X: A/B · A/S: Y/X · Q/W: L/R · Enter: Start · Right Shift: Select · Esc: close game", style="Muted.TLabel", wraplength=560).pack(anchor="w")
-        ttk.Label(page, text="Controller input and editable bindings are not yet supported by the standalone host.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(8, 0))
+        try:
+            bindings = normalize_input_bindings(self.config_data.get("input_bindings", {}))
+        except ValueError as exc:
+            messagebox.showerror("Input configuration error", str(exc), parent=self)
+            bindings = normalize_input_bindings()
+
+        key_by_scancode = {code: name for name, code in SDL_SCANCODES.items()}
+        key_choices = list(SDL_SCANCODES)
+        keyboard_vars = {}
+        keyboard_frame = ttk.LabelFrame(page, text="Keyboard bindings", padding=8)
+        keyboard_frame.pack(fill="x", pady=(12, 8))
+        for row, (button_id, label) in enumerate(KEYBOARD_BUTTON_NAMES.items()):
+            ttk.Label(keyboard_frame, text=label).grid(row=row, column=0, sticky="w", padx=(0, 12), pady=2)
+            key_name = key_by_scancode.get(bindings["keyboard"][button_id], "")
+            if not key_name:
+                key_name = f'Scancode {bindings["keyboard"][button_id]}'
+            values = key_choices if key_name in key_choices else [key_name, *key_choices]
+            variable = tk.StringVar(value=key_name)
+            keyboard_vars[button_id] = variable
+            ttk.Combobox(keyboard_frame, textvariable=variable, values=values,
+                         state="readonly", width=18).grid(row=row, column=1, sticky="w", pady=2)
+
+        controller_frame = ttk.LabelFrame(page, text="Controller bindings", padding=8)
+        controller_frame.pack(fill="x", pady=(0, 8))
+        ttk.Label(
+            controller_frame,
+            text="Use the button numbers shown above. D-pad hats and standard stick axes are detected automatically; -1 leaves a button unmapped.",
+            style="Muted.TLabel",
+            wraplength=520,
+        ).grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 6))
+        controller_vars = {}
+        controller_map = bindings["controller"]["btn"]
+        for row, (button_id, label) in enumerate(GamepadInput.libretro_button_names().items(), start=1):
+            ttk.Label(controller_frame, text=label).grid(row=row, column=0, sticky="w", padx=(0, 12), pady=2)
+            variable = tk.StringVar(value=str(controller_map.get(button_id, -1)))
+            controller_vars[button_id] = variable
+            ttk.Spinbox(controller_frame, textvariable=variable, from_=-1, to=127,
+                        increment=1, width=6).grid(row=row, column=1, sticky="w", pady=2)
+
+        binding_status = tk.StringVar(value="Changes apply to the next game launch.")
+        ttk.Label(page, textvariable=binding_status, style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(0, 6))
+
+        def selected_scancode(name):
+            if name in SDL_SCANCODES:
+                return SDL_SCANCODES[name]
+            if name.startswith("Scancode "):
+                return int(name.removeprefix("Scancode "))
+            raise ValueError(f"Unknown keyboard key: {name}")
+
+        def save_bindings():
+            try:
+                keyboard = {
+                    str(button_id): selected_scancode(variable.get())
+                    for button_id, variable in keyboard_vars.items()
+                }
+                controller = {
+                    str(button_id): int(variable.get())
+                    for button_id, variable in controller_vars.items()
+                }
+                normalized = normalize_input_bindings({
+                    "keyboard": keyboard,
+                    "controller": {"btn": controller},
+                })
+            except (KeyError, ValueError) as exc:
+                messagebox.showerror("Invalid input binding", str(exc), parent=self)
+                return
+
+            self.config_data["input_bindings"] = {
+                "keyboard": {str(key): value for key, value in normalized["keyboard"].items()},
+                "controller": {
+                    "btn": {str(key): value for key, value in normalized["controller"]["btn"].items()},
+                    "axis_btn": {
+                        str(key): list(value)
+                        for key, value in normalized["controller"]["axis_btn"].items()
+                    },
+                    "analog": {
+                        str(key): list(value)
+                        for key, value in normalized["controller"]["analog"].items()
+                    },
+                },
+            }
+            if self.persist():
+                binding_status.set("Input bindings saved. They apply to the next game launch.")
+
+        def reset_bindings():
+            for button_id, variable in keyboard_vars.items():
+                variable.set(key_by_scancode[DEFAULT_KEYBOARD_MAP[button_id]])
+            for button_id, variable in controller_vars.items():
+                variable.set(str(DEFAULT_BTN_MAP.get(button_id, -1)))
+            save_bindings()
+
+        binding_buttons = ttk.Frame(page)
+        binding_buttons.pack(fill="x")
+        ttk.Button(binding_buttons, text="Save bindings", style="Accent.TButton",
+                   command=save_bindings).pack(side="left")
+        ttk.Button(binding_buttons, text="Restore defaults",
+                   command=reset_bindings).pack(side="left", padx=(8, 0))
 
         def poll():
             if self.input_monitor and selector.current() >= 0:
@@ -843,6 +946,7 @@ class App(tk.Tk):
             else:
                 args = [sys.executable, "-m", "emulator_frontend.libretro_host", "--core", profile["core"], "--game", game["path"]]
             args += ['--settings', json.dumps(self.config_data['performance'])]
+            args += ['--bindings', json.dumps(self.config_data.get('input_bindings', {}))]
             log_dir = data_dir() / "logs"
             log_dir.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", prefix="launch-", suffix=".log", dir=log_dir, delete=False) as log:

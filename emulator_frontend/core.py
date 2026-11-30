@@ -166,12 +166,12 @@ def recommendation(info: dict) -> str:
 def load_config(path: Path | None = None) -> dict:
     path = path or data_dir() / "config.json"
     if not path.exists():
-        return {"games": [], "commands": {}, "folders": [], "control_commands": {}, "core_profiles": {}, "active_cores": {}, "performance": {}}
+        return {"games": [], "commands": {}, "folders": [], "control_commands": {}, "core_profiles": {}, "active_cores": {}, "performance": {}, "input_bindings": {}}
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or not isinstance(data.get("games", []), list) or not isinstance(data.get("commands", {}), dict) or not isinstance(data.get("folders", []), list) or not isinstance(data.get("control_commands", {}), dict) or not isinstance(data.get("core_profiles", {}), dict) or not isinstance(data.get("active_cores", {}), dict) or not isinstance(data.get("performance", {}), dict):
+        if not isinstance(data, dict) or not isinstance(data.get("games", []), list) or not isinstance(data.get("commands", {}), dict) or not isinstance(data.get("folders", []), list) or not isinstance(data.get("control_commands", {}), dict) or not isinstance(data.get("core_profiles", {}), dict) or not isinstance(data.get("active_cores", {}), dict) or not isinstance(data.get("performance", {}), dict) or not isinstance(data.get("input_bindings", {}), dict):
             raise ValueError("Invalid configuration structure")
-        return {"games": data.get("games", []), "commands": data.get("commands", {}), "folders": data.get("folders", []), "control_commands": data.get("control_commands", {}), "core_profiles": data.get("core_profiles", {}), "active_cores": data.get("active_cores", {}), "performance": data.get("performance", {})}
+        return {"games": data.get("games", []), "commands": data.get("commands", {}), "folders": data.get("folders", []), "control_commands": data.get("control_commands", {}), "core_profiles": data.get("core_profiles", {}), "active_cores": data.get("active_cores", {}), "performance": data.get("performance", {}), "input_bindings": data.get("input_bindings", {})}
     except (OSError, ValueError) as exc:
         raise ValueError(f"Could not read configuration {path}: {exc}") from exc
 

@@ -33,7 +33,8 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 
 ### Input, library, and accessibility
 
-- [ ] Connect SDL controllers to game input and add editable keyboard and controller bindings, player assignments, and per-game profiles.
+- [x] Connect SDL controllers to libretro input and add global editable keyboard and controller button bindings.
+- [ ] Add player assignments, per-game profiles, configurable analog axes, and hot-plug handling.
 - [ ] Test Xbox and Switch controllers and GameCube adapters on actual hardware.
 - [ ] Improve scans with progress, incremental updates, and missing-file handling.
 - [ ] Add artwork, per-game settings, and keyboard accessibility throughout the app.
@@ -46,4 +47,4 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 
 ## Known limits
 
-Cores and games are not bundled in the repository. A core being selectable does not mean it works. The host does not support controller gameplay, binding configuration, Vulkan, or the full libretro API yet; desktop OpenGL support is experimental. DS testing reached the intro but did not verify real gameplay, controls or save persistence. The local computer recommendation is not a benchmark and makes no settings changes.
+Cores and games are not bundled in the repository. A core being selectable does not mean it works. Controller input and global bindings are experimental; physical Xbox, Switch and GameCube devices, player assignment, analog remapping and hot-plugging remain unvalidated. The host does not support Vulkan generally or the full libretro API yet; desktop OpenGL support is experimental. DS testing reached the intro but did not verify real gameplay, controls or save persistence. The local computer recommendation is not a benchmark and makes no settings changes.

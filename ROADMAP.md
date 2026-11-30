@@ -20,6 +20,7 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 
 - [ ] Implement and validate libretro hardware contexts, core options, firmware and writable storage required by experimental PS3, PS4, original Xbox, and Xbox 360 cores.
 - [x] Identify experimental PS5 and Xbox One projects and document their integration and hardware limits.
+- [ ] Complete the Windows laptop Xbox One bridge preflight: finish the pending Visual Studio 2022 Build Tools install, build the pinned bridge, and verify its capability and malformed-input checks. Do not treat preflight as gameplay validation.
 - [ ] Prototype a native PS5 backend on compatible hardware and investigate a viable Linux Xbox One backend; both entries remain library-only.
 - [ ] Validate real games, controller support, licensing, and Linux performance separately for each system.
 

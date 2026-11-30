@@ -34,7 +34,10 @@ class App(tk.Tk):
         screen_height = self.winfo_screenheight()
         width = min(1120, max(800, screen_width - 80))
         height = min(760, max(560, screen_height - 100))
-        self.geometry(f"{width}x{height}+{max(0, (screen_width - width) // 2)}+{max(0, (screen_height - height) // 2)}")
+        self.geometry(
+            f"{width}x{height}+{max(0, (screen_width - width) // 2)}"
+            f"+{max(0, (screen_height - height) // 2)}"
+        )
         self.minsize(min(800, width), min(560, height))
         try:
             self.config_data = load_config()

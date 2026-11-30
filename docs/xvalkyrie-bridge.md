@@ -45,3 +45,5 @@ It does not run guest code, test a game, or publish a binary. A successful
 workflow is build and preflight evidence only; see its run results for status.
 
 The [Windows CI run](https://github.com/LoganDoesThings/open-game-library/actions/runs/46351386089) built the execution-enabled bridge at Savepoint commit `4d1c413` against XValkyrie `66e6cafaac631539e446f43a0d5c211bcd7c2aef`. It passed the worker tests, capability check and malformed PE inspection. No guest executable was run.
+
+See the [Windows laptop test guide](xbox-one-windows-laptop-test.md) for the build and validation sequence.

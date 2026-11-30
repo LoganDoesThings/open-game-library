@@ -24,7 +24,7 @@ experiments in this project, not every game or platform.
 | Xbox One | Library and file inspection only; launching disabled. |
 
 Windows package startup and a synthetic core were tested on Windows 11; real
-console cores and games were not. macOS is untested. Existing tests do not
-establish controller support: controller detection exists, but gameplay
-controller input and remapping are not connected. See [getting started](getting-started.md),
+console cores and games were not. macOS is untested. Keyboard and SDL joystick
+input and basic remapping are connected to the host, but physical controllers
+and their behavior in real games still need validation. See [getting started](getting-started.md),
 [modern systems](modern-consoles.md), and [Xbox engineering notes](xbox-engine-path.md).

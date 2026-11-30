@@ -41,3 +41,10 @@ on Windows. Windows Xbox and Xbox 360 core and game execution remain untested.
 The previous package checksum and 36-test totals above identify the earlier
 build. The updated archive has its own adjacent SHA-256 file. Production cores,
 games and firmware continue to be supplied separately.
+
+The historical ZIP referenced above predates the complete license inventory
+and must not be treated as cleared for public redistribution. The current
+packaging source now pins the Windows runtime versions and stages upstream
+license texts; that source has not yet been rebuilt and validated as a new
+release package. Microsoft's redistribution and end-user agreement conditions
+remain pending authoritative review.

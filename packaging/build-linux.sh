@@ -45,6 +45,8 @@ Project Savepoint — experimental Linux x86_64 build
 Run Start-Savepoint.sh or the Savepoint executable. Cores, firmware and games are not included. This build was made on the builder's Linux distribution and may not run on older distributions; see README.md and docs/getting-started.md. SDL2, Python, and Tk are bundled. Project data and logs are stored in the user's configuration directory.
 INFO
 mkdir -p "$build_dir/zip/Project-Savepoint/licenses" "$build_dir/appdir/usr/share/licenses/Savepoint"
+cp packaging/licenses/appimage-runtime/* "$build_dir/zip/Project-Savepoint/licenses/"
+cp packaging/licenses/appimage-runtime/* "$build_dir/appdir/usr/share/licenses/Savepoint/"
 cp LICENSE THIRD-PARTY-NOTICES.md "$build_dir/appdir/usr/share/licenses/Savepoint/"
 for license in /usr/share/doc/libsdl2-2.0-0/copyright /usr/share/doc/python3.14/copyright /usr/share/doc/libtk8.6/copyright /usr/share/doc/libtcl8.6/copyright; do
  if [[ -f "$license" ]]; then

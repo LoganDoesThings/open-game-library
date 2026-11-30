@@ -28,10 +28,14 @@ from .console_setup import DIRECTORIES, NOTES, import_file, prepare_directories,
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Open Game Library")
+        self.title("Savepoint")
         self.protocol("WM_DELETE_WINDOW", self.destroy)
-        self.geometry("1060x720")
-        self.minsize(800, 560)
+        screen_width = self.winfo_screenwidth()
+        screen_height = self.winfo_screenheight()
+        width = min(1120, max(800, screen_width - 80))
+        height = min(760, max(560, screen_height - 100))
+        self.geometry(f"{width}x{height}+{max(0, (screen_width - width) // 2)}+{max(0, (screen_height - height) // 2)}")
+        self.minsize(min(800, width), min(560, height))
         try:
             self.config_data = load_config()
         except ValueError as exc:
@@ -74,10 +78,20 @@ class App(tk.Tk):
             style.theme_use("clam")
         style.configure("TFrame", background="#f5f5f7")
         style.configure("Card.TFrame", background="#ffffff")
+        style.configure("Sidebar.TFrame", background="#e9e9ed")
         style.configure("TLabel", background="#f5f5f7", foreground="#1d1d1f", font=("TkDefaultFont", 10))
         style.configure("Muted.TLabel", foreground="#6e6e73")
         style.configure("Heading.TLabel", font=("TkDefaultFont", 23, "bold"))
         style.configure("Section.TLabel", font=("TkDefaultFont", 13, "bold"))
+        style.configure("BrandMark.TLabel", background="#1677e8", foreground="white", padding=(10, 5), font=("TkDefaultFont", 18, "bold"))
+        style.configure("Brand.TLabel", background="#e9e9ed", foreground="#1d1d1f", font=("TkDefaultFont", 11, "bold"))
+        style.configure("BrandSub.TLabel", background="#e9e9ed", foreground="#6e6e73", font=("TkDefaultFont", 9))
+        style.configure("NavSection.TLabel", background="#e9e9ed", foreground="#777780", font=("TkDefaultFont", 8, "bold"))
+        style.configure("Nav.TButton", anchor="w", padding=(14, 10), background="#e9e9ed", foreground="#4c4c52", borderwidth=0, font=("TkDefaultFont", 10, "bold"))
+        style.map("Nav.TButton", background=[("active", "#dedee3"), ("focus", "#dedee3")])
+        style.configure("NavSelected.TButton", anchor="w", padding=(14, 10), background="#d4d4da", foreground="#1d1d1f", borderwidth=0, font=("TkDefaultFont", 10, "bold"))
+        style.map("NavSelected.TButton", background=[("active", "#d4d4da"), ("focus", "#d4d4da")])
+        style.configure("SidebarFooter.TLabel", background="#e9e9ed", foreground="#88888f", font=("TkDefaultFont", 8, "bold"))
         style.configure("TButton", padding=(12, 8), background="#e9e9ed", borderwidth=0, foreground="#1d1d1f")
         style.map("TButton", background=[("active", "#dbdbe0"), ("disabled", "#eeeeef")])
         style.configure("Accent.TButton", background="#1677e8", foreground="white", padding=(18, 9))
@@ -90,24 +104,24 @@ class App(tk.Tk):
 
         shell = ttk.Frame(self)
         shell.pack(fill="both", expand=True)
-        sidebar = tk.Frame(shell, bg="#e9e9ed", width=198)
+        sidebar = ttk.Frame(shell, style="Sidebar.TFrame", width=198)
         sidebar.pack(side="left", fill="y")
         sidebar.pack_propagate(False)
-        tk.Label(sidebar, text="◉", bg="#e9e9ed", fg="#1677e8", font=("TkDefaultFont", 24, "bold")).pack(anchor="w", padx=22, pady=(24, 0))
-        tk.Label(sidebar, text="OPEN GAME\nLIBRARY", bg="#e9e9ed", fg="#1d1d1f", justify="left", font=("TkDefaultFont", 11, "bold")).pack(anchor="w", padx=24, pady=(5, 28))
+        ttk.Label(sidebar, text="S", style="BrandMark.TLabel").pack(anchor="w", padx=22, pady=(24, 0))
+        ttk.Label(sidebar, text="SAVEPOINT", style="Brand.TLabel").pack(anchor="w", padx=24, pady=(10, 0))
+        ttk.Label(sidebar, text="GAME LIBRARY", style="BrandSub.TLabel").pack(anchor="w", padx=24, pady=(2, 20))
         self.nav_buttons = {}
         for key, label in ((None, "PLAY"), ("library", "Game library"),
                            (None, "SETUP"), ("cores", "Cores & engines"), ("setup", "Console files"),
                            ("input", "Controllers"), (None, "SYSTEM"),
                            ("performance", "Performance"), ("computer", "This computer")):
             if key is None:
-                tk.Label(sidebar, text=label, anchor="w", bg="#e9e9ed", fg="#777780",
-                         font=("TkDefaultFont", 8, "bold")).pack(fill="x", padx=26, pady=(9, 0))
+                ttk.Label(sidebar, text=label, style="NavSection.TLabel").pack(fill="x", padx=26, pady=(9, 0))
                 continue
-            button = tk.Button(sidebar, text=label, anchor="w", relief="flat", borderwidth=0, padx=14, pady=10, font=("TkDefaultFont", 10, "bold"), bg="#e9e9ed", fg="#4c4c52", activebackground="#dcdce1", command=lambda page=key: self.show_page(page))
+            button = ttk.Button(sidebar, text=label, style="Nav.TButton", command=lambda page=key: self.show_page(page))
             button.pack(fill="x", padx=12, pady=2)
             self.nav_buttons[key] = button
-        tk.Label(sidebar, text="YOUR GAMES.\nYOUR SPACE.", bg="#e9e9ed", fg="#88888f", justify="left", font=("TkDefaultFont", 8, "bold")).pack(side="bottom", anchor="w", padx=24, pady=24)
+        ttk.Label(sidebar, text="YOUR GAMES.\nYOUR SPACE.", style="SidebarFooter.TLabel", justify="left").pack(side="bottom", anchor="w", padx=24, pady=24)
 
         content = ttk.Frame(shell, padding=(28, 24))
         content.pack(side="left", fill="both", expand=True)
@@ -413,7 +427,7 @@ class App(tk.Tk):
             self.input_setup()
         self.pages[page].tkraise()
         for key, button in self.nav_buttons.items():
-            button.configure(bg="#d4d4da" if key == page else "#e9e9ed", fg="#1d1d1f" if key == page else "#4c4c52")
+            button.configure(style="NavSelected.TButton" if key == page else "Nav.TButton")
 
     def change_system(self):
         self.system_note.set(CONSOLE_NOTES.get(self.system.get(), ""))

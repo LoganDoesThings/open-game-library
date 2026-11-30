@@ -45,6 +45,30 @@ games and firmware continue to be supplied separately.
 The historical ZIP referenced above predates the complete license inventory
 and must not be treated as cleared for public redistribution. The current
 packaging source now pins the Windows runtime versions and stages upstream
-license texts; that source has not yet been rebuilt and validated as a new
-release package. Microsoft's redistribution and end-user agreement conditions
-remain pending authoritative review.
+license texts; it was rebuilt for the UI refresh below. Microsoft's
+redistribution and end-user agreement conditions remain pending authoritative
+review.
+
+## Windows UI refresh package
+
+On 2026-11-30, the Windows x64 package was rebuilt from the local `main`
+checkout based on `760fdfb`, plus this task's Savepoint title, themed sidebar,
+and display-adaptive initial window sizing in `emulator_frontend/app.py`. The
+previous archive and checksum were preserved under
+`dist/previous-before-ui-20261130/`.
+
+- Python 3.13.17 x64, PyInstaller 6.22.3, and the pinned SDL2 2.32.10 x64 DLL.
+- The source test suite passed: 52 tests run, 7 skipped.
+- A source UI smoke test created the Tk app, verified the Savepoint title, and
+  switched between navigation pages.
+- The extracted packaged app opened with the Savepoint window title and closed
+  normally from an isolated application-data profile.
+- The packaged `--xbox-one-worker --help` command ran successfully, confirming
+  the Python worker is bundled in the executable.
+- Archive CRC validation and its adjacent SHA-256 checksum passed.
+
+The optional GPL-3.0-only XValkyrie bridge executable is not in this package.
+The source worker and bridge preflight checks do not prove Xbox One gameplay;
+no title was executed, and the normal Play action remains disabled for Xbox
+One. The package is not an Xbox One compatibility release. The redistribution
+review noted above remains outstanding.

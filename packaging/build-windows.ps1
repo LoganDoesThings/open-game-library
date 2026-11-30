@@ -38,6 +38,7 @@ try {
         Copy-Item -LiteralPath (Join-Path $project $file) -Destination $bundle
     }
     Copy-Item -LiteralPath (Join-Path $project "docs") -Destination $bundle -Recurse
+    Copy-Item -LiteralPath (Join-Path $project "assets") -Destination $bundle -Recurse
     $licenses = Join-Path $bundle "licenses"
     New-Item -ItemType Directory -Path $licenses | Out-Null
     Copy-Item -LiteralPath $license -Destination (Join-Path $licenses "SDL2-LICENSE.txt")

@@ -13,6 +13,8 @@ python -m pip install pyinstaller
 .\packaging\build-windows.ps1 -SdlDll C:\path\to\SDL2.dll -SdlLicense C:\path\to\SDL2-LICENSE.txt
 ```
 
+You can also trigger the [Windows package workflow](../.github/workflows/package-windows.yml) to build the ZIP from the current Git revision and upload it to an existing draft release. The workflow verifies the SDL2 archive digest and refuses to upload to a published release.
+
 The script produces `dist/Project-Savepoint-windows-x86_64.zip` and a SHA-256
 file. Extract the entire ZIP and run `Savepoint\Savepoint.exe`; the executable
 depends on files alongside it and is not a standalone single-file installer.

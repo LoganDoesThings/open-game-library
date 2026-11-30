@@ -1,0 +1,73 @@
+name: Windows package
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing draft release tag to receive the Windows ZIP
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          architecture: x64
+
+      - name: Download and verify SDL2
+        shell: pwsh
+        run: |
+          $tools = Join-Path $env:RUNNER_TEMP "savepoint-sdl"
+          New-Item -ItemType Directory -Path $tools -Force | Out-Null
+          $archive = Join-Path $tools "SDL2.zip"
+          Invoke-WebRequest `
+            -Uri "https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10-win32-x64.zip" `
+            -OutFile $archive
+          $expected = "6cf9706eefd0a4a06dc764007934d428afaf029fabdd408a9e646048c91e18fb"
+          $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "SDL2 archive checksum mismatch: $actual" }
+          Expand-Archive -LiteralPath $archive -DestinationPath $tools
+          $dll = Get-ChildItem -Path $tools -Filter SDL2.dll -File -Recurse | Select-Object -First 1
+          if (-not $dll) { throw "SDL2.dll was not found in the verified archive." }
+          $license = Join-Path $tools "SDL2-LICENSE.txt"
+          Invoke-WebRequest `
+            -Uri "https://raw.githubusercontent.com/libsdl-org/SDL/release-2.32.10/LICENSE.txt" `
+            -OutFile $license
+          "SDL_DLL=$($dll.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "SDL_LICENSE=$license" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Install PyInstaller
+        run: python -m pip install --disable-pip-version-check PyInstaller==6.22.3
+
+      - name: Run tests
+        shell: pwsh
+        run: |
+          $env:PATH = "$(Split-Path $env:SDL_DLL);$env:PATH"
+          python -m unittest discover -s tests -q
+
+      - name: Build Windows package
+        shell: pwsh
+        run: .\packaging\build-windows.ps1 -SdlDll $env:SDL_DLL -SdlLicense $env:SDL_LICENSE
+
+      - name: Upload to draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          $draft = gh release view $env:RELEASE_TAG --json isDraft --jq .isDraft
+          if ($LASTEXITCODE -ne 0) { throw "Could not read the target release." }
+          if ($draft.Trim() -ne "true") { throw "Refusing to upload packages to a published release." }
+          gh release upload $env:RELEASE_TAG `
+            dist/Project-Savepoint-windows-x86_64.zip `
+            dist/Project-Savepoint-windows-x86_64.sha256 `
+            --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Uploading the Windows package failed." }

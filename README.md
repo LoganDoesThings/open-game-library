@@ -10,6 +10,12 @@
 
 One simple library for games from different systems, with interchangeable libretro cores hosted by Savepoint itself. Newer PlayStation and Xbox entries are library categories with substantial emulation work still required. The project includes a small standalone host using SDL2 for a game window, audio, and basic input, with experimental desktop OpenGL support for compatible cores. Savepoint does **not** require RetroArch. Cores are third-party software and must be obtained separately; this repository does not contain cores, games, firmware, or BIOS files.
 
+## How everything connects
+
+![Project Savepoint architecture flowchart: user files and devices go through the desktop UI to a separate libretro host, SDL2, a compatible core, and local app data](assets/savepoint-architecture.svg)
+
+The same flowchart appears on the [documentation site](https://logandoesthings.github.io/open-game-library/#architecture). The [console support list](docs/console-support.md) explains which systems are currently just library categories and which have only had limited startup tests.
+
 | Area | Current prototype |
 | :--- | :--- |
 | **Library** | Add individual games and folders, search, favorite, and run games. |
@@ -42,7 +48,7 @@ On Ubuntu, install `python3-tk` if Tk is missing. Add a game from **Library**, t
 
 ## What's next
 
-Controller input and editable bindings, reliable save handling, broader core compatibility, hardware-accelerated rendering, and real platform testing are priorities. See the [roadmap](ROADMAP.md), [performance guide](docs/performance.md), [modern-console status](docs/modern-consoles.md), [Xbox engine path](docs/xbox-engine-path.md), [file inspection](docs/modern-console-inspection.md), [XValkyrie preflight](docs/xvalkyrie-bridge.md), [console setup](docs/console-setup.md), [DS test notes](docs/ds-test.md), and [Wii test notes](docs/wii-test.md). Linux packaging details are in the [build guide](packaging/README.md). See the [Rust and Python core-host experiment](benchmarks/README.md) for measured results and limitations.
+Physical controller testing, player assignments and per-game profiles, reliable save handling, broader core compatibility, hardware-accelerated rendering, and real platform testing are priorities. See the [roadmap](ROADMAP.md), [performance guide](docs/performance.md), [modern-console status](docs/modern-consoles.md), [Xbox engine path](docs/xbox-engine-path.md), [file inspection](docs/modern-console-inspection.md), [XValkyrie preflight](docs/xvalkyrie-bridge.md), [console setup](docs/console-setup.md), [DS test notes](docs/ds-test.md), and [Wii test notes](docs/wii-test.md). Linux packaging details are in the [build guide](packaging/README.md). See the [Rust and Python core-host experiment](benchmarks/README.md) for measured results and limitations.
 
 ## License
 

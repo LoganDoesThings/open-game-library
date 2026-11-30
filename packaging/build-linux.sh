@@ -13,7 +13,7 @@ mkdir -p "$project_dir/dist" "$build_dir/appdir/usr/bin" "$build_dir/zip/Project
 cd "$project_dir"
 "$PYINSTALLER" --noconfirm --clean --onedir --name Savepoint --distpath "$build_dir/py-dist" --workpath "$build_dir/py-work" --specpath "$build_dir" --add-binary "$SDL_LIBRARY:." launcher.py
 cp -a "$build_dir/py-dist/Savepoint/." "$build_dir/appdir/usr/bin/"
-cp packaging/Savepoint.desktop packaging/project-savepoint.svg "$build_dir/appdir/"
+cp packaging/Savepoint.desktop packaging/project-savepoint.svg packaging/project-savepoint.png "$build_dir/appdir/"
 cat > "$build_dir/appdir/AppRun" <<'RUN'
 #!/bin/sh
 set -eu

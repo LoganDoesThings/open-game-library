@@ -9,9 +9,58 @@ import tempfile
 import unittest
 
 from emulator_frontend.libretro_host import Host
+from emulator_frontend.libretro_types import HardwareRender
+from emulator_frontend.vulkan_core import NegotiationV1
 
 
 class LibretroHostTests(unittest.TestCase):
+    def test_vulkan_hardware_request_requires_opt_in_and_reset_callback(self):
+        host = object.__new__(Host)
+        host.experimental_vulkan = False
+        host.hardware_render_requested = False
+        host.hardware_request = None
+        request = HardwareRender()
+        request.context_type = 6
+        request.context_reset = 1
+        data = ctypes.cast(ctypes.byref(request), ctypes.c_void_p)
+
+        self.assertFalse(host.environment(14, data))
+        self.assertTrue(host.hardware_render_requested)
+
+        host.experimental_vulkan = True
+        self.assertTrue(host.environment(14, data))
+        self.assertEqual(host.hardware_request.context_type, 6)
+        self.assertEqual(host.hardware_request.context_reset, 1)
+
+        request.context_reset = None
+        self.assertFalse(host.environment(14, data))
+
+    def test_vulkan_context_preference_and_negotiation_are_validated(self):
+        host = object.__new__(Host)
+        host.experimental_vulkan = True
+        host.vulkan_negotiation = None
+        preferred = ctypes.c_uint()
+        self.assertTrue(host.environment(56, ctypes.byref(preferred)))
+        self.assertEqual(preferred.value, 6)
+
+        negotiation = NegotiationV1(0, 1, 1, 2, 3)
+        data = ctypes.cast(ctypes.byref(negotiation), ctypes.c_void_p)
+        self.assertTrue(host.environment(43 | 0x10000, data))
+        self.assertEqual(host.vulkan_negotiation.interface_type, 0)
+        self.assertEqual(host.vulkan_negotiation.interface_version, 1)
+        self.assertEqual(host.vulkan_negotiation.create_device, 2)
+
+        negotiation.interface_type = 1
+        self.assertFalse(host.environment(43 | 0x10000, data))
+
+        class VulkanStub:
+            interface = ctypes.c_int()
+
+        host.vulkan = VulkanStub()
+        interface = ctypes.c_void_p()
+        self.assertTrue(host.environment(41 | 0x10000, ctypes.byref(interface)))
+        self.assertEqual(interface.value, ctypes.addressof(host.vulkan.interface))
+
     def test_keyboard_bindings_route_to_libretro_button_ids(self):
         host = object.__new__(Host)
         host.keyboard_bindings = {0: 30}

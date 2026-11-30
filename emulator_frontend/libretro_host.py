@@ -1,7 +1,7 @@
 """Experimental out-of-process libretro host using the SDL2 runtime.
 
-Implements a limited libretro subset with experimental desktop OpenGL support.
-It does not load RetroArch. Unsupported environment requests return false.
+Implements a limited libretro subset with experimental desktop OpenGL and Vulkan
+support. It does not load RetroArch. Unsupported environment requests return false.
 """
 from __future__ import annotations
 import argparse
@@ -220,7 +220,10 @@ class Host:
                     self.hardware_request = HardwareRender.from_buffer_copy(request)
                     return True
                 if request.context_type not in (1, 3) or not request.context_reset:
-                    detail = ' (Vulkan is not implemented by this host yet)' if request.context_type == 6 else ''
+                    detail = ''
+                    if request.context_type == 6:
+                        detail = (' (experimental Vulkan is disabled)' if not self.experimental_vulkan
+                                  else ' (missing context reset callback)')
                     print(f'Unsupported hardware context type: {request.context_type}{detail}', flush=True)
                     return False
                 request.get_current_framebuffer = C.cast(self.hw_frame_callback, P).value

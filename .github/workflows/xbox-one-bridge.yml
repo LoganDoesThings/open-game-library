@@ -35,7 +35,7 @@ jobs:
       - name: Configure experimental bridge
         shell: pwsh
         run: |
-          $bridge = Join-Path $env:GITHUB_WORKSPACE 'integrations/xvalkyrie-bridge'
+          $bridge = (Join-Path $env:GITHUB_WORKSPACE 'integrations/xvalkyrie-bridge').Replace('\', '/')
           $build = Join-Path $env:RUNNER_TEMP 'xvalkyrie-build'
           cmake -S $env:XV_SOURCE -B $build -A x64 `
             -DXV_VULKAN=OFF -DXV_DXVK=OFF -DBUILD_TESTING=OFF `

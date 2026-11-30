@@ -24,11 +24,11 @@ def sha256(path):
 def package_owners(bundle_libraries, query_output, roots=SYSTEM_LIBRARY_ROOTS):
     candidates = {}
     for line in query_output.splitlines():
-        if ': /' not in line:
+        if ': ' not in line:
             continue
-        owners, raw_path = line.split(': /', 1)
-        path = Path('/' + raw_path)
-        if not path.is_file():
+        owners, raw_path = line.split(': ', 1)
+        path = Path(raw_path)
+        if not path.is_absolute() or not path.is_file():
             continue
         for root in roots:
             try:

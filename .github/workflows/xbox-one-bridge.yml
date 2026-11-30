@@ -1,0 +1,69 @@
+name: Experimental Xbox One bridge check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-bridge:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - name: Check worker validation
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_xbox_one_backend.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Worker validation tests failed.' }
+      - name: Fetch pinned XValkyrie source
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'xvalkyrie'
+          git clone --no-checkout https://github.com/sammwyy/xvalkyrie.git $source
+          if ($LASTEXITCODE -ne 0) { throw 'Source clone failed.' }
+          git -C $source checkout --detach 66e6cafaac631539e446f43a0d5c211bcd7c2aef
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned checkout failed.' }
+          $revision = (git -C $source rev-parse HEAD).Trim()
+          if ($revision -ne '66e6cafaac631539e446f43a0d5c211bcd7c2aef') { throw 'Unexpected source revision.' }
+          "XV_SOURCE=$source" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Configure experimental bridge
+        shell: pwsh
+        run: |
+          $bridge = Join-Path $env:GITHUB_WORKSPACE 'integrations/xvalkyrie-bridge'
+          $build = Join-Path $env:RUNNER_TEMP 'xvalkyrie-build'
+          cmake -S $env:XV_SOURCE -B $build -A x64 `
+            -DXV_VULKAN=OFF -DXV_DXVK=OFF -DBUILD_TESTING=OFF `
+            -DSAVEPOINT_XV_EXPERIMENTAL_EXECUTION=ON `
+            "-DCMAKE_PROJECT_XValkyrie_INCLUDE=$bridge/inject.cmake" `
+            "-DSAVEPOINT_BRIDGE_SOURCE=$bridge/bridge.cpp"
+          if ($LASTEXITCODE -ne 0) { throw 'CMake configuration failed.' }
+          "XV_BUILD=$build" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build Windows bridge
+        shell: pwsh
+        run: |
+          cmake --build $env:XV_BUILD --config Release --target savepoint-xvalkyrie-bridge --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw 'Bridge build failed.' }
+      - name: Check bridge capabilities and malformed input
+        shell: pwsh
+        run: |
+          $bridge = Join-Path $env:XV_SOURCE 'build/windows/savepoint-xvalkyrie-bridge.exe'
+          if (-not (Test-Path -LiteralPath $bridge -PathType Leaf)) { throw 'Bridge executable was not produced.' }
+          $raw = & $bridge capabilities
+          if ($LASTEXITCODE -ne 0) { throw 'Bridge capabilities command failed.' }
+          $capabilities = $raw | ConvertFrom-Json
+          if ($capabilities.protocol -ne 1 -or $capabilities.inspection -ne $true -or $capabilities.execution -ne $true) {
+            throw 'Bridge advertised unexpected capabilities.'
+          }
+          $fixture = Join-Path $env:RUNNER_TEMP 'malformed-xbox.exe'
+          [IO.File]::WriteAllBytes($fixture, [byte[]](0x4d, 0x5a, 0, 0))
+          $result = (& $bridge inspect $fixture | Out-String)
+          if ($LASTEXITCODE -ne 0) { throw 'Bridge inspection failed unexpectedly.' }
+          if ($result -notmatch 'invalid image|unreadable') { throw 'Malformed executable was not rejected as expected.' }
+          Write-Host 'Windows bridge built; capabilities and malformed-input inspection passed.'
+          Write-Host 'No guest code or game was executed.'

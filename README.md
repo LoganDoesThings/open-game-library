@@ -4,7 +4,7 @@
 
 <p align="center"><a href="#getting-started">Getting started</a> &nbsp;·&nbsp; <a href="docs/linux-distributions.md">Linux distributions</a> &nbsp;·&nbsp; <a href="docs/macos.md">macOS preview</a> &nbsp;·&nbsp; <a href="ROADMAP.md">Roadmap</a></p>
 
-> **Early prototype.** Linux source installs are documented for Debian/Ubuntu, Fedora, and Arch families; a distro CI matrix is being introduced, not yet certified. Limited core frame tests are not full gameplay. Windows has an experimental package and macOS has a Homebrew source preview; neither is a supported general release.
+> **Early prototype.** Linux source installs are documented for Debian/Ubuntu, Fedora, and Arch families; distro CI smoke tests pass on selected images, not every listed distribution. Limited core frame tests are not full gameplay. Windows has an experimental package and macOS has a Homebrew source preview; neither is a supported general release.
 
 ## The idea
 
@@ -48,7 +48,7 @@ On Ubuntu, install `python3-tk` if Tk is missing. Add a game from **Library**, t
 
 For package-manager commands and the current Linux distro test matrix, see
 [Linux installation and distro compatibility](docs/linux-distributions.md).
-The [macOS Homebrew source preview](docs/macos.md) is not yet a tested desktop
+The [macOS Homebrew source preview](docs/macos.md) is not a tested desktop
 release. See [controller connection and compatibility notes](docs/controller-support.md)
 for Xbox, DualShock 4, Switch, GameCube, and Wii controller details.
 
@@ -66,4 +66,4 @@ Savepoint’s own code and documentation are available under the [MIT License](L
 python3 -m unittest discover -s tests -v
 ```
 
-Linux is the primary target. See [Windows validation](docs/windows-validation.md) for the experimental Windows test scope and [macOS setup](docs/macos.md) for the unvalidated Homebrew source preview. Use game files and firmware you are entitled to use, and review individual cores' licenses before redistribution.
+Linux is the primary target. See [Windows validation](docs/windows-validation.md) for the experimental Windows test scope and [macOS setup](docs/macos.md) for the Homebrew source preview and its validation limits. Use game files and firmware you are entitled to use, and review individual cores' licenses before redistribution.

@@ -19,12 +19,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install Homebrew dependencies
-        run: brew install python-tk@3.13 sdl2
+        run: brew install sdl2
 
       - name: Verify Tk and SDL2
         run: |
-          PYTHON="$(brew --prefix python@3.13)/bin/python3.13"
-          "$PYTHON" -c 'import tkinter; print("Tk", tkinter.TkVersion)'
+          PYTHON="$(command -v python3.13 || command -v python3)"
+          "$PYTHON" -c 'import sys, tkinter; assert sys.version_info >= (3, 10); print("Python", sys.version.split()[0], "Tk", tkinter.TkVersion)'
           DYLD_LIBRARY_PATH="$(brew --prefix sdl2)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" \
             "$PYTHON" - <<'PY'
           import ctypes
@@ -41,4 +41,5 @@ jobs:
           SDL_VIDEODRIVER: dummy
           SDL_AUDIODRIVER: dummy
         run: |
-          "$(brew --prefix python@3.13)/bin/python3.13" -m unittest discover -s tests -q
+          PYTHON="$(command -v python3.13 || command -v python3)"
+          "$PYTHON" -m unittest discover -s tests -q

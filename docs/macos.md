@@ -2,15 +2,16 @@
 
 macOS support is a development preview, not a supported or packaged release.
 No macOS desktop, emulator-core, controller, audio, or gameplay validation has
-been completed. The workflow being added for macOS checks the Python tests and
-whether Homebrew's Tk and SDL2 libraries load on macOS 15/26 Apple Silicon and
-macOS 26 Intel runners; its first run is pending, and even a green result would
-not certify the GUI or any emulator core.
+been completed. CI checks the Python tests, Tk import, and Homebrew SDL2 library
+on macOS 15/26 Apple Silicon and macOS 26 Intel runners. Its first run passed
+on macOS 15 and macOS 26 Apple Silicon, but exposed a Homebrew Python link
+conflict on the Intel runner. Even a green source test would not certify the
+GUI or any emulator core.
 
 ## Install prerequisites with Homebrew
 
-Install Homebrew if needed, clone the repository, and install the declared
-dependencies:
+Install Homebrew and Python 3.10+ with Tk if needed, clone the repository, and
+install SDL2:
 
 ```sh
 git clone https://github.com/LoganDoesThings/open-game-library.git
@@ -18,16 +19,19 @@ cd open-game-library
 brew bundle --file=packaging/macos/Brewfile
 ```
 
-The Brewfile installs `python-tk@3.13` and `sdl2`. Launch from the checkout:
+The Brewfile installs SDL2. Use a Python distribution that includes Tk; the
+Python.org macOS installer is one option. The launcher prefers `python3.13`
+when available, otherwise `python3`, and checks that Tk is importable.
+Launch from the checkout:
 
 ```sh
 ./packaging/macos/Start-Savepoint.command
 ```
 
-Or start it directly:
+Or start it directly with your Python executable:
 
 ```sh
-"$(brew --prefix python@3.13)/bin/python3.13" -m emulator_frontend.app
+python3 -m emulator_frontend.app
 ```
 
 The launcher sets the Homebrew SDL2 library path for the app and its core
@@ -44,7 +48,7 @@ are not included. Use files and system data you are entitled to use.
 
 - There is no signed/notarized `.app`, Homebrew formula/tap, or macOS release.
 - The Homebrew setup is source-based and currently requires a working Terminal
-  session and Homebrew-managed Python/Tk/SDL2.
+  session, Homebrew SDL2, and Python 3.10+ with Tk.
 - Apple Silicon and Intel Macs need separate core binaries; neither has had a
   real core/game run validated here.
 - Rendering, controller mapping, audio output, save persistence, packaging,

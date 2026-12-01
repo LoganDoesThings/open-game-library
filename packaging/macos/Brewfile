@@ -1,2 +1,1 @@
-brew "python-tk@3.13"
 brew "sdl2"

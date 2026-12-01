@@ -42,4 +42,5 @@ jobs:
           SDL_AUDIODRIVER: dummy
         run: |
           PYTHON="$(command -v python3.13 || command -v python3)"
-          "$PYTHON" -m unittest discover -s tests -q
+          DYLD_LIBRARY_PATH="$(brew --prefix sdl2)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" \
+            "$PYTHON" -m unittest discover -s tests -q

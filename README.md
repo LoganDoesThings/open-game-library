@@ -2,7 +2,7 @@
 
 <p align="center"><strong>Your library. Your cores. Your own app.</strong><br>A Linux-first desktop frontend with an experimental standalone libretro host.</p>
 
-<p align="center"><a href="#getting-started">Getting started</a> &nbsp;·&nbsp; <a href="docs/linux-distributions.md">Linux distributions</a> &nbsp;·&nbsp; <a href="docs/macos.md">macOS preview</a> &nbsp;·&nbsp; <a href="ROADMAP.md">Roadmap</a></p>
+<p align="center"><a href="#getting-started">Getting started</a> &nbsp;·&nbsp; <a href="docs/linux-distributions.md">Linux distributions</a> &nbsp;·&nbsp; <a href="docs/macos.md">macOS preview</a> &nbsp;·&nbsp; <a href="ROADMAP.md">Roadmap</a> &nbsp;·&nbsp; <a href="PROJECT-FILES.md">Project file guide</a></p>
 
 > **Early prototype.** Linux source installs are documented for Debian/Ubuntu, Fedora, and Arch families; distro CI smoke tests pass on selected images, not every listed distribution. Limited core frame tests are not full gameplay. Windows has an experimental package and macOS has a Homebrew source preview; neither is a supported general release.
 

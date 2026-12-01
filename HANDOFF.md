@@ -7,6 +7,18 @@ canonical project.
 
 ## December 1: 3DS and Wii investigation
 
+- A second 3DS program, NSA v1.1.4, displayed both screens in stacked and
+  side-by-side modes in Azahar 2127.1. A synthetic pointer press on its lower
+  screen opened its guide; physical mouse interaction remains unverified.
+  Super Haxagon 3.9.0 and 3.9.1 both showed the same cut-off title in Azahar
+  2127.0.1 and 2127.1; 3.9.1 also showed it using software rendering. This
+  narrows the issue to the game/core combination, but does not establish the
+  root cause or a fix. Captures are in the ignored
+  `.savepoint-private/validation/2026-12-01-3ds-investigation/` directory.
+- Failed launches now surface a core-provided message in the app's status,
+  including Azahar's encrypted-ROM rejection. The host records legacy and
+  extended libretro core messages; it does not display an in-game OSD.
+
 - Added a Settings choice for stacked or side-by-side screens in DeSmuME and
   Azahar, aspect-preserving window presentation, pointer mapping that ignores
   black borders, and a keyboard fallback for the left analog stick. Mouse

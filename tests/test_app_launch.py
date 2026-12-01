@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from emulator_frontend.app import App
+from emulator_frontend.app import App, launch_failure_detail
 
 
 class Value:
@@ -49,6 +49,18 @@ class FakeInspectionApp:
 
 
 class LaunchTests(unittest.TestCase):
+    def test_launch_error_reports_core_reason_in_status(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / 'launch.log'
+            log.write_text('Core message: This ROM is encrypted.\nHost error: Core rejected this game.\n')
+            app = SimpleNamespace(status=Value())
+            App.check_process(app, SimpleNamespace(poll=lambda: 1), 'Test game', log)
+            self.assertIn('This ROM is encrypted.', app.status.value)
+            self.assertIn('Process exit code: 1', log.read_text())
+
+    def test_launch_error_handles_missing_log(self):
+        self.assertIsNone(launch_failure_detail(Path('/no/such/savepoint-log')))
+
     def test_xbox_360_launch_enables_bridge(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

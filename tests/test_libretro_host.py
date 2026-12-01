@@ -22,6 +22,14 @@ class LibretroHostTests(unittest.TestCase):
             self.assertTrue(host.environment(6, ctypes.byref(message)))
         output.assert_called_once_with('Core message:', 'Cannot load encrypted content', flush=True)
 
+    def test_extended_core_message_is_reported(self):
+        from unittest.mock import patch
+        host = object.__new__(Host)
+        message = CoreMessage(b'Failed to load game', 1000)
+        with patch('builtins.print') as output:
+            self.assertTrue(host.environment(60, ctypes.byref(message)))
+        output.assert_called_once_with('Core message:', 'Failed to load game', flush=True)
+
     def test_pointer_uses_visible_frame_and_ignores_black_borders(self):
         class SDL:
             x, y = 500, 450

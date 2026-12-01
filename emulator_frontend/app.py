@@ -25,6 +25,22 @@ from .controllers import (
 from .console_setup import DIRECTORIES, NOTES, import_file, prepare_directories, safe_destination, slots_for, system_root
 
 
+def launch_failure_detail(log_path):
+    """Return a concise core error from a bounded tail of a launch log."""
+    try:
+        with log_path.open('rb') as log:
+            log.seek(0, os.SEEK_END)
+            log.seek(max(0, log.tell() - 65536))
+            lines = log.read().decode('utf-8', errors='replace').splitlines()
+    except OSError:
+        return None
+    for prefix in ('Core message: ', 'Host error: '):
+        for line in reversed(lines):
+            if line.startswith(prefix) and line[len(prefix):].strip():
+                return line[len(prefix):].strip()[:240]
+    return None
+
+
 COLORS = {
     "background": "#0b1117",
     "sidebar": "#101820",
@@ -1147,7 +1163,11 @@ class App(tk.Tk):
                 log.write(f"\nProcess exit code: {code}\n")
         except OSError:
             pass
-        self.status.set(f"{name} exited with code {code}. See Diagnostics for the launch log.")
+        detail = launch_failure_detail(log_path) if code else None
+        if detail:
+            self.status.set(f"{name} could not start: {detail} See Diagnostics for the launch log.")
+        else:
+            self.status.set(f"{name} exited with code {code}. See Diagnostics for the launch log.")
 
     def show_log(self):
         if self.last_log is None:

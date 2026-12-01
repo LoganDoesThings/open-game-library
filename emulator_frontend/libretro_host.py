@@ -199,7 +199,8 @@ class Host:
 
     def environment(self, cmd, data):
         try:
-            if cmd == 6 and data:  # RETRO_ENVIRONMENT_SET_MESSAGE
+            if cmd in (6, 60) and data:  # legacy and extended core messages
+                # Both message structures begin with the same message pointer.
                 message = C.cast(data, C.POINTER(CoreMessage)).contents.message
                 if message:
                     print('Core message:', message.decode(errors='replace'), flush=True)

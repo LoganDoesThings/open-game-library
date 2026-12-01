@@ -44,10 +44,21 @@ def prepare_launch(game, bridge, root, *, platform=None):
         capabilities = json.loads(result.stdout)
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         raise ValueError(f'Could not query the XValkyrie bridge: {exc}') from exc
-    if not isinstance(capabilities, dict) or capabilities.get('protocol') != 1:
+    if (not isinstance(capabilities, dict) or type(capabilities.get('protocol')) is not int
+            or capabilities['protocol'] != 1):
         raise ValueError('The XValkyrie bridge protocol is incompatible.')
     if capabilities.get('execution') is not True:
         raise ValueError('This bridge was built for inspection only; experimental execution is unavailable.')
+    if capabilities.get('preflight') is not True:
+        raise ValueError('Rebuild the XValkyrie bridge: native title preflight is required.')
+    try:
+        result = subprocess.run([str(bridge), 'preflight', str(game)], capture_output=True,
+                                text=True, timeout=30, check=False)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValueError(f'Could not preflight the Xbox One title: {exc}') from exc
+    if result.returncode != 0:
+        detail = (result.stdout + '\n' + result.stderr).strip()[-4096:]
+        raise ValueError(f'Xbox One title preflight rejected the input: {detail}')
     identity = hashlib.sha256(os.fsencode(str(game))).hexdigest()[:20]
     storage = root / 'xbox-one' / identity
     return {'command': [str(bridge), 'experimental-run', str(game), str(storage)],

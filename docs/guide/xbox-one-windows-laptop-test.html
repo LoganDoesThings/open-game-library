@@ -8,7 +8,7 @@
 <a class="top-link" href="https://github.com/LoganDoesThings/open-game-library">GitHub <span aria-hidden="true">↗</span></a></div></header>
 <details class="mobile-nav"><summary>Browse documentation <span aria-hidden="true">⌄</span></summary><nav aria-label="Mobile documentation navigation"><a class="overview-link" href="../index.html">Overview</a><div class="nav-group"><p>Start here</p><a href="../guide/getting-started.html">Getting started</a><a href="../guide/console-support.html">Console support</a><a href="../guide/package-validation.html">Package validation</a></div><div class="nav-group"><p>Set up your computer</p><a href="../guide/linux-distributions.html">Linux distributions</a><a href="../guide/windows-validation.html">Windows validation</a><a href="../guide/macos.html">macOS preview</a><a href="../guide/console-setup.html">Console setup</a></div><div class="nav-group"><p>Using Savepoint</p><a href="../guide/controller-support.html">Controllers</a><a href="../guide/performance.html">Performance</a><a href="../guide/nintendo-3ds-testing.html">Nintendo 3DS</a><a href="../guide/ds-test.html">Nintendo DS testing</a><a href="../guide/wii-test.html">Wii testing</a></div><div class="nav-group"><p>Modern systems</p><a href="../guide/modern-consoles.html">Modern console status</a><a href="../guide/xbox-engine-path.html">Xbox engineering</a><a href="../guide/xvalkyrie-bridge.html">Xbox One bridge</a><a href="../guide/xbox-one-windows-laptop-test.html" class="active" aria-current="page">Windows laptop test</a><a href="../guide/modern-console-inspection.html">Modern file inspection</a><a href="../guide/modern-console-smoke-test.html">Modern console tests</a><a href="../guide/ps5-xbox-one-research.html">PS5 and Xbox One research</a></div><div class="nav-group"><p>Project</p><a href="../guide/ROADMAP.html">Roadmap</a><a href="../guide/open-console-test-content.html">Open test content</a><a href="../guide/windows-package-validation.html">Windows package history</a><a href="../guide/retroarch-comparison.html">RetroArch comparison</a></div></nav></details>
 <div class="layout"><aside class="sidebar"><div class="sidebar-inner"><div class="sidebar-label">DOCUMENTATION <span>01 / 01</span></div><nav aria-label="Documentation navigation"><a class="overview-link" href="../index.html">Overview</a><div class="nav-group"><p>Start here</p><a href="../guide/getting-started.html">Getting started</a><a href="../guide/console-support.html">Console support</a><a href="../guide/package-validation.html">Package validation</a></div><div class="nav-group"><p>Set up your computer</p><a href="../guide/linux-distributions.html">Linux distributions</a><a href="../guide/windows-validation.html">Windows validation</a><a href="../guide/macos.html">macOS preview</a><a href="../guide/console-setup.html">Console setup</a></div><div class="nav-group"><p>Using Savepoint</p><a href="../guide/controller-support.html">Controllers</a><a href="../guide/performance.html">Performance</a><a href="../guide/nintendo-3ds-testing.html">Nintendo 3DS</a><a href="../guide/ds-test.html">Nintendo DS testing</a><a href="../guide/wii-test.html">Wii testing</a></div><div class="nav-group"><p>Modern systems</p><a href="../guide/modern-consoles.html">Modern console status</a><a href="../guide/xbox-engine-path.html">Xbox engineering</a><a href="../guide/xvalkyrie-bridge.html">Xbox One bridge</a><a href="../guide/xbox-one-windows-laptop-test.html" class="active" aria-current="page">Windows laptop test</a><a href="../guide/modern-console-inspection.html">Modern file inspection</a><a href="../guide/modern-console-smoke-test.html">Modern console tests</a><a href="../guide/ps5-xbox-one-research.html">PS5 and Xbox One research</a></div><div class="nav-group"><p>Project</p><a href="../guide/ROADMAP.html">Roadmap</a><a href="../guide/open-console-test-content.html">Open test content</a><a href="../guide/windows-package-validation.html">Windows package history</a><a href="../guide/retroarch-comparison.html">RetroArch comparison</a></div></nav><div class="sidebar-bottom"><span class="status-dot"></span> EARLY DEVELOPMENT</div></div></aside>
-<main id="main" class="main-content"><details class="mobile-outline"><summary>On this page</summary><div class="outline-title">ON THIS PAGE</div><div class="toc"><ul><li><a href="#prepare">Prepare</a></li><li><a href="#test-sequence">Test sequence</a></li></ul></div></details><div class="breadcrumb"><a href="../index.html">DOCUMENTATION</a><span>/</span>WINDOWS LAPTOP TEST</div><article class="article"><h1 id="xbox-one-bridge-windows-laptop-test">Windows laptop test</h1><p class="page-summary">Run the Xbox One bridge preflight.</p><p>This is a development check for Savepoint's optional XValkyrie bridge. The
+<main id="main" class="main-content"><details class="mobile-outline"><summary>On this page</summary><div class="outline-title">ON THIS PAGE</div><div class="toc"><ul><li><a href="#prepare">Prepare</a></li><li><a href="#test-sequence">Test sequence</a></li><li><a href="#december-1-windows-validation">December 1 Windows validation</a></li></ul></div></details><div class="breadcrumb"><a href="../index.html">DOCUMENTATION</a><span>/</span>WINDOWS LAPTOP TEST</div><article class="article"><h1 id="xbox-one-bridge-windows-laptop-test">Windows laptop test</h1><p class="page-summary">Run the Xbox One bridge preflight.</p><p>This is a development check for Savepoint's optional XValkyrie bridge. The
 normal Play button does not launch Xbox One titles. A successful build or
 preflight does not demonstrate game execution.</p>
 <h2 id="prepare">Prepare</h2>
@@ -29,14 +29,16 @@ linked from <code>docs/xvalkyrie-bridge.md</code>.</p>
 <li>Build the bridge by following the workflow's configure and build steps.
    Normalize Windows paths passed to CMake to forward slashes as in the workflow.</li>
 <li>Run <code>savepoint-xvalkyrie-bridge.exe capabilities</code> and confirm protocol 1 and
-   <code>execution: true</code>. Run <code>inspect</code> on a small synthetic malformed PE and
+   <code>execution: true</code> and <code>preflight: true</code>. Run <code>inspect</code> on a small synthetic malformed PE and
    confirm it reports an invalid image. These steps do not execute a title.</li>
 <li>If a trusted compatible unpacked title executable or manifest is available,
    first run the Savepoint worker without <code>--execute</code>:
    <code>python -m emulator_frontend.xbox_one_backend --bridge PATH_TO_BRIDGE_EXE --game PATH_TO_TITLE</code>.
    Use a separate Windows user-data directory for the experiment. A successful
-   response means only that input validation passed; it does not establish
-   compatibility or run the game. XVC/XVD packages are not supported.</li>
+   response means that XValkyrie classified it as an Xbox One candidate with
+   a statically resolved import plan; it does not establish compatibility or
+   run the game. Older bridges without <code>preflight: true</code> must be rebuilt.
+   XVC/XVD packages are not supported.</li>
 <li>Only after reviewing the specific title and the execution boundary, a
    separate authorized execution trial may use <code>--execute</code>. XValkyrie's guest
    code executes without a security sandbox; a separate process and offline
@@ -46,5 +48,23 @@ linked from <code>docs/xvalkyrie-bridge.md</code>.</p>
 </ol>
 <p>Record Windows version, hardware, Savepoint commit, XValkyrie revision and
 sanitized logs with the result. Do not mark Xbox One playable based on a build,
-capability response, or preflight alone.</p></article><footer class="doc-footer"><span>PROJECT SAVEPOINT <span class="footer-slash">/</span> DOCUMENTATION</span><a href="https://github.com/LoganDoesThings/open-game-library/blob/main/README.md">View on GitHub ↗</a></footer></main>
-<aside class="page-outline" aria-label="On this page"><div class="outline-title">ON THIS PAGE</div><div class="toc"><ul><li><a href="#prepare">Prepare</a></li><li><a href="#test-sequence">Test sequence</a></li></ul></div></aside></div></body></html>
+capability response, or preflight alone.</p>
+<h2 id="december-1-windows-validation">December 1 Windows validation</h2>
+<p>The existing pinned XValkyrie checkout was rebuilt successfully on Windows 11
+x64 build 28120 using Visual Studio 2022 and CMake 4.4.5. The laptop has a Ryzen
+7 3700U and AMD Radeon graphics (driver 31.0.21923.14000). The new <code>preflight</code>
+command never invokes the execution runtime and returns nonzero unless the
+upstream classifier identifies a runnable Xbox One target. <code>inspect</code> retains
+its existing informational exit behavior.</p>
+<p>All nine worker/native tests passed, including actual native rejection of a
+four-byte MZ executable with a Unicode filename, an invalid manifest, and the
+Python Windows executable. Rejected worker preflight did not create storage.
+The source suite passed 74 tests with five skipped when the optional native
+bridge test was enabled. No guest code was executed. Missing-import rejection
+and positive real-title readiness still need title-specific native fixtures;
+mocked worker success tests are not game compatibility evidence.</p>
+<p>Local output is under <code>dist/xbox-one-laptop-test/bridge/</code>, with a report in
+<code>dist/xbox-one-laptop-test/RESULTS.md</code>. It is a separate experimental build,
+not bundled in the Windows app ZIP or published as a release. A trusted,
+compatible unpacked title is required before the next execution trial.</p></article><footer class="doc-footer"><span>PROJECT SAVEPOINT <span class="footer-slash">/</span> DOCUMENTATION</span><a href="https://github.com/LoganDoesThings/open-game-library/blob/main/README.md">View on GitHub ↗</a></footer></main>
+<aside class="page-outline" aria-label="On this page"><div class="outline-title">ON THIS PAGE</div><div class="toc"><ul><li><a href="#prepare">Prepare</a></li><li><a href="#test-sequence">Test sequence</a></li><li><a href="#december-1-windows-validation">December 1 Windows validation</a></li></ul></div></aside></div></body></html>

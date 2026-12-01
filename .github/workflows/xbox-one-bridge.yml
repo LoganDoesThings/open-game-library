@@ -57,7 +57,7 @@ jobs:
           $raw = & $bridge capabilities
           if ($LASTEXITCODE -ne 0) { throw 'Bridge capabilities command failed.' }
           $capabilities = $raw | ConvertFrom-Json
-          if ($capabilities.protocol -ne 1 -or $capabilities.inspection -ne $true -or $capabilities.execution -ne $true) {
+          if ($capabilities.protocol -ne 1 -or $capabilities.inspection -ne $true -or $capabilities.execution -ne $true -or $capabilities.preflight -ne $true) {
             throw 'Bridge advertised unexpected capabilities.'
           }
           $fixture = Join-Path $env:RUNNER_TEMP 'malformed-xbox.exe'
@@ -65,5 +65,8 @@ jobs:
           $result = (& $bridge inspect $fixture | Out-String)
           if ($LASTEXITCODE -ne 0) { throw 'Bridge inspection failed unexpectedly.' }
           if ($result -notmatch 'invalid image|unreadable') { throw 'Malformed executable was not rejected as expected.' }
+          $env:SAVEPOINT_XBOX_ONE_BRIDGE = $bridge
+          python -m unittest discover -s tests -p test_xbox_one_backend.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Native bridge preflight tests failed.' }
           Write-Host 'Windows bridge built; capabilities and malformed-input inspection passed.'
           Write-Host 'No guest code or game was executed.'

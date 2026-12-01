@@ -5,6 +5,16 @@ handoff: use it with `PROJECT-FILES.md`, `README.md`, and the private journal
 copies described there. Do not use old extracted source snapshots as the
 canonical project.
 
+## December 1: Xbox One native preflight
+
+Xbox One bridge follow-up: rebuilt the pinned Windows bridge with native
+`preflight FILE` support. The worker now requires that capability and a successful
+Xbox One candidate classification before reporting readiness. Nine worker/native
+tests passed; full Windows suite: 74 passed, five skipped with the native bridge
+enabled. No guest code ran. See `docs/xbox-one-windows-laptop-test.md`; the local
+bridge and report are in `dist/xbox-one-laptop-test/`. Existing bridge binaries
+must be rebuilt for the updated worker. Real title execution remains pending.
+
 ## December 1: PS4 core investigation
 
 - Windows follow-up: AVX2 is available on the Ryzen 7 3700U laptop and Vulkan

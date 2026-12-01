@@ -34,7 +34,7 @@ static std::filesystem::path resolve_title_entry(const std::filesystem::path &pa
     return entry;
 }
 
-static int inspect(const std::filesystem::path &path) {
+static int inspect(const std::filesystem::path &path, bool require_candidate = false) {
     try {
         if (is_title_manifest(path)) (void)resolve_title_entry(path);
         const auto result = xv::launch_title(path);
@@ -50,6 +50,12 @@ static int inspect(const std::filesystem::path &path) {
         }
         std::cout << "\n" << result.detail << "\n";
         std::cout << "Preflight does not execute, decrypt, or validate a game.\n";
+        if (require_candidate &&
+            (result.status != xv::LaunchStatus::runnable || !result.target ||
+             *result.target != xv::Target::durango)) {
+            std::cerr << "Not an Xbox One execution candidate; no guest code ran.\n";
+            return 2;
+        }
         return 0;
     } catch (const std::exception &e) {
         std::cerr << "XValkyrie preflight failed: " << e.what() << "\n";
@@ -60,9 +66,9 @@ static int inspect(const std::filesystem::path &path) {
 
 static int capabilities() {
 #if defined(_WIN32) && defined(SAVEPOINT_XV_EXPERIMENTAL_EXECUTION)
-    std::cout << "{\"protocol\":1,\"inspection\":true,\"execution\":true,\"experimental\":true}\n";
+    std::cout << "{\"protocol\":1,\"inspection\":true,\"preflight\":true,\"execution\":true,\"experimental\":true}\n";
 #else
-    std::cout << "{\"protocol\":1,\"inspection\":true,\"execution\":false,\"experimental\":true}\n";
+    std::cout << "{\"protocol\":1,\"inspection\":true,\"preflight\":true,\"execution\":false,\"experimental\":true}\n";
 #endif
     return 0;
 }
@@ -98,6 +104,8 @@ static int experimental_run(const std::filesystem::path &path, const std::filesy
 #ifdef _WIN32
 int wmain(int argc, wchar_t **argv) {
     if (argc == 2 && std::wstring(argv[1]) == L"capabilities") return capabilities();
+    if (argc == 3 && std::wstring(argv[1]) == L"preflight")
+        return inspect(std::filesystem::path(argv[2]), true);
 #if defined(SAVEPOINT_XV_EXPERIMENTAL_EXECUTION)
     if (argc == 4 && std::wstring(argv[1]) == L"experimental-run")
         return experimental_run(std::filesystem::path(argv[2]), std::filesystem::path(argv[3]));
@@ -111,6 +119,8 @@ int wmain(int argc, wchar_t **argv) {
 #else
 int main(int argc, char **argv) {
     if (argc == 2 && std::string(argv[1]) == "capabilities") return capabilities();
+    if (argc == 3 && std::string(argv[1]) == "preflight")
+        return inspect(std::filesystem::path(argv[2]), true);
     if (argc != 3 || std::string(argv[1]) != "inspect") {
         std::cerr << "Usage: savepoint-xvalkyrie-bridge inspect FILE\n";
         return 2;

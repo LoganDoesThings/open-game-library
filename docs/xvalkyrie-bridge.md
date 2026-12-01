@@ -38,6 +38,15 @@ python -m emulator_frontend.xbox_one_backend --bridge PATH_TO_BRIDGE_EXE --game 
 
 The harness requires a bridge that advertises protocol 1 and experimental execution. Its explicit `--execute` flag requests a real launch; do not use it until the Windows build has been reviewed and tested. This is not enabled in the normal Savepoint UI or distributed as a prebuilt Windows backend.
 
+The worker now also requires `preflight: true` and invokes the native
+`preflight FILE` command before reporting readiness or constructing an execution
+trial. The command requires an Xbox One target and an upstream runnable import
+plan; malformed files, unknown/other targets and unresolved imports are rejected.
+Older bridge binaries must be rebuilt. This check does not execute guest code,
+prove compatibility, or prevent the title files changing before execution.
+The execution path still re-reads and checks its executable. The December 1
+Windows rebuild and negative native tests passed; no real title was run.
+
 The manually triggered **Experimental Xbox One bridge check** GitHub Actions
 workflow builds this pinned Windows bridge, runs the worker validation tests,
 checks its capability response, and inspects a synthetic malformed executable.

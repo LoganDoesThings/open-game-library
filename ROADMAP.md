@@ -13,14 +13,26 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 - [x] Basic hardware detection, display controls, and validated DeSmuME thread and 3D resolution settings.
 - [x] Prepare documented candidate-core system directories and import selected firmware without overwriting existing files; presence is not compatibility validation.
 - [x] Synthetic core test for frame output and save RAM reload; rejects mismatched save sizes.
+- [x] Stacked and side-by-side DS/3DS display, window fitting, and pointer mapping for supported cores.
+- [x] Azahar 3DS homebrew reached screens and exited cleanly; one synthetic lower-screen touch was verified. Commercial gameplay remains unverified.
 
 ## Next priorities
+
+1. Test 3DS and Wii interactively: physical mouse input, audio, saving and
+   reload, plus longer sessions. Provide non-destructive virtual SD setup for
+   Wii homebrew. A decrypted 3DS title is needed for the pending Omega Ruby test.
+2. Rebuild and validate Windows/Linux packages, review third-party distribution
+   licenses, and test on real Windows/macOS devices as available.
+3. Continue Xbox One bridge preflight and a trusted compatible Windows title
+   trial; Xbox One normal Play remains disabled until validated.
+4. Resume physical controller testing and per-game input profiles after the
+   game-launch foundations are stable.
 
 ### Newer consoles
 
 - [ ] Implement and validate libretro hardware contexts, core options, firmware and writable storage required by experimental PS3, PS4, original Xbox, and Xbox 360 cores.
 - [x] Identify experimental PS5 and Xbox One projects and document their integration and hardware limits.
-- [ ] Complete the Windows laptop Xbox One bridge preflight: finish the pending Visual Studio 2022 Build Tools install, build the pinned bridge, and verify its capability and malformed-input checks. Do not treat preflight as gameplay validation.
+- [ ] Complete the Windows laptop Xbox One bridge preflight and test a trusted compatible unpacked title. The pinned bridge and synthetic checks passed in Windows CI; laptop gameplay remains unverified.
 - [ ] Prototype a native PS5 backend on compatible hardware and investigate a viable Linux Xbox One backend; both entries remain library-only.
 - [ ] Validate real games, controller support, licensing, and Linux performance separately for each system.
 
@@ -42,7 +54,7 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 
 ### More devices
 
-- [ ] Test Windows and macOS on real devices and in CI; the standalone host is currently Linux-tested only.
+- [ ] Test real cores and gameplay on Windows and macOS; Windows package startup and synthetic execution and selected macOS source CI already passed.
 - [ ] Create installers and platform packages; evaluate signing and updates.
 - [ ] Expand GPU detection and add measured, per-game performance profiling and recommendations.
 

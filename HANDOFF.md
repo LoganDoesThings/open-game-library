@@ -58,7 +58,7 @@ canonical project.
   GameCube homebrew regression run completed 120 frames. These do not establish
   interactive gameplay. The isolated SD image is a test artifact; this setup is
   not automatically provisioned by the application.
-- The full local suite reported 58 passed, 2 skipped and 11 subtests passed.
+- The latest local suite reported 66 passed, 2 skipped and 11 subtests passed.
   Screenshots and logs are in the ignored `.savepoint-private/validation/`
   directory. Test content and cores remain user-local.
 
@@ -109,8 +109,8 @@ vulnerability reporting is enabled for this repository; use **Security** >
 
 Local checks on the latest source:
 
-- `python3 -m pytest -ra`: 56 passed, 3 skipped. Skips require a graphical
-  desktop or optional RPS5E/XValkyrie integrations.
+- `python3 -m pytest -q`: 66 passed, 2 skipped, 11 subtests passed at the
+  December 1 validation. Skips cover optional native adapters.
 - Python byte-compilation, shell syntax for Linux/macOS launch scripts, and
   YAML parsing for all four GitHub workflows passed.
 - The local Windows ZIP passed its stored SHA-256 and ZIP integrity checks.

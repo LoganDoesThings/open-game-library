@@ -12,9 +12,9 @@ experiments in this project, not every game or platform.
 | Game Boy Color | Library and compatible-core path; real-game play not validated here. |
 | Game Boy Advance | Library and compatible-core path; real-game play not validated here. |
 | Nintendo DS | DeSmuME reached the Pokémon SoulSilver introduction; gameplay and saves need testing. |
-| Nintendo 3DS | Library and candidate-core path; games and hardware requirements not validated. |
+| Nintendo 3DS | Azahar ran homebrew with both screens; a simulated touch worked. Commercial games, physical mouse input, audio and saves remain unverified. |
 | Nintendo GameCube | Library and candidate-core path; real-game play not validated here. |
-| Nintendo Wii | A compatible core reached Brawl's save prompt; gameplay and saves need testing. |
+| Nintendo Wii | Dolphin reached Brawl's save prompt and a homebrew menu with a prepared virtual SD card; gameplay and saves need testing. |
 | Nintendo Switch | Library only; launching disabled. |
 | PlayStation 3 | A homebrew application reached its main screen; commercial games and controls not validated. |
 | PlayStation 4 | Library and experimental candidate-core path; games not validated. |
@@ -24,7 +24,8 @@ experiments in this project, not every game or platform.
 | Xbox One | Library and file inspection only; launching disabled. |
 
 Windows package startup and a synthetic core were tested on Windows 11; real
-console cores and games were not. macOS is untested. Keyboard and SDL joystick
+console cores and games were not. macOS source CI passed on selected runners;
+real hardware, GUI and games are untested. Keyboard and SDL joystick
 input and basic remapping are connected to the host, but physical controllers
 and their behavior in real games still need validation. See [getting started](getting-started.md),
 [modern systems](modern-consoles.md), and [Xbox engineering notes](xbox-engine-path.md).

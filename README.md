@@ -16,6 +16,8 @@ One simple library for games from different systems, with interchangeable libret
 
 The same flowchart appears on the [documentation site](https://logandoesthings.github.io/open-game-library/#architecture). The [console support list](docs/console-support.md) explains which systems are currently just library categories and which have only had limited startup tests.
 
+For the latest dual-screen, 3DS homebrew and encrypted-game findings, see the [Nintendo 3DS testing guide](docs/nintendo-3ds-testing.md).
+
 | Area | Current prototype |
 | :--- | :--- |
 | **Library** | Add individual games and folders, search, favorite, and run games. |

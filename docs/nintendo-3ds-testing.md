@@ -1,0 +1,35 @@
+# Nintendo 3DS: setup and testing
+
+Savepoint runs compatible third-party libretro cores; the tests below used
+Azahar 2127.1 on Linux. The core and games are not bundled. A successful
+homebrew frame test does not establish compatibility with commercial games.
+
+In Settings, choose **DS / 3DS screen layout** to display the two screens
+stacked or side by side, then relaunch the game. Pointer clicks are mapped to
+the displayed frame. Azahar homebrew displayed both screens in both layouts,
+and one simulated lower-screen touch was observed. Physical mouse input,
+audio, saves and longer gameplay still require testing.
+
+Super Haxagon 3.9.1 uses a game-specific emulator-name check that can enable
+an incompatible wide mode on Azahar, clipping the title. A locally modified
+homebrew copy was tested with the game detecting Azahar; this does not imply
+a general fix for every game. Game binaries are not included in this project.
+
+## Encrypted games
+
+If Azahar reports that a game is encrypted, the file's extension or download
+label does not establish that it is decrypted. The project tested one Omega
+Ruby image, but Azahar rejected it as encrypted; no game frame was rendered.
+Savepoint logs the core message and shows it in the launch status on failure.
+
+To provide a usable image, follow [Azahar's game-dumping guide](https://github.com/azahar-emu/azahar/wiki/Dumping-Games)
+using your own 3DS and game, and check the resulting format against that guide.
+The [GodMode9 guide](https://3ds.hacks.guide/dumping-titles-and-game-cartridges)
+explains cartridge and installed-title dumps. Console-specific keys and system
+files are not included or redistributed. Savepoint has no validated automatic
+3DS decryption or key-import flow. Keep original dumps and saves backed up;
+do not share private keys in logs or commit them to Git.
+
+After importing a compatible decrypted title into Savepoint, select the Azahar
+core, launch the game and inspect Diagnostics for any core message. Test input,
+audio, saving and reload separately before considering that title playable.

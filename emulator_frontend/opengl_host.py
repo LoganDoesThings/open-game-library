@@ -162,10 +162,15 @@ class OpenGLHost:
                 start = y * width * 4
                 out.write(bytes(pixels[start + x] for x in range(width * 4) if x % 4 != 3))
 
+    def notify_context_destroy(self):
+        if self.context and self.ready and self.request.context_destroy:
+            C.CFUNCTYPE(None)(self.request.context_destroy)()
+        self.ready = False
+
     def close(self, notify_core=True):
         if self.context:
-            if notify_core and self.ready and self.request.context_destroy:
-                C.CFUNCTYPE(None)(self.request.context_destroy)()
+            if notify_core:
+                self.notify_context_destroy()
             if self.depth_buffer.value and hasattr(self, 'delete_renderbuffers'):
                 self.delete_renderbuffers(1, C.byref(self.depth_buffer))
             if self.texture.value and hasattr(self, 'delete_textures'):

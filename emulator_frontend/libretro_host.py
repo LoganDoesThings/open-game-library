@@ -461,6 +461,11 @@ class Host:
             if self.loaded:
                 if self.save_writes_allowed:
                     self.write_save()
+                # Hardware cores may need their live graphics state when they
+                # receive context_destroy. Notify before unloading the game,
+                # but keep the actual GL context alive until unload completes.
+                if self.hardware:
+                    self.hardware.notify_context_destroy()
                 self.core.retro_unload_game()
             if self.vulkan:
                 if self.vulkan_started and self.hardware_request.context_destroy:

@@ -14,6 +14,26 @@ from emulator_frontend.vulkan_core import NegotiationV1
 
 
 class LibretroHostTests(unittest.TestCase):
+    def test_opengl_context_destroy_precedes_unload_and_context_release(self):
+        from unittest.mock import Mock
+        host = object.__new__(Host)
+        events = []
+        host.loaded = True
+        host.save_writes_allowed = True
+        host.write_save = lambda: events.append('save')
+        host.hardware = Mock()
+        host.hardware.notify_context_destroy.side_effect = lambda: events.append('context_destroy')
+        host.hardware.close.side_effect = lambda: events.append('context_release')
+        host.core = Mock()
+        host.core.retro_unload_game.side_effect = lambda: events.append('unload')
+        host.core.retro_deinit.side_effect = lambda: events.append('deinit')
+        host.initialized = True
+        host.vulkan = host.gamepad = host.window = host.texture = host.renderer = None
+        host.audio_device = 0
+        host.s = Mock()
+        host.close()
+        self.assertEqual(events, ['save', 'context_destroy', 'unload', 'context_release', 'deinit'])
+
     def test_vulkan_hardware_request_requires_opt_in_and_reset_callback(self):
         host = object.__new__(Host)
         host.experimental_vulkan = False

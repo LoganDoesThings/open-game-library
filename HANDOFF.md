@@ -5,6 +5,25 @@ handoff: use it with `PROJECT-FILES.md`, `README.md`, and the private journal
 copies described there. Do not use old extracted source snapshots as the
 canonical project.
 
+## December 1: 3DS and Wii investigation
+
+- Savepoint now notifies an OpenGL core of context destruction before unloading
+  its game, while retaining the actual GL context until unload completes. This
+  fixes a reproducible Azahar 2127.1 shutdown segfault on the local NVIDIA
+  Linux desktop: Super Haxagon ran 300 frames and exited normally. Its captured
+  image appears cropped, and input, audio, saves and commercial games remain
+  unverified. This is not a general 3DS gameplay certification.
+- Pingus Wii stalled without its data on Dolphin's virtual SD card. With a
+  separate test data directory and its distribution's `apps/pingus` files
+  copied into the virtual SD image, it reached its main menu, rendered 120
+  frames, and exited normally. EasingDemo also completed 120 frames, and a
+  GameCube homebrew regression run completed 120 frames. These do not establish
+  interactive gameplay. The isolated SD image is a test artifact; this setup is
+  not automatically provisioned by the application.
+- The full local suite reported 58 passed, 2 skipped and 11 subtests passed.
+  Screenshots and logs are in the ignored `.savepoint-private/validation/`
+  directory. Test content and cores remain user-local.
+
 ## Canonical checkout
 
 - Repository: `https://github.com/LoganDoesThings/open-game-library`
@@ -77,8 +96,8 @@ targets.
 | GB / GBC / GBA | mGBA completed 120 frames for each homebrew candidate. | Launch/render smoke only; not interactive gameplay. |
 | GameCube | Dolphin completed 120 frames with homebrew. | Launch/render smoke only. |
 | Xbox 360 | Xenia Edge completed 120 frames through the experimental Vulkan path. | Not gameplay validation. |
-| Nintendo 3DS | Azahar completed 120 frames and then crashed during unload. | Upstream teardown failure remains unresolved. |
-| Wii | Dolphin booted briefly, then the longer run stalled/timed out. | Data/layout and core behavior need investigation. |
+| Nintendo 3DS | Azahar completed 300 homebrew frames and exited cleanly after the OpenGL teardown fix. | Image appears cropped; gameplay, audio and saves unverified. |
+| Wii | Pingus reached its menu after supplying its data on an isolated virtual SD card; 120 frames completed. | SD setup is manual; gameplay, audio and saves unverified. |
 | Original Xbox | xemu rejected the tested ISO. | MCPX boot ROM and flash BIOS were absent; use only user-owned dumps. |
 | Nintendo DS / PlayStation 3 | Earlier 120-frame host runs passed. | Interactive input, sound, saves, and stability remain unverified. |
 | Switch / PS4 / PS5 / Xbox One | Library-only or experimental inspection/preflight. | No supported in-app gameplay path is established. |
@@ -108,8 +127,9 @@ frame-count tests as playable games.
 - `dist/` contains local package outputs and historical handoffs; it is ignored
   by Git and is not the canonical source. Check checksums before relying on any
   old package.
-- Continue by diagnosing Azahar's unload crash and the Wii stall, then run
-  interactive gameplay with authorized files in a real desktop session.
+- Investigate the apparent 3DS image crop, design non-destructive Wii virtual
+  SD setup, then run interactive gameplay with suitable files in a real desktop
+  session. Revalidate on other systems and cores after the OpenGL teardown change.
 - Validate physical controller models/transports on real OS hardware. Keep
   Linux distro and macOS claims limited to the exact tests completed.
 - Establish and test a deliberate glibc baseline before calling Linux

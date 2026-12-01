@@ -1,6 +1,6 @@
 # Savepoint project handoff
 
-Updated 2026-11-30 for the next Codex/Copilot session. This is a project-only
+Updated 2026-12-01 for the next Codex/Copilot session. This is a project-only
 handoff: use it with `PROJECT-FILES.md`, `README.md`, and the private journal
 copies described there. Do not use old extracted source snapshots as the
 canonical project.
@@ -9,9 +9,10 @@ canonical project.
 
 - Repository: `https://github.com/LoganDoesThings/open-game-library`
 - Branch: `main`
-- Source/status baseline validated for this handoff: `6c4aa55`
-  (`Publish verified platform smoke-test status`). This handoff update changes
-  documentation and local notes only.
+- Current `main`: `fdfe1bf` (`Add security reporting policy`). The code
+  validation results below are from `6c4aa55` (`Publish verified platform
+  smoke-test status`); all commits since then changed documentation or Git
+  configuration, not application source.
 - Canonical source lives in this Git checkout. Local outputs under `dist/` are
   not source and are ignored by Git.
 
@@ -37,10 +38,17 @@ Process separation is not a security sandbox.
   controller and platform boundaries.
 - Fixed macOS CI's Intel Homebrew Python link conflict and SDL2 library search
   path. Updated platform status pages and deployed them.
+- Added `SECURITY.md` and enabled GitHub private vulnerability reporting.
 
 Commits of particular interest: `30bdc1e` (Linux UI/core compatibility),
 `67c8750` (cross-platform/controller foundations), `aab4b3d` and `353505c`
 (macOS CI fixes), and `6c4aa55` (verified platform status).
+
+## Security reporting
+
+The public vulnerability policy is in `SECURITY.md`. GitHub private
+vulnerability reporting is enabled for this repository; use **Security** >
+**Report a vulnerability**, not a public issue, for unpatched vulnerabilities.
 
 ## Current validation
 

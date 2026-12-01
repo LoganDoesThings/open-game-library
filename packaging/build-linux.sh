@@ -66,5 +66,5 @@ for license in "$pyinstaller_dir"/../lib/python*/site-packages/pyinstaller-*.dis
 done
 rm -f "$project_dir/dist/Project-Savepoint-x86_64.AppImage" "$project_dir/dist/Project-Savepoint-linux-x86_64.zip"
 ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGETOOL" --runtime-file "$APPIMAGE_RUNTIME" "$build_dir/appdir" "$project_dir/dist/Project-Savepoint-x86_64.AppImage"
-(cd "$build_dir/zip" && zip -q -r "$project_dir/dist/Project-Savepoint-linux-x86_64.zip" Project-Savepoint)
+(cd "$build_dir/zip" && zip -q -9 -r "$project_dir/dist/Project-Savepoint-linux-x86_64.zip" Project-Savepoint)
 (cd "$project_dir/dist" && sha256sum Project-Savepoint-x86_64.AppImage Project-Savepoint-linux-x86_64.zip > SHA256SUMS.txt)

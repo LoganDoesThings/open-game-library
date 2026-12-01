@@ -13,6 +13,22 @@ SPEC.loader.exec_module(collect_licenses)
 
 
 class LicenseCollectionTests(unittest.TestCase):
+    def test_matches_package_library_directly_under_usr_lib(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            system_root = root / 'usr' / 'lib'
+            bundle = root / 'bundle' / 'libBLT.2.5.so.8.6'
+            source = system_root / bundle.name
+            bundle.parent.mkdir(parents=True)
+            source.parent.mkdir(parents=True)
+            bundle.write_bytes(b'BLT exact bytes')
+            source.write_bytes(b'BLT exact bytes')
+            packages, missing = collect_licenses.package_owners(
+                [bundle], f'tk8.6-blt2.5:amd64: {source}', roots=(system_root,)
+            )
+        self.assertEqual(packages, {'tk8.6-blt2.5'})
+        self.assertEqual(missing, set())
+
     def test_matches_the_exact_bundled_library_and_ignores_other_app_copies(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -10,6 +10,10 @@ import subprocess
 SYSTEM_LIBRARY_ROOTS = (
     Path('/lib/x86_64-linux-gnu'),
     Path('/usr/lib/x86_64-linux-gnu'),
+    # Some distro packages, including Ubuntu's Tk BLT extension, install
+    # directly under /usr/lib instead of the multiarch directory.
+    Path('/usr/lib'),
+    Path('/lib'),
 )
 
 

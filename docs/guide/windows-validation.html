@@ -8,7 +8,49 @@
 <a class="top-link" href="https://github.com/LoganDoesThings/open-game-library">GitHub <span aria-hidden="true">↗</span></a></div></header>
 <details class="mobile-nav"><summary>Browse documentation <span aria-hidden="true">⌄</span></summary><nav aria-label="Mobile documentation navigation"><a class="overview-link" href="../index.html">Overview</a><div class="nav-group"><p>Start here</p><a href="../guide/getting-started.html">Getting started</a><a href="../guide/console-support.html">Console support</a><a href="../guide/package-validation.html">Package validation</a></div><div class="nav-group"><p>Set up your computer</p><a href="../guide/linux-distributions.html">Linux distributions</a><a href="../guide/windows-validation.html" class="active" aria-current="page">Windows validation</a><a href="../guide/macos.html">macOS preview</a><a href="../guide/console-setup.html">Console setup</a></div><div class="nav-group"><p>Using Savepoint</p><a href="../guide/controller-support.html">Controllers</a><a href="../guide/performance.html">Performance</a><a href="../guide/nintendo-3ds-testing.html">Nintendo 3DS</a><a href="../guide/ds-test.html">Nintendo DS testing</a><a href="../guide/wii-test.html">Wii testing</a></div><div class="nav-group"><p>Modern systems</p><a href="../guide/modern-consoles.html">Modern console status</a><a href="../guide/xbox-engine-path.html">Xbox engineering</a><a href="../guide/xvalkyrie-bridge.html">Xbox One bridge</a><a href="../guide/xbox-one-windows-laptop-test.html">Windows laptop test</a><a href="../guide/modern-console-inspection.html">Modern file inspection</a><a href="../guide/modern-console-smoke-test.html">Modern console tests</a><a href="../guide/ps5-xbox-one-research.html">PS5 and Xbox One research</a></div><div class="nav-group"><p>Project</p><a href="../guide/ROADMAP.html">Roadmap</a><a href="../guide/open-console-test-content.html">Open test content</a><a href="../guide/windows-package-validation.html">Windows package history</a><a href="../guide/retroarch-comparison.html">RetroArch comparison</a></div></nav></details>
 <div class="layout"><aside class="sidebar"><div class="sidebar-inner"><div class="sidebar-label">DOCUMENTATION <span>01 / 01</span></div><nav aria-label="Documentation navigation"><a class="overview-link" href="../index.html">Overview</a><div class="nav-group"><p>Start here</p><a href="../guide/getting-started.html">Getting started</a><a href="../guide/console-support.html">Console support</a><a href="../guide/package-validation.html">Package validation</a></div><div class="nav-group"><p>Set up your computer</p><a href="../guide/linux-distributions.html">Linux distributions</a><a href="../guide/windows-validation.html" class="active" aria-current="page">Windows validation</a><a href="../guide/macos.html">macOS preview</a><a href="../guide/console-setup.html">Console setup</a></div><div class="nav-group"><p>Using Savepoint</p><a href="../guide/controller-support.html">Controllers</a><a href="../guide/performance.html">Performance</a><a href="../guide/nintendo-3ds-testing.html">Nintendo 3DS</a><a href="../guide/ds-test.html">Nintendo DS testing</a><a href="../guide/wii-test.html">Wii testing</a></div><div class="nav-group"><p>Modern systems</p><a href="../guide/modern-consoles.html">Modern console status</a><a href="../guide/xbox-engine-path.html">Xbox engineering</a><a href="../guide/xvalkyrie-bridge.html">Xbox One bridge</a><a href="../guide/xbox-one-windows-laptop-test.html">Windows laptop test</a><a href="../guide/modern-console-inspection.html">Modern file inspection</a><a href="../guide/modern-console-smoke-test.html">Modern console tests</a><a href="../guide/ps5-xbox-one-research.html">PS5 and Xbox One research</a></div><div class="nav-group"><p>Project</p><a href="../guide/ROADMAP.html">Roadmap</a><a href="../guide/open-console-test-content.html">Open test content</a><a href="../guide/windows-package-validation.html">Windows package history</a><a href="../guide/retroarch-comparison.html">RetroArch comparison</a></div></nav><div class="sidebar-bottom"><span class="status-dot"></span> EARLY DEVELOPMENT</div></div></aside>
-<main id="main" class="main-content"><details class="mobile-outline"><summary>On this page</summary><div class="outline-title">ON THIS PAGE</div><div class="toc"><ul><li><a href="#updated-source-package-validation-on-windows">Updated source package validation on Windows</a></li><li><a href="#windows-ui-refresh-package">Windows UI refresh package</a></li></ul></div></details><div class="breadcrumb"><a href="../index.html">DOCUMENTATION</a><span>/</span>WINDOWS VALIDATION</div><article class="article"><h1 id="windows-package-validation">Windows validation</h1><p class="page-summary">Understand Windows setup and validation boundaries.</p><p>The following results were reported in the Windows build handoff dated
+<main id="main" class="main-content"><details class="mobile-outline"><summary>On this page</summary><div class="outline-title">ON THIS PAGE</div><div class="toc"><ul><li><a href="#december-1-ps4-source-investigation">December 1 PS4 source investigation</a></li><li><a href="#updated-source-package-validation-on-windows">Updated source package validation on Windows</a></li><li><a href="#windows-ui-refresh-package">Windows UI refresh package</a></li></ul></div></details><div class="breadcrumb"><a href="../index.html">DOCUMENTATION</a><span>/</span>WINDOWS VALIDATION</div><article class="article"><h1 id="windows-package-validation">Windows validation</h1><p class="page-summary">Understand Windows setup and validation boundaries.</p><h2 id="december-1-ps4-source-investigation">December 1 PS4 source investigation</h2>
+<p>The Windows checkout was fast-forwarded to <code>ff4ea91</code>. The laptop runs Windows
+11 x64 build 28120 with a Ryzen 7 3700U. Windows
+<code>IsProcessorFeaturePresent(PF_AVX2_INSTRUCTIONS_AVAILABLE)</code> returned true.
+The AMD Radeon driver is 31.0.21923.14000; Savepoint's Vulkan probe reported
+Vulkan 1.3.260. These checks do not establish PS4 compatibility.</p>
+<p>The <a href="https://github.com/WizzardSK/shadps4-libretro/releases/tag/libretro-test">upstream shadPS4 libretro release</a>
+Windows x64 ZIP matched GitHub's published SHA-256:
+<code>75cdabffd977b9f14f4fe61ff6103a6baac5bb20cf2a9dd823b133b1fcc1d645</code>.
+The DLL identifies itself as shadPS4 0.20.1 WIP, revision
+<code>6dacacb2da0f46b98e97fea71e068e1679ac7e1f</code>. It loaded successfully.
+The <a href="https://github.com/kalaposfos13/ps4-homebrew-base/releases/tag/avplayer-0.02">developer-published AvPlayer 0.02 homebrew</a>
+folder archive <code>KALA00009.zip</code> matched the published SHA-256
+<code>a1b7e30ce0c15cc8b64540767bffa11b2070722292b4cd142126a36b38d2fc6b</code>.
+Its <code>eboot.bin</code> was used with an isolated profile, without downloaded firmware
+or extra system modules. Third-party files and private logs remain outside Git.</p>
+<ul>
+<li>A 120-host-frame run exited zero, but its 1920x1080 capture was entirely black.</li>
+<li>A longer run requested 1800 host frames with a 60-second timeout. It stopped
+  after 379 frames when the core reported an unexpected emulator exit
+  <code>-1073740791</code> (<code>0xC0000409</code>). Its capture was also entirely black. The Python
+  host exited zero because the core requested normal libretro shutdown.</li>
+<li>Windows Application Error evidence from this test window also recorded
+  <code>rundll32.exe_shadps4_libretro.dll</code>, exception <code>0xC0000005</code>, module offset
+  <code>0x7e20b</code>. The core's own log was empty. These observations do not identify
+  the native root cause; the event exception and reported exit code differ.</li>
+<li>An automated Tk integration run added and selected the core, selected a
+  homebrew library row, and invoked the real launch callback. It did not finish
+  within 45 seconds and its test-owned host was terminated. This was not a
+  manual mouse/controller gameplay test.</li>
+<li>Savepoint now retains the last core message in its final status even when
+  the host exits zero. Neutral wording also preserves informational messages
+  without labeling them failures. Regression tests cover both cases and normal
+  exits without messages.</li>
+<li>The final source suite ran 75 tests: 70 passed and 5 skipped. Skips cover
+  Linux-only integration and optional native adapters.</li>
+</ul>
+<p>No PS4 title image, interactive gameplay, audio, or persistence was verified.
+The next step is to diagnose the upstream Windows child-process crash with
+symbols or compare the same core/content in another libretro frontend before
+changing Savepoint's rendering path. No new Windows package was built for this
+investigation; existing ZIPs predate these source changes.</p>
+<p>The following results were reported in the Windows build handoff dated
 2026-11-29. They describe one experimental x86-64 package, not a compatibility
 claim for Windows in general or for any console.</p>
 <ul>
@@ -72,4 +114,4 @@ The source worker and bridge preflight checks do not prove Xbox One gameplay;
 no title was executed, and the normal Play action remains disabled for Xbox
 One. The package is not an Xbox One compatibility release. The redistribution
 review noted above remains outstanding.</p></article><footer class="doc-footer"><span>PROJECT SAVEPOINT <span class="footer-slash">/</span> DOCUMENTATION</span><a href="https://github.com/LoganDoesThings/open-game-library/blob/main/README.md">View on GitHub ↗</a></footer></main>
-<aside class="page-outline" aria-label="On this page"><div class="outline-title">ON THIS PAGE</div><div class="toc"><ul><li><a href="#updated-source-package-validation-on-windows">Updated source package validation on Windows</a></li><li><a href="#windows-ui-refresh-package">Windows UI refresh package</a></li></ul></div></aside></div></body></html>
+<aside class="page-outline" aria-label="On this page"><div class="outline-title">ON THIS PAGE</div><div class="toc"><ul><li><a href="#december-1-ps4-source-investigation">December 1 PS4 source investigation</a></li><li><a href="#updated-source-package-validation-on-windows">Updated source package validation on Windows</a></li><li><a href="#windows-ui-refresh-package">Windows UI refresh package</a></li></ul></div></aside></div></body></html>

@@ -7,6 +7,14 @@ canonical project.
 
 ## December 1: PS4 core investigation
 
+- Windows follow-up: AVX2 is available on the Ryzen 7 3700U laptop and Vulkan
+  reports 1.3.260. The upstream Windows shadPS4 DLL loads, but the tested
+  AvPlayer homebrew produced black frames and a native child-process crash;
+  the separate Tk launch was stopped after 45 seconds. Savepoint now surfaces
+  core messages after zero host exits. Windows suite: 70 passed, 5 skipped.
+  See `docs/windows-validation.md` and `WINDOWS-PS4-HANDOFF.md`. No PS4 gameplay
+  was demonstrated and no new ZIP was built during this investigation.
+
 - Tested the upstream shadPS4 libretro Linux x86-64 release with a dummy package.
   It exited with an illegal instruction before initialization on this desktop;
   the upstream build requires AVX2, which this i7-2600 does not report. The

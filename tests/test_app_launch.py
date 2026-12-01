@@ -49,6 +49,27 @@ class FakeInspectionApp:
 
 
 class LaunchTests(unittest.TestCase):
+    def test_core_message_survives_successful_host_exit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / 'launch.log'
+            for message in ('shadPS4: the emulator stopped unexpectedly (-1073740791)',
+                            'Game finished normally'):
+                with self.subTest(message=message):
+                    log.write_text('Core message: ' + message + '\nRan 379 frames.\n')
+                    app = SimpleNamespace(status=Value())
+                    App.check_process(app, SimpleNamespace(poll=lambda: 0), 'Test game', log)
+                    self.assertIn(message, app.status.value)
+                    self.assertIn('closed with a core message', app.status.value)
+                    self.assertNotIn('could not start', app.status.value)
+
+    def test_normal_exit_without_core_message(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / 'launch.log'
+            log.write_text('Ran 120 frames.\n')
+            app = SimpleNamespace(status=Value())
+            App.check_process(app, SimpleNamespace(poll=lambda: 0), 'Test game', log)
+            self.assertIn('exited with code 0', app.status.value)
+
     def test_launch_error_reports_core_reason_in_status(self):
         with tempfile.TemporaryDirectory() as directory:
             log = Path(directory) / 'launch.log'

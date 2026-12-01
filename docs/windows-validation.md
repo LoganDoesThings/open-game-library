@@ -1,5 +1,50 @@
 # Windows package validation
 
+## December 1 PS4 source investigation
+
+The Windows checkout was fast-forwarded to `ff4ea91`. The laptop runs Windows
+11 x64 build 28120 with a Ryzen 7 3700U. Windows
+`IsProcessorFeaturePresent(PF_AVX2_INSTRUCTIONS_AVAILABLE)` returned true.
+The AMD Radeon driver is 31.0.21923.14000; Savepoint's Vulkan probe reported
+Vulkan 1.3.260. These checks do not establish PS4 compatibility.
+
+The [upstream shadPS4 libretro release](https://github.com/WizzardSK/shadps4-libretro/releases/tag/libretro-test)
+Windows x64 ZIP matched GitHub's published SHA-256:
+`75cdabffd977b9f14f4fe61ff6103a6baac5bb20cf2a9dd823b133b1fcc1d645`.
+The DLL identifies itself as shadPS4 0.20.1 WIP, revision
+`6dacacb2da0f46b98e97fea71e068e1679ac7e1f`. It loaded successfully.
+The [developer-published AvPlayer 0.02 homebrew](https://github.com/kalaposfos13/ps4-homebrew-base/releases/tag/avplayer-0.02)
+folder archive `KALA00009.zip` matched the published SHA-256
+`a1b7e30ce0c15cc8b64540767bffa11b2070722292b4cd142126a36b38d2fc6b`.
+Its `eboot.bin` was used with an isolated profile, without downloaded firmware
+or extra system modules. Third-party files and private logs remain outside Git.
+
+- A 120-host-frame run exited zero, but its 1920x1080 capture was entirely black.
+- A longer run requested 1800 host frames with a 60-second timeout. It stopped
+  after 379 frames when the core reported an unexpected emulator exit
+  `-1073740791` (`0xC0000409`). Its capture was also entirely black. The Python
+  host exited zero because the core requested normal libretro shutdown.
+- Windows Application Error evidence from this test window also recorded
+  `rundll32.exe_shadps4_libretro.dll`, exception `0xC0000005`, module offset
+  `0x7e20b`. The core's own log was empty. These observations do not identify
+  the native root cause; the event exception and reported exit code differ.
+- An automated Tk integration run added and selected the core, selected a
+  homebrew library row, and invoked the real launch callback. It did not finish
+  within 45 seconds and its test-owned host was terminated. This was not a
+  manual mouse/controller gameplay test.
+- Savepoint now retains the last core message in its final status even when
+  the host exits zero. Neutral wording also preserves informational messages
+  without labeling them failures. Regression tests cover both cases and normal
+  exits without messages.
+- The final source suite ran 75 tests: 70 passed and 5 skipped. Skips cover
+  Linux-only integration and optional native adapters.
+
+No PS4 title image, interactive gameplay, audio, or persistence was verified.
+The next step is to diagnose the upstream Windows child-process crash with
+symbols or compare the same core/content in another libretro frontend before
+changing Savepoint's rendering path. No new Windows package was built for this
+investigation; existing ZIPs predate these source changes.
+
 The following results were reported in the Windows build handoff dated
 2026-11-29. They describe one experimental x86-64 package, not a compatibility
 claim for Windows in general or for any console.

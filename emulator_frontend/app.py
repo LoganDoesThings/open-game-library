@@ -1163,9 +1163,12 @@ class App(tk.Tk):
                 log.write(f"\nProcess exit code: {code}\n")
         except OSError:
             pass
-        detail = launch_failure_detail(log_path) if code else None
+        # A core may report a child-process failure and request normal shutdown,
+        # leaving the host with exit code zero (for example shadPS4 on Windows).
+        detail = launch_failure_detail(log_path)
         if detail:
-            self.status.set(f"{name} could not start: {detail} See Diagnostics for the launch log.")
+            outcome = 'could not start' if code else 'closed with a core message'
+            self.status.set(f"{name} {outcome}: {detail} See Diagnostics for the launch log.")
         else:
             self.status.set(f"{name} exited with code {code}. See Diagnostics for the launch log.")
 

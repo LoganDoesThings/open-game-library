@@ -19,6 +19,17 @@ Read `HANDOFF.md`, `PROJECT-FILES.md`, and `docs/windows-validation.md` as well.
 
 ## What has actually been tested
 
+Windows follow-up on December 1: the Ryzen 7 3700U laptop reports AVX2 and
+Vulkan 1.3.260. The verified upstream Windows core loads, but AvPlayer 0.02
+homebrew produced only black captures; the longer run reported a native
+emulator-child crash. An automated Tk launch was stopped after 45 seconds.
+Savepoint now preserves core messages even after a zero host exit. The suite
+passed 70 tests with 5 skipped. See `docs/windows-validation.md` for digests,
+exception evidence and limits. Local evidence is in the ignored
+`.savepoint-private/validation/2026-12-01-ps4-windows/` folder on the laptop.
+Next: diagnose the upstream child process or compare another libretro frontend
+with the exact core/content. No PS4 gameplay or new Windows ZIP is validated.
+
 - **PS4 gameplay has not been demonstrated in Savepoint**, on Windows or
   Linux. A placeholder package is not a game or a boot test.
 - On the Linux desktop, the upstream experimental

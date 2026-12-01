@@ -1,44 +1,52 @@
-<p align="center"><img src="assets/project-banner.svg" alt="Project Savepoint — a game library project" width="100%"></p>
+<p align="center">
+  <img src="assets/project-banner.svg" alt="Project Savepoint — one library, many systems" width="100%">
+</p>
 
-<p align="center"><strong>Your library. Your cores. Your own app.</strong><br>A Linux-first desktop frontend with an experimental standalone libretro host.</p>
+<p align="center"><strong>One library. Your choice of cores. Your games.</strong><br>
+A Linux-first desktop library and experimental standalone libretro host.</p>
 
-<p align="center"><a href="#getting-started">Getting started</a> &nbsp;·&nbsp; <a href="docs/linux-distributions.md">Linux distributions</a> &nbsp;·&nbsp; <a href="docs/macos.md">macOS preview</a> &nbsp;·&nbsp; <a href="ROADMAP.md">Roadmap</a> &nbsp;·&nbsp; <a href="PROJECT-FILES.md">Project file guide</a></p>
+<p align="center">
+  <a href="https://logandoesthings.github.io/open-game-library/">Documentation site</a> ·
+  <a href="#getting-started">Get started</a> ·
+  <a href="docs/console-support.md">Console status</a> ·
+  <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="https://github.com/LoganDoesThings/open-game-library/releases">Releases</a>
+</p>
 
-> **Early prototype.** Linux source installs are documented for Debian/Ubuntu, Fedora, and Arch families; distro CI smoke tests pass on selected images, not every listed distribution. Limited core frame tests are not full gameplay. Windows has an experimental package and macOS has a Homebrew source preview; neither is a supported general release.
+> **Early development:** Savepoint can launch selected third-party cores, but a successful startup is not a promise of playable games. Input, audio, saves and stability still need testing for each core and title. Switch, PS5 and Xbox One are library-only; normal game launch is disabled for them.
 
-## The idea
+## What is Savepoint?
 
-One simple library for games from different systems, with interchangeable libretro cores hosted by Savepoint itself. Newer PlayStation and Xbox entries are library categories with substantial emulation work still required. The project includes a small standalone host using SDL2 for a game window, audio, and basic input, with experimental desktop OpenGL support for compatible cores. Savepoint does **not** require RetroArch. Cores are third-party software and must be obtained separately; this repository does not contain cores, games, firmware, or BIOS files.
+Savepoint is a work-in-progress desktop app for organizing games and switching between compatible cores for each system. Its own host connects those cores to a window, audio, input and local save directories using SDL2. It does not need RetroArch or open a separate emulator application for its libretro path.
 
-## How everything connects
+Cores, games, firmware and BIOS files are **not included**. Use compatible files you have the right to use, and check each core's requirements and license separately. A separate host process is not a security sandbox.
 
-![Project Savepoint architecture flowchart: user files and devices go through the desktop UI to a separate libretro host, SDL2, a compatible core, and local app data](assets/savepoint-architecture.svg)
+| In the app | Current capabilities |
+| --- | --- |
+| **Library** | Import games or folders, search, favorite and scan for additions. |
+| **Cores** | Register and switch compatible libretro cores per system. Software rendering and desktop OpenGL are experimental; Xbox 360 has a limited experimental Vulkan path. |
+| **Displays & input** | Keyboard and SDL controller bindings, plus stacked or side-by-side DS/3DS screens and experimental mouse touch. Physical controllers need testing. |
+| **Saves & diagnostics** | Separate per-game data folders, exposed save RAM, and launch logs. Real-game save and reload behavior needs validation. |
+| **Console setup** | Prepare system folders and import selected user-provided firmware without overwriting existing files. |
+| **Performance** | Hardware information, display settings and selected DeSmuME options; automatic settings are starting points, not benchmarks. |
 
-The same flowchart appears on the [documentation site](https://logandoesthings.github.io/open-game-library/#architecture). The [console support list](docs/console-support.md) explains which systems are currently just library categories and which have only had limited startup tests.
+## Where it stands
 
-For the latest dual-screen, 3DS homebrew and encrypted-game findings, see the [Nintendo 3DS testing guide](docs/nintendo-3ds-testing.md).
+| Platform or system | Evidence so far |
+| --- | --- |
+| **Linux** | Primary development target. Selected distribution source-test images pass; AppImage and ZIP builds are experimental. |
+| **Windows** | An experimental x64 ZIP has passed build, checksum and packaged-host startup checks. Real games and devices need testing. |
+| **macOS** | Homebrew source preview and selected source CI checks. No tested desktop release. |
+| **DS / 3DS** | SoulSilver reached its intro; 3DS homebrew displayed both screens and received a simulated touch. Gameplay, audio and saves remain unverified. |
+| **GameCube / Wii** | Homebrew frame tests passed; Wii homebrew reached a menu with a prepared virtual SD card. Interactive gameplay and saves remain unverified. |
+| **Xbox 360 / PS3** | Limited Linux startup or homebrew tests; gameplay, audio, input and saves remain unverified. Xbox 360 uses an experimental Vulkan bridge. |
+| **Xbox One / PS5 / Switch** | Library entries and, for some formats, inspection only. Normal game launching is disabled. |
 
-| Area | Current prototype |
-| :--- | :--- |
-| **Library** | Add individual games and folders, search, favorite, and run games. |
-| **Cores** | Register and switch installed libretro core files for each system. The experimental host supports software frames and a limited desktop OpenGL path; other core APIs and Vulkan remain unfinished. |
-| **Input** | SDL joystick input for up to four players, configurable libretro button and keyboard mappings, and experimental mouse pointer input. Physical controllers and platform-specific mappings still need testing. |
-| **Save data** | The host provides per-game local directories and handles libretro save RAM when a core exposes it. DeSmuME save behavior needs actual gameplay testing; keep independent backups. |
-| **Console setup** | Prepare documented system folders and import selected user-provided firmware files, including optional DS and Game Boy BIOS files, without overwriting existing files. |
-| **Modern-console inspection** | Inspect XVD headers and optionally use RPS5E’s PS5 SELF header parser; neither feature runs games. |
-| **Performance** | Hardware information, automatic starting settings, display scaling, and supported DeSmuME 3D controls. |
-
-## Console support
-
-See the [console support list](docs/console-support.md) for each system and its current test status.
-
-## Documentation site
-
-Visit the [Savepoint documentation site](https://logandoesthings.github.io/open-game-library/) for setup, current platform status, features, and the roadmap. Its source is maintained in [`docs/`](docs/index.html).
+The full [console support list](docs/console-support.md) describes each category and its limits. The [3DS guide](docs/nintendo-3ds-testing.md) covers dual screens, the homebrew display workaround and encrypted content.
 
 ## Getting started
 
-You need Python 3.10+ with Tk, the SDL2 runtime, a compatible libretro core and your own game files.
+For a source install, you need Python 3.10 or newer with Tk, the SDL2 runtime, a compatible libretro core and your game files. On Ubuntu, install `python3-tk` if Tk is missing.
 
 ```bash
 git clone https://github.com/LoganDoesThings/open-game-library.git
@@ -46,31 +54,41 @@ cd open-game-library
 python3 -m emulator_frontend.app
 ```
 
-On Ubuntu, install `python3-tk` if Tk is missing. Add a game from **Library**, then add and select an appropriate core in **Cores**. The [setup guide](docs/getting-started.md) lists current controls, save locations, diagnostics, and limitations.
+1. In **Library**, select a system and add a game or folder.
+2. In **Cores**, select the same system, add a compatible core and choose **Use selected**.
+3. Return to **Library**, select the game and choose **Play selected**. Check **Diagnostics** if it fails to start.
 
-For package-manager commands and the current Linux distro test matrix, see
-[Linux installation and distro compatibility](docs/linux-distributions.md).
-The [macOS Homebrew source preview](docs/macos.md) is not a tested desktop
-release. See [controller connection and compatibility notes](docs/controller-support.md)
-for Xbox, DualShock 4, Switch, GameCube, and Wii controller details.
+See the [getting started guide](docs/getting-started.md) for controls, saves and troubleshooting, or the [Linux distribution guide](docs/linux-distributions.md) for installation details. Public packages are listed on [GitHub Releases](https://github.com/LoganDoesThings/open-game-library/releases); the newer alpha.3 packages are currently a draft pending redistribution review. A Windows ZIP contains an EXE **and supporting files** and must be extracted in full.
+
+<details>
+<summary><strong>How the pieces connect</strong></summary>
+
+![Architecture: Savepoint's library launches a separate core host that connects a compatible core to SDL and local data](assets/savepoint-architecture.svg)
+
+</details>
 
 ## What's next
 
-Physical controller testing, player assignments and per-game profiles, reliable save handling, broader core compatibility, hardware-accelerated rendering, and real platform testing are priorities. See the [roadmap](ROADMAP.md), [performance guide](docs/performance.md), [modern-console status](docs/modern-consoles.md), [Xbox engine path](docs/xbox-engine-path.md), [file inspection](docs/modern-console-inspection.md), [XValkyrie preflight](docs/xvalkyrie-bridge.md), [console setup](docs/console-setup.md), [DS test notes](docs/ds-test.md), and [Wii test notes](docs/wii-test.md). Linux packaging details are in the [build guide](packaging/README.md). See the [Rust and Python core-host experiment](benchmarks/README.md) for measured results and limitations.
+- Verify 3DS and Wii input, sound, saves and longer interactive sessions; make Wii virtual SD setup easier.
+- Validate packages on real devices and complete third-party redistribution review.
+- Continue Xbox One Windows bridge research and a trusted compatible title test.
+- Test physical controllers and add player assignments and per-game input profiles.
 
-## License
+See the [roadmap](ROADMAP.md) for the full list.
 
-Savepoint’s own code and documentation are available under the [MIT License](LICENSE). The optional RPS5E inspector is separately licensed under GPL-2.0-only; bundled dependencies and third-party cores have their own licenses. See [third-party notices](THIRD-PARTY-NOTICES.md).
+## Documentation
 
-## Security
+| Guide | What it covers |
+| --- | --- |
+| [Getting started](docs/getting-started.md) | Library, cores, controls, saves and logs |
+| [Console setup](docs/console-setup.md) · [Console status](docs/console-support.md) | System files, tested paths and limits |
+| [3DS testing](docs/nintendo-3ds-testing.md) · [Wii notes](docs/wii-test.md) | Dual screens, encrypted games and Wii tests |
+| [Controllers](docs/controller-support.md) · [Performance](docs/performance.md) | Input setup and available settings |
+| [Windows](docs/windows-validation.md) · [macOS](docs/macos.md) · [Linux](docs/linux-distributions.md) | Platform-specific setup and validation |
+| [Xbox engineering](docs/xbox-engine-path.md) · [Xbox One bridge](docs/xvalkyrie-bridge.md) | Experimental modern-console work |
+| [Package validation](docs/package-validation.md) · [Build packages](packaging/README.md) | Artifact checks, limits and build instructions |
+| [Project files](PROJECT-FILES.md) | Repository map and local data locations |
 
-See [SECURITY.md](SECURITY.md) for supported versions, safe reporting guidance,
-and how to submit vulnerability reports privately through GitHub.
+## Contributing & licensing
 
-## Develop
-
-```bash
-python3 -m unittest discover -s tests -v
-```
-
-Linux is the primary target. See [Windows validation](docs/windows-validation.md) for the experimental Windows test scope and [macOS setup](docs/macos.md) for the Homebrew source preview and its validation limits. Use game files and firmware you are entitled to use, and review individual cores' licenses before redistribution.
+Run the test suite with `python3 -m unittest discover -s tests -v`. Savepoint's own code and documentation use the [MIT License](LICENSE); optional integrations and bundled dependencies have separate terms described in [third-party notices](THIRD-PARTY-NOTICES.md). See [SECURITY.md](SECURITY.md) for private vulnerability reporting.

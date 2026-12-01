@@ -71,6 +71,17 @@ canonical project.
 - Canonical source lives in this Git checkout. Local outputs under `dist/` are
   not source and are ignored by Git.
 
+## Latest package draft
+
+Alpha.3 is a GitHub draft built from `1e13ce1`, with local copies under
+`dist/v0.1.0-alpha.3/`. The Linux AppImage and ZIP were built on Ubuntu 22.04
+(glibc 2.35), passed checksum and synthetic-core checks, and the AppImage ran
+220 frames of locally supplied 3DS homebrew. The Windows ZIP passed its
+checksum, archive integrity and extracted host `--host --help` startup on a
+Windows runner. Real gameplay, audio and devices remain unverified for these
+packages. Distribution review remains open; see
+`docs/package-validation.md` and `THIRD-PARTY-NOTICES.md`.
+
 ## What Savepoint is
 
 Savepoint is an early desktop frontend, not a finished emulator suite. The Tk

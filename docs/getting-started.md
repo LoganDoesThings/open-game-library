@@ -1,6 +1,6 @@
 # Getting started
 
-Savepoint runs libretro cores in its own experimental host; RetroArch is not needed. Install Python 3.10 or newer with Tk, and the SDL2 runtime. Compatible core libraries and game files must be obtained separately. Some cores have additional native dependencies or require firmware. For Linux distribution-specific commands, see [Linux installation](linux-distributions.md); macOS source setup is documented as an unvalidated preview in [macOS setup](macos.md).
+Savepoint runs libretro cores in its own experimental host; RetroArch is not needed. For source installs, install Python 3.10 or newer with Tk, and the SDL2 runtime. Compatible core libraries and game files must be obtained separately. Some cores have additional native dependencies or require firmware. For Linux distribution-specific commands, see [Linux installation](linux-distributions.md); macOS source setup is documented as a preview in [macOS setup](macos.md).
 
 ```sh
 python3 -m emulator_frontend.app
@@ -8,9 +8,11 @@ python3 -m emulator_frontend.app
 
 1. In **Library**, choose the game system and select **Add game** or **Add folder**. Folder scanning uses file extensions and cannot identify an unknown console from its contents. GameCube and Wii share extensions, so select the correct system.
 2. In **Cores**, choose the same system, select **Add core**, and pick its installed libretro core library. Select it and choose **Use selected**. You may add and switch between multiple cores for a system. The app does not verify compatibility or install firmware.
-3. Return to **Library**, choose the game and select **Play selected**. The host runs in a separate Savepoint process for isolation; it does not start another emulator application.
+3. Return to **Library**, choose the game and select **Play selected**. The host runs in a separate Savepoint process; it does not start another emulator application. This process separation is not a security sandbox.
 
 PlayStation 3–5 and Xbox through Xbox One are available as library categories, but are not validated as playable. Some are explicitly library-only. See [modern-console status](modern-consoles.md).
+
+For published downloads, see [GitHub Releases](https://github.com/LoganDoesThings/open-game-library/releases). Newer alpha.3 packages are currently a draft pending redistribution review. The Windows ZIP must be extracted in full before running `Savepoint/Savepoint.exe`; it is not a standalone executable. See the [package validation notes](package-validation.md) for the exact checks and limitations.
 
 ## Console setup
 
@@ -20,7 +22,7 @@ Use **Console setup** to prepare documented system folders and import selected f
 
 The standalone host maps keyboard and SDL controller/joystick input to libretro controls. Open **Controllers** to test connected devices, remap keyboard keys, and configure generic joystick mappings. SDL-recognized standard gamepads use a normalized button layout; virtual-device tests cover this translation, but physical Xbox, DualShock 4, Switch, GameCube, and Wii controllers have not been tested end to end. Bluetooth pairing is handled by the operating system. See [controller support and connection notes](controller-support.md), including the optional Wii Remote HIDAPI path. Hot-plugging, rumble, motion controls, and per-game player assignments are not implemented. Experimental mouse pointer input is also available. The host supports software-rendered frames, experimental desktop OpenGL, and a limited experimental Vulkan bridge for Xbox 360 launches. Many core options, devices, and libretro features are not implemented. Compatibility is not guaranteed.
 
-For DeSmuME and Azahar, **Settings → DS / 3DS screen layout** selects stacked
+For DeSmuME and Azahar, **Performance → DS / 3DS screen layout** selects stacked
 or side-by-side screens on the next launch. The game window preserves the
 combined screen proportions as it is resized. Click and drag on the lower
 screen (the right screen in side-by-side mode) to send pointer input to the

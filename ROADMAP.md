@@ -21,8 +21,8 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 1. Test 3DS and Wii interactively: physical mouse input, audio, saving and
    reload, plus longer sessions. Provide non-destructive virtual SD setup for
    Wii homebrew. A decrypted 3DS title is needed for the pending Omega Ruby test.
-2. Rebuild and validate Windows/Linux packages, review third-party distribution
-   licenses, and test on real Windows/macOS devices as available.
+2. Complete redistribution review for the rebuilt Windows/Linux draft packages,
+   then test real games and devices on Windows and macOS as available.
 3. Continue Xbox One bridge preflight and a trusted compatible Windows title
    trial; Xbox One normal Play remains disabled until validated.
 4. Resume physical controller testing and per-game input profiles after the

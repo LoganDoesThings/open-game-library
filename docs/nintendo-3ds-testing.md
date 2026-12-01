@@ -4,10 +4,10 @@ Savepoint runs compatible third-party libretro cores; the tests below used
 Azahar 2127.1 on Linux. The core and games are not bundled. A successful
 homebrew frame test does not establish compatibility with commercial games.
 
-In Settings, choose **DS / 3DS screen layout** to display the two screens
+In Performance, choose **DS / 3DS screen layout** to display the two screens
 stacked or side by side, then relaunch the game. Pointer clicks are mapped to
 the displayed frame. Azahar homebrew displayed both screens in both layouts,
-and one simulated lower-screen touch was observed. Physical mouse input,
+and one simulated lower-screen tap opened a homebrew guide. Physical mouse input,
 audio, saves and longer gameplay still require testing.
 
 Super Haxagon 3.9.1 uses a game-specific emulator-name check that can enable

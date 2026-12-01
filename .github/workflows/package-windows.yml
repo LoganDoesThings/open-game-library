@@ -52,6 +52,23 @@ jobs:
         shell: pwsh
         run: .\packaging\build-windows.ps1 -SdlDll $env:SDL_DLL
 
+      - name: Verify packaged executable and checksum
+        shell: pwsh
+        run: |
+          $zip = 'dist/Project-Savepoint-windows-x86_64.zip'
+          $expected = (Get-Content 'dist/Project-Savepoint-windows-x86_64.sha256' -Raw).Split(' ')[0].Trim()
+          $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw 'Windows ZIP checksum mismatch.' }
+          $unpacked = Join-Path $env:RUNNER_TEMP 'savepoint-package-check'
+          Expand-Archive -LiteralPath $zip -DestinationPath $unpacked
+          $exe = Join-Path $unpacked 'Savepoint/Savepoint.exe'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Packaged Savepoint.exe is missing.' }
+          $helpText = & $exe --host --help 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0 -or $helpText -notmatch 'Experimental standalone libretro host') {
+            throw "Packaged host startup failed: $helpText"
+          }
+          Write-Host 'Windows ZIP checksum and packaged host startup passed.'
+
       - name: Upload to draft release
         shell: pwsh
         env:

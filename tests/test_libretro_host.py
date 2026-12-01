@@ -172,6 +172,10 @@ class LibretroHostTests(unittest.TestCase):
             self.assertEqual(unavailable.returncode, 0, unavailable.stderr + unavailable.stdout)
             self.assertIn('requested value unavailable', unavailable.stdout)
             self.assertEqual(save.read_bytes(), bytes([21,1,3,4]))
+            shutdown_environment = dict(environment, SAVEPOINT_TEST_SHUTDOWN='1')
+            shutdown = subprocess.run(command, env=shutdown_environment, capture_output=True, text=True, timeout=15)
+            self.assertEqual(shutdown.returncode, 0, shutdown.stderr + shutdown.stdout)
+            self.assertIn('Ran 1 frames.', shutdown.stdout)
             invalid_bindings = command.copy()
             invalid_bindings[invalid_bindings.index('--bindings') + 1] = '{"keyboard":{"0":999}}'
             invalid = subprocess.run(invalid_bindings, env=environment, capture_output=True, text=True, timeout=15)

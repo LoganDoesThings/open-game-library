@@ -5,6 +5,23 @@ handoff: use it with `PROJECT-FILES.md`, `README.md`, and the private journal
 copies described there. Do not use old extracted source snapshots as the
 canonical project.
 
+## December 1: PS4 core investigation
+
+- Tested the upstream shadPS4 libretro Linux x86-64 release with a dummy package.
+  It exited with an illegal instruction before initialization on this desktop;
+  the upstream build requires AVX2, which this i7-2600 does not report. The
+  verified downloaded release archive SHA-256 was
+  `09c845ea03b7db6c345a742d8d606abedb04f6fe9694a7b480ed7a5b3d0d6ba7`.
+  The core and dummy content were kept outside the repository in temporary
+  storage. No PS4 game was tested, and PS4 gameplay is not validated.
+- The host now reports the missing AVX2 requirement before loading the known
+  Linux x86-64 core filename, and honors libretro core shutdown requests. A
+  synthetic core verified the shutdown path. On an AVX2-capable machine with
+  supported Vulkan and glibc, the next step is an actual PS4 homebrew boot,
+  followed by input, audio, saves and compatible game testing. Windows and
+  renamed cores do not yet receive this CPU preflight.
+- Automated verification: 71 passed, 2 skipped, 1470 subtests passed.
+
 ## December 1: 3DS and Wii investigation
 
 - Root cause and local workaround for Super Haxagon clipping: its 3DS source

@@ -19,6 +19,7 @@ from .libretro_types import HardwareRender
 from .opengl_host import OpenGLHost
 from .controllers import GamepadInput, normalize_input_bindings
 from .display_geometry import fitted_rect, pointer_position
+from .core_requirements import check_core_requirements
 
 P = C.c_void_p
 U = C.c_uint
@@ -72,6 +73,7 @@ class Host:
         self.core_path, self.game_path = Path(core_path), Path(game_path)
         if not self.core_path.is_file() or not self.game_path.is_file():
             raise RuntimeError('Core or game file does not exist.')
+        check_core_requirements(self.core_path)
         self.input_bindings = normalize_input_bindings(bindings)
         self.keyboard_bindings = self.input_bindings["keyboard"]
         name = find_sdl2()
@@ -111,6 +113,7 @@ class Host:
         self.texture_size = None
         self.audio_device = 0
         self.frames = 0
+        self.shutdown_requested = False
         self.loaded = False
         self.save_writes_allowed = False
         self.initialized = False
@@ -199,6 +202,9 @@ class Host:
 
     def environment(self, cmd, data):
         try:
+            if cmd == 7:  # RETRO_ENVIRONMENT_SHUTDOWN
+                self.shutdown_requested = True
+                return True
             if cmd in (6, 60) and data:  # legacy and extended core messages
                 # Both message structures begin with the same message pointer.
                 message = C.cast(data, C.POINTER(CoreMessage)).contents.message
@@ -444,7 +450,7 @@ class Host:
             else: print('Audio unavailable:',self.error(),flush=True)
         print('Controls: arrows, Z=A, X=B, A=Y, S=X, Q=L, W=R, Enter=Start, right Shift=Select, Esc=quit.',flush=True)
         event=C.create_string_buffer(64); deadline=time.monotonic(); running=True
-        while running and (not max_frames or self.frames < max_frames):
+        while running and not self.shutdown_requested and (not max_frames or self.frames < max_frames):
             while self.s.SDL_PollEvent(C.byref(event)):
                 if C.cast(event,C.POINTER(U))[0] == 0x100: running=False
             keys=self.s.SDL_GetKeyboardState(None)

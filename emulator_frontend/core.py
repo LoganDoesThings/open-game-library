@@ -137,8 +137,8 @@ def machine_info() -> dict:
             "processor": processor or "Unknown", "threads": os.cpu_count(), "memory_bytes": memory, "gpu": gpu}
 
 
-PERFORMANCE_DEFAULTS = {"renderer": "auto", "filter": "nearest", "scale": "2", "ds_threads": "auto", "ds_resolution": "native", "ds_external_bios": "disabled"}
-PERFORMANCE_VALUES = {"renderer": ("auto", "accelerated", "software"), "filter": ("nearest", "linear"), "scale": ("1", "2", "3", "4"), "ds_threads": ("auto", "default", "1", "2", "3", "4"), "ds_resolution": ("native", "2x", "3x", "4x"), "ds_external_bios": ("disabled", "enabled")}
+PERFORMANCE_DEFAULTS = {"renderer": "auto", "filter": "nearest", "scale": "2", "dual_screen_layout": "stacked", "ds_threads": "auto", "ds_resolution": "native", "ds_external_bios": "disabled"}
+PERFORMANCE_VALUES = {"renderer": ("auto", "accelerated", "software"), "filter": ("nearest", "linear"), "scale": ("1", "2", "3", "4"), "dual_screen_layout": ("stacked", "side by side"), "ds_threads": ("auto", "default", "1", "2", "3", "4"), "ds_resolution": ("native", "2x", "3x", "4x"), "ds_external_bios": ("disabled", "enabled")}
 
 
 def performance_settings(saved: dict | None, info: dict | None = None) -> dict:

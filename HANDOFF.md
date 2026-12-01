@@ -7,6 +7,19 @@ canonical project.
 
 ## December 1: 3DS and Wii investigation
 
+- Added a Settings choice for stacked or side-by-side screens in DeSmuME and
+  Azahar, aspect-preserving window presentation, pointer mapping that ignores
+  black borders, and a keyboard fallback for the left analog stick. Mouse
+  pointer coordinates and layout were unit-tested; real touch interaction
+  still needs verification. Super Haxagon's apparent in-screen clipping also
+  occurs with Azahar's software renderer, so the window-fitting change does
+  not establish its cause or resolve it.
+- An externally sourced Omega Ruby `.3ds` image was isolated and tested; the
+  Azahar core reported that it is encrypted and rejected it. Its SHA-1 does
+  not match the published decrypted No-Intro record for the labeled revision.
+  No game frame was rendered. The host now logs standard libretro core messages
+  to make such errors visible. The image and logs are user-local, not in Git.
+
 - Savepoint now notifies an OpenGL core of context destruction before unloading
   its game, while retaining the actual GL context until unload completes. This
   fixes a reproducible Azahar 2127.1 shutdown segfault on the local NVIDIA

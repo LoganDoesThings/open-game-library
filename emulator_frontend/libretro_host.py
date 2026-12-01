@@ -18,6 +18,7 @@ from .sdl_runtime import find_sdl2
 from .libretro_types import HardwareRender
 from .opengl_host import OpenGLHost
 from .controllers import GamepadInput, normalize_input_bindings
+from .display_geometry import fitted_rect, pointer_position
 
 P = C.c_void_p
 U = C.c_uint
@@ -51,10 +52,14 @@ class GameInfo(C.Structure):
     _fields_ = [('path', C.c_char_p), ('data', P), ('size', C.c_size_t), ('meta', C.c_char_p)]
 class Variable(C.Structure):
     _fields_ = [('key', C.c_char_p), ('value', C.c_char_p)]
+class CoreMessage(C.Structure):
+    _fields_ = [('message', C.c_char_p), ('frames', U)]
 class AudioSpec(C.Structure):
     _fields_ = [('freq', C.c_int), ('format', C.c_uint16), ('channels', C.c_uint8), ('silence', C.c_uint8), ('samples', C.c_uint16), ('padding', C.c_uint16), ('size', C.c_uint32), ('callback', P), ('userdata', P)]
 class RendererInfo(C.Structure):
     _fields_ = [('name', C.c_char_p), ('flags', U), ('num_texture_formats', U), ('texture_formats', U * 16), ('max_texture_width', C.c_int), ('max_texture_height', C.c_int)]
+class Rect(C.Structure):
+    _fields_ = [('x', C.c_int), ('y', C.c_int), ('w', C.c_int), ('h', C.c_int)]
 
 
 def function(lib, name, args, result):
@@ -90,6 +95,10 @@ class Host:
             # These cores use the host's desktop OpenGL path.
             b'rpcs3_renderer': b'opengl',
             b'xemu_renderer': b'opengl',
+            b'desmume_pointer_mouse': b'enabled',
+            b'desmume_pointer_type': b'touch',
+            b'desmume_screens_layout': b'left/right' if self.settings['dual_screen_layout'] == 'side by side' else b'top/bottom',
+            b'citra_layout_option': b'side_by_side' if self.settings['dual_screen_layout'] == 'side by side' else b'default',
         }
         if self.settings['ds_threads'] != 'default':
             self.option_overrides[b'desmume_num_cores'] = self.settings['ds_threads'].encode()
@@ -114,6 +123,7 @@ class Host:
         self.vulkan_negotiation = None
         self.experimental_vulkan = os.environ.get('SAVEPOINT_EXPERIMENTAL_VULKAN') == '1'
         self.hardware_frame_size = None
+        self.frame_size = None
         self.video_error = None
         self.hw_frame_callback = GET_FRAMEBUFFER(lambda: self.hardware.fbo.value if self.hardware else 0)
         self.hw_proc_callback = GET_PROC_ADDRESS(lambda name: self.s.SDL_GL_GetProcAddress(name))
@@ -156,8 +166,10 @@ class Host:
             ('SDL_CreateWindow',[C.c_char_p,C.c_int,C.c_int,C.c_int,C.c_int,U],P), ('SDL_DestroyWindow',[P],None),
             ('SDL_CreateRenderer',[P,C.c_int,U],P), ('SDL_DestroyRenderer',[P],None),
             ('SDL_GetRendererInfo',[P,C.POINTER(RendererInfo)],C.c_int),
+            ('SDL_GetRendererOutputSize',[P,C.POINTER(C.c_int),C.POINTER(C.c_int)],C.c_int),
             ('SDL_CreateTexture',[P,U,C.c_int,C.c_int,C.c_int],P), ('SDL_DestroyTexture',[P],None),
             ('SDL_UpdateTexture',[P,P,P,C.c_int],C.c_int), ('SDL_RenderClear',[P],C.c_int),
+            ('SDL_SetRenderDrawColor',[P,C.c_uint8,C.c_uint8,C.c_uint8,C.c_uint8],C.c_int),
             ('SDL_RenderCopy',[P,P,P,P],C.c_int), ('SDL_RenderPresent',[P],None),
             ('SDL_PollEvent',[P],C.c_int), ('SDL_GetKeyboardState',[P],C.POINTER(C.c_uint8)),
             ('SDL_GetWindowSize',[P,C.POINTER(C.c_int),C.POINTER(C.c_int)],None),
@@ -187,6 +199,11 @@ class Host:
 
     def environment(self, cmd, data):
         try:
+            if cmd == 6 and data:  # RETRO_ENVIRONMENT_SET_MESSAGE
+                message = C.cast(data, C.POINTER(CoreMessage)).contents.message
+                if message:
+                    print('Core message:', message.decode(errors='replace'), flush=True)
+                return True
             if cmd == 56 and self.experimental_vulkan and data:
                 C.cast(data, C.POINTER(U))[0] = 6
                 return True
@@ -239,6 +256,9 @@ class Host:
                     raw = v[index].value or b''
                     choices = [value.strip() for value in raw.split(b';',1)[-1].strip().split(b'|')]
                     requested = self.option_overrides.get(v[index].key)
+                    # Older DeSmuME releases spell this value "enable".
+                    if v[index].key == b'desmume_pointer_mouse' and requested == b'enabled' and b'enabled' not in choices and b'enable' in choices:
+                        requested = b'enable'
                     selected = requested if requested in choices else choices[0]
                     self.variables[v[index].key] = selected
                     if requested:
@@ -271,6 +291,7 @@ class Host:
         if not data or not width or not height: return
         try:
             if width > 8192 or height > 8192: raise ValueError('Unsupported frame size')
+            self.frame_size = (width, height)
             if data == HW_FRAME_VALID:
                 if self.vulkan:
                     raw = self.vulkan.read_frame(width, height)
@@ -294,8 +315,11 @@ class Host:
                 if not self.texture: raise RuntimeError('Texture creation failed: '+self.error())
                 self.texture_size = (width,height,self.pixel_format)
             if self.s.SDL_UpdateTexture(self.texture,None,data,pitch) != 0: raise RuntimeError(self.error())
+            w=C.c_int(); h=C.c_int(); self.s.SDL_GetRendererOutputSize(self.renderer,C.byref(w),C.byref(h))
+            dest=Rect(*fitted_rect(w.value,h.value,width,height))
+            self.s.SDL_SetRenderDrawColor(self.renderer,0,0,0,255)
             self.s.SDL_RenderClear(self.renderer)
-            self.s.SDL_RenderCopy(self.renderer,self.texture,None,None)
+            self.s.SDL_RenderCopy(self.renderer,self.texture,None,C.byref(dest))
             self.s.SDL_RenderPresent(self.renderer)
         except Exception as exc:
             print('Video error:',exc,flush=True)
@@ -324,16 +348,24 @@ class Host:
                 return int(bool(self.keys[scancode])) if scancode is not None else 0
             return 0
         # --- RETRO_DEVICE_ANALOG (5) ---
-        if device == 5 and self.gamepad:
-            return self.gamepad.analog_state(port, index, ident)
+        if device == 5:
+            value = self.gamepad.analog_state(port, index, ident) if self.gamepad else 0
+            if value or port != 0 or index != 0 or ident not in (0, 1) or not self.keys:
+                return value
+            negative, positive = (6, 7) if ident == 0 else (4, 5)
+            def pressed(button):
+                code = self.keyboard_bindings.get(button)
+                return bool(code is not None and self.keys[code])
+            return (int(pressed(positive)) - int(pressed(negative))) * 32767
         # --- RETRO_DEVICE_POINTER (6) ---
         if device == 6 and self.window:
             x=C.c_int(); y=C.c_int(); w=C.c_int(); h=C.c_int()
             buttons=self.s.SDL_GetMouseState(C.byref(x),C.byref(y)); self.s.SDL_GetWindowSize(self.window,C.byref(w),C.byref(h))
-            if not w.value or not h.value: return 0
-            if ident == 0: return max(-32767,min(32767,round(x.value*65534/w.value-32767)))
-            if ident == 1: return max(-32767,min(32767,round(y.value*65534/h.value-32767)))
-            if ident == 2: return int(bool(buttons & 1))
+            frame_width,frame_height = self.frame_size or (w.value,h.value)
+            px,py,inside=pointer_position(x.value,y.value,w.value,h.value,frame_width,frame_height)
+            if ident == 0: return px
+            if ident == 1: return py
+            if ident == 2: return int(inside and bool(buttons & 1))
         return 0
 
     def run(self, max_frames=0, screenshot=None):

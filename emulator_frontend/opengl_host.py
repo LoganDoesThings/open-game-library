@@ -1,5 +1,6 @@
 """Experimental libretro desktop OpenGL context and framebuffer support."""
 import ctypes as C
+from .display_geometry import fitted_rect
 
 P = C.c_void_p
 U = C.c_uint
@@ -96,6 +97,7 @@ class OpenGLHost:
         self.renderbuffer_storage = self._function('glRenderbufferStorage', [U, U, I, I])
         self.framebuffer_renderbuffer = self._function('glFramebufferRenderbuffer', [U, U, U, U])
         self.blit = self._function('glBlitFramebuffer', [I,I,I,I,I,I,I,I,U,U])
+        self.clear_buffer = self._function('glClearBufferfv', [U, I, C.POINTER(C.c_float)])
         self.get_integer = self._function('glGetIntegerv', [U, C.POINTER(I)])
         self.is_enabled = self._function('glIsEnabled', [U], C.c_ubyte)
         self.enable = self._function('glEnable', [U])
@@ -136,9 +138,12 @@ class OpenGLHost:
         self.bind_framebuffer(0x8CA9, 0)
         w, h = I(), I()
         self.s.SDL_GL_GetDrawableSize(self.window, C.byref(w), C.byref(h))
+        x, top, dest_w, dest_h = fitted_rect(w.value, h.value, width, height)
+        bottom = h.value - top - dest_h
+        self.clear_buffer(0x1800, 0, (C.c_float * 4)(0, 0, 0, 1))
         # GL's origin is bottom-left; flip when the core uses libretro's top-left convention.
         y0, y1 = (0, height) if self.request.bottom_left_origin else (height, 0)
-        self.blit(0, y0, width, y1, 0, 0, w.value, h.value, 0x4000,
+        self.blit(0, y0, width, y1, x, bottom, x + dest_w, bottom + dest_h, 0x4000,
                   0x2601 if self.image_filter == 'linear' else 0x2600)
         self.s.SDL_GL_SwapWindow(self.window)
         self.bind_framebuffer(0x8CA8, old_read.value)

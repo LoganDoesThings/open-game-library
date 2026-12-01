@@ -392,7 +392,7 @@ class App(tk.Tk):
         settings_canvas.bind("<Configure>", lambda event: settings_canvas.itemconfigure(settings_window, width=event.width))
         saved = self.config_data['performance']
         self.performance_vars = {}
-        for key, label in (("renderer", "Display renderer"), ("filter", "Image filter"), ("scale", "Initial window scale"), ("ds_threads", "DeSmuME 3D renderer threads"), ("ds_resolution", "DeSmuME 3D internal resolution"), ("ds_external_bios", "DeSmuME external BIOS / firmware")):
+        for key, label in (("renderer", "Display renderer"), ("filter", "Image filter"), ("scale", "Initial window scale"), ("dual_screen_layout", "DS / 3DS screen layout"), ("ds_threads", "DeSmuME 3D renderer threads"), ("ds_resolution", "DeSmuME 3D internal resolution"), ("ds_external_bios", "DeSmuME external BIOS / firmware")):
             ttk.Label(settings_body, text=label, style="Section.TLabel").pack(anchor="w", pady=(7, 2))
             value = saved.get(key, PERFORMANCE_DEFAULTS[key])
             if value not in PERFORMANCE_VALUES[key]:

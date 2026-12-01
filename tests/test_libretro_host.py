@@ -8,12 +8,37 @@ import sys
 import tempfile
 import unittest
 
-from emulator_frontend.libretro_host import Host
+from emulator_frontend.libretro_host import Host, CoreMessage
 from emulator_frontend.libretro_types import HardwareRender
 from emulator_frontend.vulkan_core import NegotiationV1
 
 
 class LibretroHostTests(unittest.TestCase):
+    def test_core_message_is_reported(self):
+        from unittest.mock import patch
+        host = object.__new__(Host)
+        message = CoreMessage(b'Cannot load encrypted content', 120)
+        with patch('builtins.print') as output:
+            self.assertTrue(host.environment(6, ctypes.byref(message)))
+        output.assert_called_once_with('Core message:', 'Cannot load encrypted content', flush=True)
+
+    def test_pointer_uses_visible_frame_and_ignores_black_borders(self):
+        class SDL:
+            x, y = 500, 450
+            def SDL_GetMouseState(self, x, y):
+                ctypes.cast(x, ctypes.POINTER(ctypes.c_int))[0] = self.x
+                ctypes.cast(y, ctypes.POINTER(ctypes.c_int))[0] = self.y
+                return 1
+            def SDL_GetWindowSize(self, window, w, h):
+                ctypes.cast(w, ctypes.POINTER(ctypes.c_int))[0] = 1000
+                ctypes.cast(h, ctypes.POINTER(ctypes.c_int))[0] = 600
+        host = object.__new__(Host)
+        host.s, host.window, host.frame_size = SDL(), 1, (400, 480)
+        self.assertEqual(host.input_state(0, 6, 0, 2), 1)
+        self.assertGreater(host.input_state(0, 6, 0, 1), 15000)
+        host.s.x = 50
+        self.assertEqual(host.input_state(0, 6, 0, 2), 0)
+
     def test_opengl_context_destroy_precedes_unload_and_context_release(self):
         from unittest.mock import Mock
         host = object.__new__(Host)
@@ -91,6 +116,15 @@ class LibretroHostTests(unittest.TestCase):
         self.assertEqual(host.input_state(0, 1, 0, 0), 1)
         self.assertEqual(host.input_state(0, 1, 0, 8), 0)
         self.assertEqual(host.input_state(1, 1, 0, 0), 0)
+
+    def test_keyboard_direction_can_drive_left_analog_stick(self):
+        host = object.__new__(Host)
+        host.keyboard_bindings = {4: 10, 5: 11, 6: 12, 7: 13}
+        host.keys = (ctypes.c_uint8 * 512)()
+        host.keys[12] = 1
+        host.gamepad = None
+        self.assertEqual(host.input_state(0, 5, 0, 0), -32767)
+        self.assertEqual(host.input_state(0, 5, 1, 0), 0)
 
     def test_host_runs_synthetic_core_and_persists_save(self):
         if sys.platform != 'linux' or not shutil.which('gcc') or not (ctypes.util.find_library('SDL2') or ctypes.util.find_library('SDL2-2.0')):

@@ -7,13 +7,27 @@ canonical project.
 
 ## December 1: 3DS and Wii investigation
 
+- Root cause and local workaround for Super Haxagon clipping: its 3DS source
+  turns off wide mode only for a 2DS or emulator profile names `LIME3DS`,
+  `ENCORE`, and `CITRA`. Azahar's default profile name is `AZAHAR`, so the
+  homebrew enables wide mode and its title appears cut off. An isolated
+  `CITRA` profile displayed the complete title. A second, user-local copy of
+  the 3.9.1 homebrew (`test-content/3ds/SuperHaxagon-Azahar.3dsx`) replaces
+  the same-length `ENCORE` detector string with `AZAHAR`; it also displayed
+  the complete title and exited after 220 frames. Its SHA-256 is
+  `96440a6b884bbf6605b609c437004f126b5da3e95c219a432940e8de7eb51bca`.
+  The copy was added as a separate library entry, with the previous config
+  backed up as `config-before-superhaxagon-compat-20261201.json` in the user
+  data directory. The original game and profile were not modified. This is a game-specific
+  compatibility copy, not a generic 3DS core fix; it has its own save path.
+  No game binary is stored in Git. Screenshots are in the private validation
+  directory below.
 - A second 3DS program, NSA v1.1.4, displayed both screens in stacked and
   side-by-side modes in Azahar 2127.1. A synthetic pointer press on its lower
   screen opened its guide; physical mouse interaction remains unverified.
   Super Haxagon 3.9.0 and 3.9.1 both showed the same cut-off title in Azahar
-  2127.0.1 and 2127.1; 3.9.1 also showed it using software rendering. This
-  narrows the issue to the game/core combination, but does not establish the
-  root cause or a fix. Captures are in the ignored
+  2127.0.1 and 2127.1; 3.9.1 also showed it using software rendering. The
+  compatibility copy and profile experiment above explain the cause. Captures are in the ignored
   `.savepoint-private/validation/2026-12-01-3ds-investigation/` directory.
 - Failed launches now surface a core-provided message in the app's status,
   including Azahar's encrypted-ROM rejection. The host records legacy and
@@ -23,9 +37,8 @@ canonical project.
   Azahar, aspect-preserving window presentation, pointer mapping that ignores
   black borders, and a keyboard fallback for the left analog stick. Mouse
   pointer coordinates and layout were unit-tested; real touch interaction
-  still needs verification. Super Haxagon's apparent in-screen clipping also
-  occurs with Azahar's software renderer, so the window-fitting change does
-  not establish its cause or resolve it.
+  still needs verification. Super Haxagon's in-screen clipping also occurred
+  with Azahar's software renderer; see the game-specific workaround above.
 - An externally sourced Omega Ruby `.3ds` image was isolated and tested; the
   Azahar core reported that it is encrypted and rejected it. Its SHA-1 does
   not match the published decrypted No-Intro record for the labeled revision.
@@ -53,10 +66,8 @@ canonical project.
 
 - Repository: `https://github.com/LoganDoesThings/open-game-library`
 - Branch: `main`
-- Current `main`: `fdfe1bf` (`Add security reporting policy`). The code
-  validation results below are from `6c4aa55` (`Publish verified platform
-  smoke-test status`); all commits since then changed documentation or Git
-  configuration, not application source.
+- Use `git log -1` for the current revision. The cross-platform CI results
+  below were recorded at `6c4aa55`; later source changes need their own CI.
 - Canonical source lives in this Git checkout. Local outputs under `dist/` are
   not source and are ignored by Git.
 
@@ -152,9 +163,10 @@ frame-count tests as playable games.
 - `dist/` contains local package outputs and historical handoffs; it is ignored
   by Git and is not the canonical source. Check checksums before relying on any
   old package.
-- Investigate the apparent 3DS image crop, design non-destructive Wii virtual
-  SD setup, then run interactive gameplay with suitable files in a real desktop
-  session. Revalidate on other systems and cores after the OpenGL teardown change.
+- Validate the Super Haxagon compatibility copy interactively, design
+  non-destructive Wii virtual SD setup, and test suitable 3DS titles, audio,
+  and saves in a real desktop session. Revalidate on other systems and cores
+  after the OpenGL teardown change.
 - Validate physical controller models/transports on real OS hardware. Keep
   Linux distro and macOS claims limited to the exact tests completed.
 - Establish and test a deliberate glibc baseline before calling Linux

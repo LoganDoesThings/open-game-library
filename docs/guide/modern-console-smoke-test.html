@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0e"><meta name="description" content="Project Savepoint documentation and compatibility guides.">
+<title>Modern console tests | Savepoint Docs</title><link rel="stylesheet" href="../site.css"><script src="../site.js" defer></script></head>
+<body data-base="../"><a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="../index.html"><span class="brand-icon" aria-hidden="true">✳</span><span>SAVEPOINT <b>DOCS</b></span></a>
+<div class="search-wrap"><label class="sr-only" for="doc-search">Search documentation</label><span class="search-icon" aria-hidden="true">⌕</span><input id="doc-search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="search-results" aria-expanded="false"><kbd>/</kbd><div id="search-results" class="search-results" hidden></div></div>
+<a class="top-link" href="https://github.com/LoganDoesThings/open-game-library">GitHub <span aria-hidden="true">↗</span></a></div></header>
+<details class="mobile-nav"><summary>Browse documentation <span aria-hidden="true">⌄</span></summary><nav aria-label="Mobile documentation navigation"><a class="overview-link" href="../index.html">Overview</a><div class="nav-group"><p>Start here</p><a href="../guide/getting-started.html">Getting started</a><a href="../guide/console-support.html">Console support</a><a href="../guide/package-validation.html">Package validation</a></div><div class="nav-group"><p>Set up your computer</p><a href="../guide/linux-distributions.html">Linux distributions</a><a href="../guide/windows-validation.html">Windows validation</a><a href="../guide/macos.html">macOS preview</a><a href="../guide/console-setup.html">Console setup</a></div><div class="nav-group"><p>Using Savepoint</p><a href="../guide/controller-support.html">Controllers</a><a href="../guide/performance.html">Performance</a><a href="../guide/nintendo-3ds-testing.html">Nintendo 3DS</a><a href="../guide/ds-test.html">Nintendo DS testing</a><a href="../guide/wii-test.html">Wii testing</a></div><div class="nav-group"><p>Modern systems</p><a href="../guide/modern-consoles.html">Modern console status</a><a href="../guide/xbox-engine-path.html">Xbox engineering</a><a href="../guide/xvalkyrie-bridge.html">Xbox One bridge</a><a href="../guide/xbox-one-windows-laptop-test.html">Windows laptop test</a><a href="../guide/modern-console-inspection.html">Modern file inspection</a><a href="../guide/modern-console-smoke-test.html" class="active" aria-current="page">Modern console tests</a><a href="../guide/ps5-xbox-one-research.html">PS5 and Xbox One research</a></div><div class="nav-group"><p>Project</p><a href="../guide/ROADMAP.html">Roadmap</a><a href="../guide/open-console-test-content.html">Open test content</a><a href="../guide/windows-package-validation.html">Windows package history</a><a href="../guide/retroarch-comparison.html">RetroArch comparison</a></div></nav></details>
+<div class="layout"><aside class="sidebar"><div class="sidebar-inner"><div class="sidebar-label">DOCUMENTATION <span>01 / 01</span></div><nav aria-label="Documentation navigation"><a class="overview-link" href="../index.html">Overview</a><div class="nav-group"><p>Start here</p><a href="../guide/getting-started.html">Getting started</a><a href="../guide/console-support.html">Console support</a><a href="../guide/package-validation.html">Package validation</a></div><div class="nav-group"><p>Set up your computer</p><a href="../guide/linux-distributions.html">Linux distributions</a><a href="../guide/windows-validation.html">Windows validation</a><a href="../guide/macos.html">macOS preview</a><a href="../guide/console-setup.html">Console setup</a></div><div class="nav-group"><p>Using Savepoint</p><a href="../guide/controller-support.html">Controllers</a><a href="../guide/performance.html">Performance</a><a href="../guide/nintendo-3ds-testing.html">Nintendo 3DS</a><a href="../guide/ds-test.html">Nintendo DS testing</a><a href="../guide/wii-test.html">Wii testing</a></div><div class="nav-group"><p>Modern systems</p><a href="../guide/modern-consoles.html">Modern console status</a><a href="../guide/xbox-engine-path.html">Xbox engineering</a><a href="../guide/xvalkyrie-bridge.html">Xbox One bridge</a><a href="../guide/xbox-one-windows-laptop-test.html">Windows laptop test</a><a href="../guide/modern-console-inspection.html">Modern file inspection</a><a href="../guide/modern-console-smoke-test.html" class="active" aria-current="page">Modern console tests</a><a href="../guide/ps5-xbox-one-research.html">PS5 and Xbox One research</a></div><div class="nav-group"><p>Project</p><a href="../guide/ROADMAP.html">Roadmap</a><a href="../guide/open-console-test-content.html">Open test content</a><a href="../guide/windows-package-validation.html">Windows package history</a><a href="../guide/retroarch-comparison.html">RetroArch comparison</a></div></nav><div class="sidebar-bottom"><span class="status-dot"></span> EARLY DEVELOPMENT</div></div></aside>
+<main id="main" class="main-content"><details class="mobile-outline"><summary>On this page</summary><div class="outline-title">ON THIS PAGE</div><div class="toc"><a href="#xbox-xbox-360-and-ps3-smoke-test">Overview</a></div></details><div class="breadcrumb"><a href="../index.html">DOCUMENTATION</a><span>/</span>MODERN CONSOLE TESTS</div><article class="article"><h1 id="xbox-xbox-360-and-ps3-smoke-test">Modern console tests</h1><p class="page-summary">Read the smoke-test notes.</p><p>This page records an early 2026-11-28 experiment. Savepoint later gained a
+limited experimental Xbox 360 Vulkan path; see <a href="console-support.html">current console support</a>
+for subsequent results. The early Vulkan failure below is historical.</p>
+<p>Tested 2026-11-28 on Linux x86-64 using Savepoint's own libretro host, an Intel i7-2600, an NVIDIA GTX 970 (OpenGL 4.6), and the official Libretro Linux nightly cores. These are <strong>host smoke tests</strong>, not game or gameplay validation. The test content was a deliberately invalid synthetic ISO; no ROM or game was used. Each core ran with an isolated temporary system and save directory. For PS3, a copy of the owner's official update PUP was present. The Xbox boot ROM and flash BIOS were not present. The user's existing Xbox hard disk was not used or changed.</p>
+<table>
+<thead>
+<tr>
+<th>Core</th>
+<th>Observation</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RPCS3 v0.0.43-20243, libretro 1f33e9d</td>
+<td>Default Vulkan request was rejected. After configuring the documented OpenGL renderer, the core initialized an OpenGL 4.6 context and returned from five host frames. Its own log reports the placeholder as an invalid or unsupported executable.</td>
+<td>The core and graphics context initialize on this machine. A zero process exit and rendered host frames are <strong>not</strong> evidence that a game booted, firmware was installed, or PS3 games work.</td>
+</tr>
+<tr>
+<td>xemu 0.8.136-53, libretro f3d554c</td>
+<td>The core loaded and accepted the OpenGL option but rejected the synthetic image before a graphics context was established.</td>
+<td>Neither game rendering nor required console firmware was tested. A valid XISO and user-provided boot ROM and flash BIOS are still needed.</td>
+</tr>
+<tr>
+<td>Xenia Edge 074d3f0, libretro 6acda17</td>
+<td>The core loaded, requested libretro hardware context type 6 (Vulkan), and the host rejected it.</td>
+<td>Savepoint needs a Vulkan frontend implementation before an Xbox 360 game can be tested with this core.</td>
+</tr>
+</tbody>
+</table>
+<p>Savepoint requests <code>opengl</code> through legacy libretro core options for RPCS3 and xemu. Its later Vulkan bridge is limited to an experimental Xbox 360 path, not general Vulkan support. The core must expose the requested renderer choice. This is a starting point, not a compatibility guarantee; a core version that does not offer it uses its own default. RPCS3 and xemu have other graphics and API requirements not yet verified by Savepoint.</p>
+<p>Core SHA-256 values for reproducing this specific test:</p>
+<pre><code class="language-text">rpcs3_libretro.so       60c887bb2415b29bc3b26cdacee1b9538a099efc4577b5dba81224747819ce59
+xemu_libretro.so         af107d536ba12552e75e7b6b3e0522b34c86e52bff37c5a87a50e41f364ae1da
+xenia_edge_libretro.so   8cf8ac05bf76b710e7edd3bf9ac3b2b2bccf96132c1bf4a6e159822f97123526
+</code></pre>
+<p>The cores were fetched from the <a href="https://buildbot.libretro.com/nightly/linux/x86_64/latest/">Libretro Linux nightly build directory</a>, whose <code>latest</code> files can change. Requirements and options: <a href="https://docs.libretro.com/library/rpcs3/">RPCS3</a>, <a href="https://docs.libretro.com/library/xemu/">xemu</a>, <a href="https://docs.libretro.com/library/xenia_edge/">Xenia Edge</a>. Cores and system files are not included in this repository.</p>
+<p>Follow-up experiments with open Xbox boot alternatives and PS3 homebrew are in <a href="open-console-test-content.html">open console test content</a>.</p></article><footer class="doc-footer"><span>PROJECT SAVEPOINT <span class="footer-slash">/</span> DOCUMENTATION</span><a href="https://github.com/LoganDoesThings/open-game-library/blob/main/README.md">View on GitHub ↗</a></footer></main>
+<aside class="page-outline" aria-label="On this page"><div class="outline-title">ON THIS PAGE</div><div class="toc"><a href="#xbox-xbox-360-and-ps3-smoke-test">Overview</a></div></aside></div></body></html>

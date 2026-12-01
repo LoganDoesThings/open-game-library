@@ -11,6 +11,7 @@ Git repository.
 | `emulator_frontend/` | Official Python application and libretro host source. |
 | `tests/` | Unit and synthetic integration tests; `fixtures/` contains test-only C cores. |
 | `docs/` | Public setup, compatibility, validation, and website content. |
+| `tools/build-docs-site.py` | Generates the static documentation site from the Markdown guides and roadmap. |
 | `assets/` | Public website images and architecture diagrams. |
 | `packaging/` | Build scripts, desktop launch metadata, platform setup, and dependency license texts. |
 | `integrations/` | Optional external bridges/parsers and their distinct licenses. |
@@ -24,6 +25,23 @@ Git repository.
 
 Keep Python modules in their current package paths unless imports, tests,
 packaging manifests, and workflow references are updated together.
+
+## Documentation site maintenance
+
+Edit the Markdown guides in `docs/` or the root `ROADMAP.md`, then regenerate
+the static pages and search index before committing. The checked-in HTML under
+`docs/guide/` is generated; do not edit it directly. The site is served from
+`docs/` by GitHub Pages and works without a JavaScript rendering service.
+
+```sh
+python3 -m pip install -r tools/requirements-docs.txt
+python3 tools/build-docs-site.py
+python3 -m unittest discover -s tests -p test_docs_site.py -v
+```
+
+The documentation workflow checks generated pages and internal links. To
+preview locally, run `python3 -m http.server 8000 --directory docs` and open
+`http://localhost:8000/`.
 
 ## Local outputs and runtime data
 

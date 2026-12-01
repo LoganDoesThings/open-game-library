@@ -4,4 +4,11 @@ On 2026-11-28, Savepoint's experimental desktop OpenGL host was tested on the pr
 
 The standalone host created an OpenGL 3.3 context, ran 1,800 core frames, and captured a frame showing the game's prompt to create a save file. It exited with code 0. The test did not activate the prompt or confirm controller input, save creation/reload, audible sound quality, performance, or gameplay. Existing user saves were not used. Individual games and other hardware may behave differently.
 
-A synthetic OpenGL libretro core separately tests context initialization, framebuffer presentation, screenshot output, teardown, and a clean failure with SDL's dummy video driver. The host currently supports only a limited desktop OpenGL subset; Vulkan, OpenGL ES, Direct3D, context loss and many libretro interfaces remain unimplemented. Framebuffer size is bounded. A GPU-capable libretro core and any necessary system data are separate downloads and are not bundled.
+A synthetic OpenGL libretro core separately tests context initialization, framebuffer presentation, screenshot output, teardown, and a clean failure with SDL's dummy video driver. The host supports a limited desktop OpenGL subset and a separate experimental Vulkan path for Xbox 360; general Vulkan, OpenGL ES, Direct3D, context loss and many libretro interfaces remain unimplemented. Framebuffer size is bounded. A GPU-capable libretro core and any necessary system data are separate downloads and are not bundled.
+
+## Later homebrew check
+
+Pingus Wii stalled when its data was missing from Dolphin's virtual SD card.
+With its bundled data placed in an isolated virtual SD image, it reached its
+menu, completed 120 frames and exited cleanly. Savepoint does not yet prepare
+that image automatically. Input, audio, saves and gameplay were not verified.

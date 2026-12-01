@@ -82,6 +82,15 @@ Windows runner. Real gameplay, audio and devices remain unverified for these
 packages. Distribution review remains open; see
 `docs/package-validation.md` and `THIRD-PARTY-NOTICES.md`.
 
+## Documentation website
+
+The GitHub Pages site is generated from the Markdown guides and roadmap using
+`tools/build-docs-site.py`; generated pages, the search index and the
+architecture image are checked in under `docs/`. After changing a guide, run
+the generator and link tests described in `PROJECT-FILES.md`. The
+documentation workflow verifies that generated pages are current. The site
+is static and GitHub Pages serves it from the `main` branch's `docs/` folder.
+
 ## What Savepoint is
 
 Savepoint is an early desktop frontend, not a finished emulator suite. The Tk

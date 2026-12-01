@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1480" role="img" aria-labelledby="title description">
+  <title id="title">How Project Savepoint fits together</title>
+  <desc id="description">A flowchart showing user-provided games, cores, firmware, and input devices flowing through the Savepoint desktop interface into a separate libretro host process. The host connects a third-party core to SDL2 and local configuration, system files, saves, and logs. A separate modern-console inspection path reads file headers but does not launch games.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#ff6474"/>
+    </marker>
+    <marker id="arrow-start" markerWidth="10" markerHeight="10" refX="2" refY="5" orient="auto">
+      <path d="M10 0 0 5 10 10Z" fill="#ff6474"/>
+    </marker>
+    <style>
+      text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: #f7f5f5; }
+      .title { font-size: 34px; font-weight: 750; letter-spacing: -0.8px; }
+      .subtitle { font-size: 17px; fill: #c2bac0; }
+      .node { fill: #17171c; stroke: #45414a; stroke-width: 2; }
+      .node-red { stroke: #a63c4c; }
+      .node-blue { stroke: #426d99; }
+      .node-teal { stroke: #3c8178; }
+      .node-gold { stroke: #92733b; }
+      .eyebrow { font-size: 13px; font-weight: 750; letter-spacing: 1.8px; fill: #ff8491; }
+      .node-title { font-size: 23px; font-weight: 720; }
+      .body { font-size: 17px; fill: #d3cdd1; }
+      .small { font-size: 15px; fill: #bcb4ba; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 15px; fill: #ffc0c7; }
+      .connector { fill: none; stroke: #ff6474; stroke-width: 3; marker-end: url(#arrow); }
+      .two-way { fill: none; stroke: #ff6474; stroke-width: 3; marker-start: url(#arrow-start); marker-end: url(#arrow); }
+      .branch { fill: none; stroke: #ff6474; stroke-width: 2.5; stroke-dasharray: 8 7; marker-end: url(#arrow); }
+      .storage { fill: #121217; stroke: #45414a; stroke-width: 1.5; }
+      .storage-title { font-size: 18px; font-weight: 700; fill: #88ded1; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="1480" rx="22" fill="#101014"/>
+  <text class="eyebrow" x="55" y="52">PROJECT SAVEPOINT / ARCHITECTURE</text>
+  <text class="title" x="55" y="96">From your files to a running core</text>
+  <text class="subtitle" x="55" y="126">Savepoint organizes and hosts compatible third-party cores; it does not bundle games, firmware, or emulator cores.</text>
+
+  <g>
+    <rect class="node node-gold" x="55" y="160" width="350" height="220" rx="12"/>
+    <text class="eyebrow" x="80" y="195">YOU PROVIDE</text>
+    <text class="node-title" x="80" y="229">Your collection</text>
+    <text class="body" x="80" y="266">
+      <tspan x="80" dy="0">Game files and compatible core files</tspan>
+      <tspan x="80" dy="27">Optional BIOS / firmware you supply</tspan>
+      <tspan x="80" dy="27">Keyboard, mouse, and controllers</tspan>
+    </text>
+  </g>
+
+  <g>
+    <rect class="node node-red" x="465" y="160" width="350" height="220" rx="12"/>
+    <text class="eyebrow" x="490" y="195">DESKTOP APP</text>
+    <text class="node-title" x="490" y="229">Savepoint UI</text>
+    <text class="body" x="490" y="266">
+      <tspan x="490" dy="0">Scan, organize, and select games</tspan>
+      <tspan x="490" dy="27">Choose a system and installed core</tspan>
+      <tspan x="490" dy="27">Set up files, controls, and performance</tspan>
+    </text>
+    <text class="small" x="490" y="355">Source: emulator_frontend/app.py</text>
+  </g>
+
+  <g>
+    <rect class="node node-blue" x="875" y="160" width="350" height="220" rx="12"/>
+    <text class="eyebrow" x="900" y="195">SAVED SETTINGS</text>
+    <text class="node-title" x="900" y="229">config.json</text>
+    <text class="body" x="900" y="266">
+      <tspan x="900" dy="0">Library entries and remembered folders</tspan>
+      <tspan x="900" dy="27">Selected core profiles per system</tspan>
+      <tspan x="900" dy="27">Performance and input bindings</tspan>
+    </text>
+    <text class="small" x="900" y="355">Loaded and saved by emulator_frontend/core.py</text>
+  </g>
+
+  <path class="connector" d="M405 270H465"/>
+  <text class="small" x="410" y="248">select / import</text>
+  <path class="two-way" d="M815 270H875"/>
+  <text class="small" x="817" y="248">read / save</text>
+
+  <g>
+    <rect class="node node-red" x="465" y="460" width="350" height="210" rx="12"/>
+    <text class="eyebrow" x="490" y="495">LAUNCH REQUEST</text>
+    <text class="node-title" x="490" y="529">Separate worker process</text>
+    <text class="body" x="490" y="566">
+      <tspan x="490" dy="0">Validates selected game and core paths</tspan>
+      <tspan x="490" dy="27">Passes performance and input mappings</tspan>
+    </text>
+    <text class="mono" x="490" y="620">source: python -m ...libretro_host</text>
+    <text class="mono" x="490" y="645">package: launcher.py --host</text>
+  </g>
+  <path class="connector" d="M640 380V460"/>
+  <path class="connector" d="M1045 380V420H815V485"/>
+  <text class="small" x="862" y="411">settings / bindings</text>
+
+  <g>
+    <rect class="node node-teal" x="55" y="475" width="350" height="160" rx="12"/>
+    <text class="eyebrow" x="80" y="510">SEPARATE PATH</text>
+    <text class="node-title" x="80" y="544">Modern-file inspection</text>
+    <text class="body" x="80" y="580">
+      <tspan x="80" dy="0">PS5 / Xbox One header checks</tspan>
+      <tspan x="80" dy="27">Inspection only - does not emulate</tspan>
+    </text>
+  </g>
+  <path class="branch" d="M465 330H435V555H405"/>
+  <text class="small" x="412" y="447">Inspect</text>
+
+  <g>
+    <rect class="node node-teal" x="55" y="770" width="350" height="215" rx="12"/>
+    <text class="eyebrow" x="80" y="805">PLATFORM I/O</text>
+    <text class="node-title" x="80" y="839">SDL2 runtime</text>
+    <text class="body" x="80" y="876">
+      <tspan x="80" dy="0">Game window and video presentation</tspan>
+      <tspan x="80" dy="27">Audio output</tspan>
+      <tspan x="80" dy="27">Keyboard and joystick polling</tspan>
+    </text>
+    <text class="small" x="80" y="960">Configured input maps come from the UI.</text>
+  </g>
+
+  <g>
+    <rect class="node node-red" x="465" y="770" width="350" height="215" rx="12"/>
+    <text class="eyebrow" x="490" y="805">SAVEPOINT HOST</text>
+    <text class="node-title" x="490" y="839">libretro_host.py</text>
+    <text class="body" x="490" y="876">
+      <tspan x="490" dy="0">Loads the selected core in isolation</tspan>
+      <tspan x="490" dy="27">Connects input, video, and audio callbacks</tspan>
+      <tspan x="490" dy="27">Provides system, assets, and save paths</tspan>
+    </text>
+  </g>
+
+  <g>
+    <rect class="node node-blue" x="875" y="770" width="350" height="215" rx="12"/>
+    <text class="eyebrow" x="900" y="805">THIRD-PARTY COMPONENT</text>
+    <text class="node-title" x="900" y="839">Libretro core</text>
+    <text class="body" x="900" y="876">
+      <tspan x="900" dy="0">Reads the selected game content</tspan>
+      <tspan x="900" dy="27">Requests input and system resources</tspan>
+      <tspan x="900" dy="27">Returns frames and audio to the host</tspan>
+    </text>
+    <text class="small" x="900" y="960">Core files are installed separately.</text>
+  </g>
+
+  <path class="connector" d="M640 670V770"/>
+  <path class="two-way" d="M465 875H405"/>
+  <path class="two-way" d="M815 875H875"/>
+
+  <g>
+    <rect class="node node-teal" x="55" y="1130" width="1170" height="250" rx="12"/>
+    <text class="eyebrow" x="80" y="1165">LOCAL APP DATA / RUNTIME FILES</text>
+    <text class="small" x="80" y="1194">Linux: ~/.config/open-game-library  |  Windows: %APPDATA%/open-game-library  |  macOS: ~/Library/Application Support/open-game-library</text>
+    <rect class="storage" x="80" y="1220" width="260" height="120" rx="8"/>
+    <text class="storage-title" x="100" y="1252">config.json</text>
+    <text class="small" x="100" y="1281">
+      <tspan x="100" dy="0">Library, core choices, settings,</tspan>
+      <tspan x="100" dy="23">keyboard and controller mappings</tspan>
+    </text>
+    <rect class="storage" x="360" y="1220" width="260" height="120" rx="8"/>
+    <text class="storage-title" x="380" y="1252">system/ + assets/</text>
+    <text class="small" x="380" y="1281">
+      <tspan x="380" dy="0">Core support paths and optional</tspan>
+      <tspan x="380" dy="23">user-imported system files</tspan>
+    </text>
+    <rect class="storage" x="640" y="1220" width="260" height="120" rx="8"/>
+    <text class="storage-title" x="660" y="1252">saves/&lt;game-id&gt;/</text>
+    <text class="small" x="660" y="1281">
+      <tspan x="660" dy="0">Per-game libretro save RAM,</tspan>
+      <tspan x="660" dy="23">when exposed by the core</tspan>
+    </text>
+    <rect class="storage" x="920" y="1220" width="280" height="120" rx="8"/>
+    <text class="storage-title" x="940" y="1252">logs/launch-*.log</text>
+    <text class="small" x="940" y="1281">
+      <tspan x="940" dy="0">Host output and launch errors</tspan>
+      <tspan x="940" dy="23">for the Diagnostics page</tspan>
+    </text>
+  </g>
+  <path class="connector" d="M640 985V1130"/>
+  <text class="small" x="655" y="1075">reads / writes</text>
+  <path class="connector" d="M1045 985V1130"/>
+  <text class="small" x="1060" y="1075">system / save data</text>
+
+  <text class="small" x="55" y="1430">Compatibility depends on the core, game, firmware, and host features. A library entry is not a promise that a game will run.</text>
+</svg>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0e"><meta name="description" content="Project Savepoint documentation and compatibility guides.">
+<title>Console setup | Savepoint Docs</title><link rel="stylesheet" href="../site.css"><script src="../site.js" defer></script></head>
+<body data-base="../"><a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="../index.html"><span class="brand-icon" aria-hidden="true">✳</span><span>SAVEPOINT <b>DOCS</b></span></a>
+<div class="search-wrap"><label class="sr-only" for="doc-search">Search documentation</label><span class="search-icon" aria-hidden="true">⌕</span><input id="doc-search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="search-results" aria-expanded="false"><kbd>/</kbd><div id="search-results" class="search-results" hidden></div></div>
+<a class="top-link" href="https://github.com/LoganDoesThings/open-game-library">GitHub <span aria-hidden="true">↗</span></a></div></header>
+<details class="mobile-nav"><summary>Browse documentation <span aria-hidden="true">⌄</span></summary><nav aria-label="Mobile documentation navigation"><a class="overview-link" href="../index.html">Overview</a><div class="nav-group"><p>Start here</p><a href="../guide/getting-started.html">Getting started</a><a href="../guide/console-support.html">Console support</a><a href="../guide/package-validation.html">Package validation</a></div><div class="nav-group"><p>Set up your computer</p><a href="../guide/linux-distributions.html">Linux distributions</a><a href="../guide/windows-validation.html">Windows validation</a><a href="../guide/macos.html">macOS preview</a><a href="../guide/console-setup.html" class="active" aria-current="page">Console setup</a></div><div class="nav-group"><p>Using Savepoint</p><a href="../guide/controller-support.html">Controllers</a><a href="../guide/performance.html">Performance</a><a href="../guide/nintendo-3ds-testing.html">Nintendo 3DS</a><a href="../guide/ds-test.html">Nintendo DS testing</a><a href="../guide/wii-test.html">Wii testing</a></div><div class="nav-group"><p>Modern systems</p><a href="../guide/modern-consoles.html">Modern console status</a><a href="../guide/xbox-engine-path.html">Xbox engineering</a><a href="../guide/xvalkyrie-bridge.html">Xbox One bridge</a><a href="../guide/xbox-one-windows-laptop-test.html">Windows laptop test</a><a href="../guide/modern-console-inspection.html">Modern file inspection</a><a href="../guide/modern-console-smoke-test.html">Modern console tests</a><a href="../guide/ps5-xbox-one-research.html">PS5 and Xbox One research</a></div><div class="nav-group"><p>Project</p><a href="../guide/ROADMAP.html">Roadmap</a><a href="../guide/open-console-test-content.html">Open test content</a><a href="../guide/windows-package-validation.html">Windows package history</a><a href="../guide/retroarch-comparison.html">RetroArch comparison</a></div></nav></details>
+<div class="layout"><aside class="sidebar"><div class="sidebar-inner"><div class="sidebar-label">DOCUMENTATION <span>01 / 01</span></div><nav aria-label="Documentation navigation"><a class="overview-link" href="../index.html">Overview</a><div class="nav-group"><p>Start here</p><a href="../guide/getting-started.html">Getting started</a><a href="../guide/console-support.html">Console support</a><a href="../guide/package-validation.html">Package validation</a></div><div class="nav-group"><p>Set up your computer</p><a href="../guide/linux-distributions.html">Linux distributions</a><a href="../guide/windows-validation.html">Windows validation</a><a href="../guide/macos.html">macOS preview</a><a href="../guide/console-setup.html" class="active" aria-current="page">Console setup</a></div><div class="nav-group"><p>Using Savepoint</p><a href="../guide/controller-support.html">Controllers</a><a href="../guide/performance.html">Performance</a><a href="../guide/nintendo-3ds-testing.html">Nintendo 3DS</a><a href="../guide/ds-test.html">Nintendo DS testing</a><a href="../guide/wii-test.html">Wii testing</a></div><div class="nav-group"><p>Modern systems</p><a href="../guide/modern-consoles.html">Modern console status</a><a href="../guide/xbox-engine-path.html">Xbox engineering</a><a href="../guide/xvalkyrie-bridge.html">Xbox One bridge</a><a href="../guide/xbox-one-windows-laptop-test.html">Windows laptop test</a><a href="../guide/modern-console-inspection.html">Modern file inspection</a><a href="../guide/modern-console-smoke-test.html">Modern console tests</a><a href="../guide/ps5-xbox-one-research.html">PS5 and Xbox One research</a></div><div class="nav-group"><p>Project</p><a href="../guide/ROADMAP.html">Roadmap</a><a href="../guide/open-console-test-content.html">Open test content</a><a href="../guide/windows-package-validation.html">Windows package history</a><a href="../guide/retroarch-comparison.html">RetroArch comparison</a></div></nav><div class="sidebar-bottom"><span class="status-dot"></span> EARLY DEVELOPMENT</div></div></aside>
+<main id="main" class="main-content"><details class="mobile-outline"><summary>On this page</summary><div class="outline-title">ON THIS PAGE</div><div class="toc"><ul><li><a href="#handheld-bios-and-firmware">Handheld BIOS and firmware</a></li><li><a href="#obtaining-your-own-files">Obtaining your own files</a></li></ul></div></details><div class="breadcrumb"><a href="../index.html">DOCUMENTATION</a><span>/</span>CONSOLE SETUP</div><article class="article"><h1 id="console-setup-and-system-files">Console setup</h1><p class="page-summary">Prepare system folders and import selected files.</p><p>Open <strong>Console setup</strong>, choose a system, and use <strong>Prepare folders</strong> or <strong>Open system folder</strong>. Select a listed file and choose <strong>Import selected file</strong> to copy it into its documented location. The app checks basic file size or headers for the managed slots, copies in the background, and does not replace existing files. A detected file is marked <strong>present (unverified)</strong>: a header or size check cannot establish authenticity, compatibility, licensing, or whether firmware has been installed by a core. If the filesystem cannot create a hard link for the atomic import, the app reports an error and leaves an existing target untouched.</p>
+<p>The root is the <code>system</code> folder under Savepoint's configuration directory (<code>~/.config/open-game-library/system</code> by default on Linux). It is passed to the libretro core as its system directory. Other cores or future versions can use different layouts. Required console files, cores and game data are not bundled or automatically downloaded by the app.</p>
+<table>
+<thead>
+<tr>
+<th>System / candidate core</th>
+<th>Managed paths relative to <code>system</code></th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PS3 / <a href="https://docs.libretro.com/library/rpcs3/">RPCS3 libretro</a></td>
+<td><code>PS3UPDAT.PUP</code>, <code>rpcs3/</code></td>
+<td>The core documents the update file and installs firmware itself at first content load. A copied PUP is not an installed or tested core. Obtain updates from <a href="https://www.playstation.com/en-us/support/hardware/ps3/system-software/">Sony's official page</a>.</td>
+</tr>
+<tr>
+<td>PS4 / <a href="https://github.com/WizzardSK/shadps4-libretro">shadPS4 libretro</a></td>
+<td><code>shadPS4/sys_modules/</code>, <code>shadPS4/fonts/font/</code>, <code>shadPS4/fonts/font2/</code></td>
+<td>Some games need modules or fonts from your own console. These folders are prepared; the app does not populate or validate them.</td>
+</tr>
+<tr>
+<td>Original Xbox / <a href="https://docs.libretro.com/library/xemu/">xemu libretro</a></td>
+<td><code>xemu/mcpx_1.0.bin</code>, <code>xemu/Complex_4627v1.03.bin</code>, <code>xemu/xbox_hdd.qcow2</code>, optional <code>xemu/xbox_eeprom.bin</code></td>
+<td>The core documents a boot ROM, compatible flash image and writable hard disk. Consult <a href="https://xemu.app/docs/required-files/">xemu's required-files guide</a>, which links a preformatted disk. The disk can contain game saves; import makes a copy and never replaces an existing disk.</td>
+</tr>
+<tr>
+<td>Xbox 360 / <a href="https://docs.libretro.com/library/xenia_edge/">Xenia Edge libretro</a></td>
+<td><code>Xenia-Edge/</code></td>
+<td>The candidate core documents no firmware requirement; its content, saves and caches are managed under this directory. Savepoint has a limited experimental Vulkan bridge; gameplay, sound and saves remain unvalidated.</td>
+</tr>
+<tr>
+<td>GameCube / Wii / <a href="https://docs.libretro.com/library/dolphin/">Dolphin libretro</a></td>
+<td><code>dolphin-emu/</code></td>
+<td>A matching <code>Sys</code> tree must be supplied as <code>dolphin-emu/Sys</code>; the folder itself is not created empty or populated by Savepoint. Desktop OpenGL support is experimental; Vulkan and other GPU interfaces remain unfinished.</td>
+</tr>
+<tr>
+<td>PS5 / Xbox One</td>
+<td>No backend-specific layout is currently defined.</td>
+<td>Both remain library-only; Savepoint does not provide a core or import firmware for them.</td>
+</tr>
+</tbody>
+</table>
+<p>Copying files into these locations <strong>does not make these systems playable</strong>. Savepoint needs compatible cores, graphics contexts, controller support and per-system validation. Avoid placing game files, firmware, system modules, keys, or writable disks in the project repository or sharing logs with private paths without review. Back up writable disks and saves separately.</p>
+<h2 id="handheld-bios-and-firmware">Handheld BIOS and firmware</h2>
+<table>
+<thead>
+<tr>
+<th>System / candidate core</th>
+<th>Managed files under <code>system</code></th>
+<th>How to use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nintendo DS / DeSmuME or melonDS</td>
+<td><code>bios7.bin</code>, <code>bios9.bin</code>, <code>firmware.bin</code></td>
+<td>Optional for the listed cores. In Savepoint select <strong>Nintendo DS → Console setup</strong>, import each file, and select <strong>Performance → DeSmuME external BIOS / firmware → enabled</strong> for DeSmuME. Save settings and restart the game. Different melonDS builds may need different options; they have not been validated here.</td>
+</tr>
+<tr>
+<td>Game Boy / Color / mGBA</td>
+<td><code>gb_bios.bin</code>, <code>gbc_bios.bin</code></td>
+<td>Optional. Choose <strong>Game Boy / Color</strong> and import the corresponding file. mGBA's documented default is to use a BIOS if found.</td>
+</tr>
+<tr>
+<td>Game Boy Advance / mGBA</td>
+<td><code>gba_bios.bin</code></td>
+<td>Optional. Choose <strong>Game Boy Advance</strong> and import the file. mGBA's documented default is to use a BIOS if found.</td>
+</tr>
+<tr>
+<td>Nintendo 3DS / Azahar or Citra</td>
+<td>No managed slot</td>
+<td>An encrypted game was rejected in testing. Savepoint has no validated key import or decryption flow; use the <a href="nintendo-3ds-testing.html">3DS testing guide</a> for obtaining a compatible game from your own console. Citra documents <code>aes_keys.txt</code> under its save directory, but Savepoint's per-game layout has not been validated for this.</td>
+</tr>
+<tr>
+<td>Nintendo Switch</td>
+<td>No managed slot or backend</td>
+<td>Library-only; adding files does not enable Switch games. No key or firmware installer is implemented.</td>
+</tr>
+</tbody>
+</table>
+<p>File sizes are checked, not authenticity or correctness. Firmware may contain console-specific or personal information; keep your own copies private and never commit them to GitHub. DeSmuME’s external BIOS option is off by default, so existing setups remain unchanged. See the <a href="https://docs.libretro.com/library/desmume/">DeSmuME</a>, <a href="https://docs.libretro.com/library/melonds/">melonDS</a>, <a href="https://docs.libretro.com/library/mgba/">mGBA</a>, and <a href="https://docs.libretro.com/library/citra/">Citra</a> core documentation for their current requirements. A core's default or feature may differ by version.</p>
+<h2 id="obtaining-your-own-files">Obtaining your own files</h2>
+<ul>
+<li><strong>DS / DS Lite:</strong> If you own a compatible DS flashcard, the <a href="https://wiki.ds-homebrew.com/ds-index/ds-bios-firmware-dump">DS-Homebrew firmware dumping guide</a> describes copying <code>dsbf_dump.nds</code> onto its SD card, running it on the console, and retrieving the resulting DS-mode files from the folder shown on the console. On a DSi already configured with Unlaunch, that guide describes a separate <code>dsibiosdumper</code> method. Then use the three DS import slots above. Follow the guide for your exact device; setup of homebrew or a flashcard is separate.</li>
+<li><strong>GBA:</strong> The <a href="https://wiki.ds-homebrew.com/gbarunner2/bios-dump">DS-Homebrew GBA BIOS guide</a> describes compatible GBA-mode flashcart and 3DS homebrew approaches. Keep the resulting file local, then import it into the GBA slot. Game Boy and Game Boy Color dumping methods depend on your hardware; this project does not provide a verified walkthrough for those devices.</li>
+<li><strong>GameCube / Wii:</strong> Dolphin's <code>Sys</code> directory is project-provided support data, not a console firmware dump. Follow <a href="https://docs.libretro.com/library/dolphin/">Dolphin libretro's setup</a> to obtain the corresponding <code>Data/Sys</code> tree and put it at <code>system/dolphin-emu/Sys</code>. Its optional GameCube <code>IPL.bin</code> uses a <strong>save-directory</strong> location, not this app's shared <code>system</code> folder; Savepoint has not implemented that import. <a href="https://dolphin-emu.org/docs/guides/nand-usage-guide/">Dolphin's NAND guide</a> covers console-owned Wii NAND dumps, but Savepoint does not yet import them.</li>
+<li><strong>PS3:</strong> Download the official system software update from <a href="https://www.playstation.com/en-us/support/hardware/ps3/system-software/">Sony</a> and import the PUP using the PS3 slot. The file's presence alone does not install it or validate the experimental core.</li>
+<li><strong>Original Xbox:</strong> See <a href="https://xemu.app/docs/required-files/">xemu's required files</a> for what must come from a compatible console and for the blank virtual disk; import the applicable files using the Xbox slots. The xemu core is not validated in Savepoint. <a href="open-console-test-content.html">Open-source alternatives and their test results</a> are documented separately.</li>
+<li><strong>Switch:</strong> Some third-party Switch engines require console-derived firmware and cryptographic keys. Savepoint currently has no Switch engine or verified import location. Obtain any required data from your own console using documentation applicable to your exact hardware and software; do not download or share other people's firmware or keys. This project does not yet provide a verified step-by-step extraction procedure, and console modification can carry risks and legal restrictions depending on location.</li>
+</ul></article><footer class="doc-footer"><span>PROJECT SAVEPOINT <span class="footer-slash">/</span> DOCUMENTATION</span><a href="https://github.com/LoganDoesThings/open-game-library/blob/main/README.md">View on GitHub ↗</a></footer></main>
+<aside class="page-outline" aria-label="On this page"><div class="outline-title">ON THIS PAGE</div><div class="toc"><ul><li><a href="#handheld-bios-and-firmware">Handheld BIOS and firmware</a></li><li><a href="#obtaining-your-own-files">Obtaining your own files</a></li></ul></div></aside></div></body></html>

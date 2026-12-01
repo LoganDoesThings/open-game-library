@@ -1,6 +1,6 @@
 # Getting started
 
-Savepoint runs libretro cores in its own experimental host; RetroArch is not needed. Install Python 3.10 or newer with Tk, and the SDL2 runtime. Compatible core libraries and game files must be obtained separately. Some cores have additional native dependencies or require firmware.
+Savepoint runs libretro cores in its own experimental host; RetroArch is not needed. Install Python 3.10 or newer with Tk, and the SDL2 runtime. Compatible core libraries and game files must be obtained separately. Some cores have additional native dependencies or require firmware. For Linux distribution-specific commands, see [Linux installation](linux-distributions.md); macOS source setup is documented as an unvalidated preview in [macOS setup](macos.md).
 
 ```sh
 python3 -m emulator_frontend.app
@@ -18,7 +18,7 @@ Use **Console setup** to prepare documented system folders and import selected f
 
 ## Controls and limits
 
-The standalone host maps keyboard and SDL joystick input to libretro controls. Open **Controllers** to test connected devices, remap keyboard keys, and set controller button numbers using the values shown by the device tester. Changes apply on the next launch; Escape still closes the game. D-pad hats and standard analog axes use default mappings; per-game profiles, player assignment, analog remapping and hot-plugging are not implemented. This input path is experimental and physical Xbox, Switch and GameCube devices have not been validated. Experimental mouse pointer input is also available. The host supports software-rendered frames, experimental desktop OpenGL, and a limited experimental Vulkan bridge for Xbox 360 launches. Many core options, devices, and libretro features are not implemented. Compatibility is not guaranteed.
+The standalone host maps keyboard and SDL controller/joystick input to libretro controls. Open **Controllers** to test connected devices, remap keyboard keys, and configure generic joystick mappings. SDL-recognized standard gamepads use a normalized button layout; virtual-device tests cover this translation, but physical Xbox, DualShock 4, Switch, GameCube, and Wii controllers have not been tested end to end. Bluetooth pairing is handled by the operating system. See [controller support and connection notes](controller-support.md), including the optional Wii Remote HIDAPI path. Hot-plugging, rumble, motion controls, and per-game player assignments are not implemented. Experimental mouse pointer input is also available. The host supports software-rendered frames, experimental desktop OpenGL, and a limited experimental Vulkan bridge for Xbox 360 launches. Many core options, devices, and libretro features are not implemented. Compatibility is not guaranteed.
 
 ## Trying Xbox 360
 

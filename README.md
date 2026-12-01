@@ -2,9 +2,9 @@
 
 <p align="center"><strong>Your library. Your cores. Your own app.</strong><br>A Linux-first desktop frontend with an experimental standalone libretro host.</p>
 
-<p align="center"><a href="#getting-started">Getting started</a> &nbsp;·&nbsp; <a href="ROADMAP.md">Roadmap</a> &nbsp;·&nbsp; <a href="docs/getting-started.md">Setup guide</a></p>
+<p align="center"><a href="#getting-started">Getting started</a> &nbsp;·&nbsp; <a href="docs/linux-distributions.md">Linux distributions</a> &nbsp;·&nbsp; <a href="docs/macos.md">macOS preview</a> &nbsp;·&nbsp; <a href="ROADMAP.md">Roadmap</a></p>
 
-> **Early prototype.** Project Savepoint is a temporary name. Linux startup tests have reached a SoulSilver intro and a Brawl save prompt; gameplay and broad compatibility remain unverified. A Windows 11 package passed startup and synthetic-core smoke tests; real games and devices have not been validated on Windows.
+> **Early prototype.** Linux source installs are documented for Debian/Ubuntu, Fedora, and Arch families; a distro CI matrix is being introduced, not yet certified. Limited core frame tests are not full gameplay. Windows has an experimental package and macOS has a Homebrew source preview; neither is a supported general release.
 
 ## The idea
 
@@ -46,6 +46,12 @@ python3 -m emulator_frontend.app
 
 On Ubuntu, install `python3-tk` if Tk is missing. Add a game from **Library**, then add and select an appropriate core in **Cores**. The [setup guide](docs/getting-started.md) lists current controls, save locations, diagnostics, and limitations.
 
+For package-manager commands and the current Linux distro test matrix, see
+[Linux installation and distro compatibility](docs/linux-distributions.md).
+The [macOS Homebrew source preview](docs/macos.md) is not yet a tested desktop
+release. See [controller connection and compatibility notes](docs/controller-support.md)
+for Xbox, DualShock 4, Switch, GameCube, and Wii controller details.
+
 ## What's next
 
 Physical controller testing, player assignments and per-game profiles, reliable save handling, broader core compatibility, hardware-accelerated rendering, and real platform testing are priorities. See the [roadmap](ROADMAP.md), [performance guide](docs/performance.md), [modern-console status](docs/modern-consoles.md), [Xbox engine path](docs/xbox-engine-path.md), [file inspection](docs/modern-console-inspection.md), [XValkyrie preflight](docs/xvalkyrie-bridge.md), [console setup](docs/console-setup.md), [DS test notes](docs/ds-test.md), and [Wii test notes](docs/wii-test.md). Linux packaging details are in the [build guide](packaging/README.md). See the [Rust and Python core-host experiment](benchmarks/README.md) for measured results and limitations.
@@ -60,4 +66,4 @@ Savepoint’s own code and documentation are available under the [MIT License](L
 python3 -m unittest discover -s tests -v
 ```
 
-Linux is the initial target. See [Windows validation](docs/windows-validation.md) for the experimental Windows test scope; macOS is untested. Use game files and firmware you are entitled to use, and review individual cores' licenses before redistribution.
+Linux is the primary target. See [Windows validation](docs/windows-validation.md) for the experimental Windows test scope and [macOS setup](docs/macos.md) for the unvalidated Homebrew source preview. Use game files and firmware you are entitled to use, and review individual cores' licenses before redistribution.

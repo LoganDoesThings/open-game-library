@@ -67,6 +67,25 @@ DEFAULT_ANALOG_MAP: Dict[int, tuple] = {
     3: (1, 1),  # SDL axis 3 → retro right stick Y
 }
 
+# SDL_GameController button IDs are standardized across mapped controllers.
+STANDARD_BTN_MAP = {
+    0: 0,   # libretro B -> SDL A / south
+    1: 2,   # libretro Y -> SDL X / west
+    2: 4,   # Select -> Back
+    3: 6,   # Start -> Start
+    4: 11,  # D-pad up
+    5: 12,  # D-pad down
+    6: 13,  # D-pad left
+    7: 14,  # D-pad right
+    8: 1,   # libretro A -> SDL B / east
+    9: 3,   # libretro X -> SDL Y / north
+    10: 9,  # Left shoulder
+    11: 10, # Right shoulder
+    14: 7,  # Left stick click
+    15: 8,  # Right stick click
+}
+STANDARD_ANALOG_AXES = (0, 1, 2, 3, 4, 5)
+
 # Deadzone for axis-driven digital buttons (0-32767)
 AXIS_DEADZONE = 10000
 
@@ -304,10 +323,15 @@ class GamepadInput:
         self.btn_map = normalized["btn"]
         self.axis_btn_map = normalized["axis_btn"]
         self.analog_map = normalized["analog"]
+        defaults = normalize_controller_bindings()
+        self.use_standard_mapping = normalized == defaults
         self.handles: List[ctypes.c_void_p] = []
+        self._controller_handles: List[Optional[ctypes.c_void_p]] = []
         self._hat_states: List[int] = []
         self._btn_states: List[List[int]] = []
         self._axis_states: List[List[int]] = []
+        self._standard_btn_states: List[Optional[List[int]]] = []
+        self._standard_axis_states: List[Optional[List[int]]] = []
         self._open_joysticks()
 
     # ------------------------------------------------------------------
@@ -325,17 +349,41 @@ class GamepadInput:
             ("SDL_JoystickGetButton",   [ctypes.c_void_p, ctypes.c_int], ctypes.c_uint8),
             ("SDL_JoystickGetAxis",     [ctypes.c_void_p, ctypes.c_int], ctypes.c_int16),
             ("SDL_JoystickGetHat",      [ctypes.c_void_p, ctypes.c_int], ctypes.c_uint8),
+            ("SDL_IsGameController", [ctypes.c_int], ctypes.c_int),
+            ("SDL_GameControllerOpen", [ctypes.c_int], ctypes.c_void_p),
+            ("SDL_GameControllerClose", [ctypes.c_void_p], None),
+            ("SDL_GameControllerGetJoystick", [ctypes.c_void_p], ctypes.c_void_p),
+            ("SDL_GameControllerGetAttached", [ctypes.c_void_p], ctypes.c_int),
+            ("SDL_GameControllerGetButton", [ctypes.c_void_p, ctypes.c_int], ctypes.c_uint8),
+            ("SDL_GameControllerGetAxis", [ctypes.c_void_p, ctypes.c_int], ctypes.c_int16),
         ]:
-            fn = getattr(s, name)
+            try:
+                fn = getattr(s, name)
+            except AttributeError:
+                if name.startswith("SDL_GameController") or name == "SDL_IsGameController":
+                    continue
+                raise
             fn.argtypes, fn.restype = args, result
 
     def _open_joysticks(self):
         s = self.sdl
         count = s.SDL_NumJoysticks()
         for i in range(min(count, self.max_players)):
-            handle = s.SDL_JoystickOpen(i)
+            controller = None
+            if (self.use_standard_mapping and hasattr(s, "SDL_IsGameController")
+                    and s.SDL_IsGameController(i)):
+                controller = s.SDL_GameControllerOpen(i)
+                handle = s.SDL_GameControllerGetJoystick(controller) if controller else None
+                if not handle and controller:
+                    s.SDL_GameControllerClose(controller)
+                    controller = None
+            else:
+                handle = None
+            if not handle:
+                handle = s.SDL_JoystickOpen(i)
             if handle:
                 self.handles.append(handle)
+                self._controller_handles.append(controller)
 
     # ------------------------------------------------------------------
     def poll(self):
@@ -345,11 +393,27 @@ class GamepadInput:
         self._btn_states = []
         self._axis_states = []
         self._hat_states = []
-        for handle in self.handles:
-            if not s.SDL_JoystickGetAttached(handle):
+        self._standard_btn_states = []
+        self._standard_axis_states = []
+        for handle, controller in zip(self.handles, self._controller_handles):
+            attached = (s.SDL_GameControllerGetAttached(controller) if controller
+                        else s.SDL_JoystickGetAttached(handle))
+            if not attached:
                 self._btn_states.append([])
                 self._axis_states.append([])
                 self._hat_states.append(0)
+                self._standard_btn_states.append(None)
+                self._standard_axis_states.append(None)
+                continue
+            if controller:
+                buttons = [s.SDL_GameControllerGetButton(controller, i) for i in range(21)]
+                axes = [s.SDL_GameControllerGetAxis(controller, i)
+                        for i in STANDARD_ANALOG_AXES]
+                self._btn_states.append([])
+                self._axis_states.append([])
+                self._hat_states.append(0)
+                self._standard_btn_states.append(buttons)
+                self._standard_axis_states.append(axes)
                 continue
             nb = max(0, s.SDL_JoystickNumButtons(handle))
             na = max(0, s.SDL_JoystickNumAxes(handle))
@@ -361,11 +425,24 @@ class GamepadInput:
             for hi in range(nh):
                 hat |= s.SDL_JoystickGetHat(handle, hi)
             self._hat_states.append(hat)
+            self._standard_btn_states.append(None)
+            self._standard_axis_states.append(None)
 
     # ------------------------------------------------------------------
     def button_state(self, port: int, btn_id: int) -> int:
         """Return 1 if libretro button ``btn_id`` is pressed on ``port``."""
         if port < 0 or port >= len(self._btn_states):
+            return 0
+        standard = (self._standard_btn_states[port]
+                    if port < len(self._standard_btn_states) else None)
+        if standard is not None:
+            button = STANDARD_BTN_MAP.get(btn_id)
+            if button is not None and standard[button]:
+                return 1
+            trigger_axis = {12: 4, 13: 5}.get(btn_id)
+            if trigger_axis is not None:
+                axes = self._standard_axis_states[port]
+                return int(axes[trigger_axis] > AXIS_DEADZONE)
             return 0
         btns = self._btn_states[port]
         axes = self._axis_states[port] if port < len(self._axis_states) else []
@@ -399,6 +476,14 @@ class GamepadInput:
         """Return the analog axis value (-32767..32767) for the libretro analog stick."""
         if port < 0 or port >= len(self._axis_states):
             return 0
+        standard_axes = (self._standard_axis_states[port]
+                         if port < len(self._standard_axis_states) else None)
+        if standard_axes is not None:
+            for sdl_ax, (retro_idx, retro_axis) in self.analog_map.items():
+                if (retro_idx == index and retro_axis == axis_id
+                        and 0 <= sdl_ax < 4):
+                    return max(-32767, min(32767, int(standard_axes[sdl_ax])))
+            return 0
         axes = self._axis_states[port]
         for sdl_ax, (retro_idx, retro_axis) in self.analog_map.items():
             if retro_idx == index and retro_axis == axis_id and sdl_ax < len(axes):
@@ -407,9 +492,13 @@ class GamepadInput:
 
     # ------------------------------------------------------------------
     def close(self):
-        for handle in self.handles:
-            self.sdl.SDL_JoystickClose(handle)
+        for handle, controller in zip(self.handles, self._controller_handles):
+            if controller:
+                self.sdl.SDL_GameControllerClose(controller)
+            else:
+                self.sdl.SDL_JoystickClose(handle)
         self.handles = []
+        self._controller_handles = []
 
     # ------------------------------------------------------------------
     @staticmethod

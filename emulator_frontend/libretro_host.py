@@ -74,6 +74,9 @@ class Host:
             raise RuntimeError('SDL2 runtime not found.')
         self.s = C.CDLL(name)
         self._sdl_functions()
+        if os.environ.get('SAVEPOINT_ENABLE_WII_REMOTE') == '1':
+            if not self.s.SDL_SetHint(b'SDL_JOYSTICK_HIDAPI_WII', b'1'):
+                print('Warning: SDL2 did not enable its Wii Remote HIDAPI driver.', flush=True)
         # SDL_INIT_JOYSTICK is required for the raw gamepad bridge.
         if self.s.SDL_Init(0x20 | 0x10 | 0x200) != 0:
             raise RuntimeError('SDL initialization failed: ' + self.error())

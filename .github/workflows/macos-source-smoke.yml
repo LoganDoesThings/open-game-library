@@ -1,0 +1,44 @@
+name: macOS source smoke tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-26, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Homebrew dependencies
+        run: brew install python-tk@3.13 sdl2
+
+      - name: Verify Tk and SDL2
+        run: |
+          PYTHON="$(brew --prefix python@3.13)/bin/python3.13"
+          "$PYTHON" -c 'import tkinter; print("Tk", tkinter.TkVersion)'
+          DYLD_LIBRARY_PATH="$(brew --prefix sdl2)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" \
+            "$PYTHON" - <<'PY'
+          import ctypes
+          from emulator_frontend.sdl_runtime import find_sdl2
+          library = find_sdl2()
+          if not library:
+              raise SystemExit("SDL2 shared library not found")
+          ctypes.CDLL(library)
+          print("SDL2 loaded:", library)
+          PY
+
+      - name: Run test suite
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: |
+          "$(brew --prefix python@3.13)/bin/python3.13" -m unittest discover -s tests -q

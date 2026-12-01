@@ -3,10 +3,8 @@
 macOS support is a development preview, not a supported or packaged release.
 No macOS desktop, emulator-core, controller, audio, or gameplay validation has
 been completed. CI checks the Python tests, Tk import, and Homebrew SDL2 library
-on macOS 15/26 Apple Silicon and macOS 26 Intel runners. Its first run passed
-on macOS 15 and macOS 26 Apple Silicon, but exposed a Homebrew Python link
-conflict on the Intel runner. Even a green source test would not certify the
-GUI or any emulator core.
+on macOS 15/26 Apple Silicon and macOS 26 Intel runners; the source-test matrix
+passes on all three. These checks do not certify the GUI or any emulator core.
 
 ## Install prerequisites with Homebrew
 

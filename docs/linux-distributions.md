@@ -52,13 +52,13 @@ does not make it compatible with every Linux distribution. Check the release
 notes and checksums, and use the source install above if the portable artifact
 does not launch.
 
-The new automated distro smoke-test workflow is configured to check source
-tests and Tk/SDL2 loading on Debian 12/13, Ubuntu 22.04/24.04, Fedora 45, and
-Arch Linux. The workflow's first GitHub-hosted run is still pending. Local
-container checks have passed on Debian 12, Ubuntu 22.04, Fedora 45, and Arch
-Linux; this does not certify their desktop sessions, graphics, or game support.
-Even green CI is package/runtime coverage, not a GUI, emulator-core, or game
-compatibility certification.
+The automated distro smoke-test workflow checks source tests and Tk/SDL2
+loading on Debian 12/13, Ubuntu 22.04/24.04, Fedora 45, and Arch Linux. Its
+GitHub-hosted matrix passed on all six images. Local container checks have
+also passed on Debian 12, Ubuntu 22.04, Fedora 45, and Arch Linux; this does
+not certify their desktop sessions, graphics, or game support. Green CI is
+package/runtime coverage, not a GUI, emulator-core, or game compatibility
+certification.
 
 The following 15 distributions/releases are the initial install targets, not
 a claim that all have been tested or ranked by market share.
@@ -67,16 +67,16 @@ a claim that all have been tested or ranked by market share.
 
 | Distribution / family | Install route | Verification status |
 | --- | --- | --- |
-| Debian 12 | APT source install | Local container tests passed; desktop not tested |
-| Debian 13 | APT source install | Workflow configured; run pending |
-| Ubuntu 22.04 | APT source install | Local container tests passed; desktop not tested |
-| Ubuntu 24.04 | APT source install | Workflow configured; run pending |
+| Debian 12 | APT source install | CI and local container smoke tests passed; desktop not tested |
+| Debian 13 | APT source install | CI smoke test passed; desktop not tested |
+| Ubuntu 22.04 | APT source install | CI and local container smoke tests passed; desktop not tested |
+| Ubuntu 24.04 | APT source install | CI smoke test passed; desktop not tested |
 | Pop!_OS 22.04 | APT source install | Ubuntu-family path only; not separately tested |
 | Pop!_OS 24.04 | APT source install | Ubuntu-family path only; not separately tested |
 | Linux Mint 21.x | APT source install | Ubuntu-family path only; not separately tested |
 | Linux Mint 22.x | APT source install | Ubuntu-family path only; not separately tested |
-| Fedora 45 | DNF source install | Local container tests passed; desktop not tested |
-| Arch Linux | pacman source install | Local container tests passed; desktop not tested |
+| Fedora 45 | DNF source install | CI and local container smoke tests passed; desktop not tested |
+| Arch Linux | pacman source install | CI and local container smoke tests passed; desktop not tested |
 | Manjaro | pacman source install | Arch-family path only; not separately tested |
 | EndeavourOS | pacman source install | Arch-family path only; not separately tested |
 | openSUSE Tumbleweed | Distro package names need confirmation; source setup not documented yet | Not yet tested |

@@ -58,12 +58,14 @@ done
 python3 packaging/collect-licenses.py "$build_dir/py-dist/Savepoint" "$build_dir/zip/Project-Savepoint/licenses"
 cp -a "$build_dir/zip/Project-Savepoint/licenses/." "$build_dir/appdir/usr/share/licenses/Savepoint/"
 pyinstaller_dir=$(dirname "$(command -v "$PYINSTALLER")")
-for license in "$pyinstaller_dir"/../lib/python*/site-packages/pyinstaller-*.dist-info/licenses/COPYING.txt; do
- if [[ -f "$license" ]]; then
-  cp "$license" "$build_dir/zip/Project-Savepoint/licenses/pyinstaller-COPYING.txt"
-  cp "$license" "$build_dir/appdir/usr/share/licenses/Savepoint/pyinstaller-COPYING.txt"
- fi
-done
+pyinstaller_python=python3
+if [[ -x "$pyinstaller_dir/python3" ]]; then pyinstaller_python="$pyinstaller_dir/python3"; fi
+pyinstaller_license=$("$pyinstaller_python" -c "from importlib.metadata import distribution; d=distribution('pyinstaller'); print(next((str(d.locate_file(f)) for f in (d.files or []) if f.name == 'COPYING.txt'), ''))")
+if [[ -z "$pyinstaller_license" || ! -f "$pyinstaller_license" ]]; then
+ echo 'PyInstaller COPYING.txt was not found in the build environment.' >&2; exit 1
+fi
+cp "$pyinstaller_license" "$build_dir/zip/Project-Savepoint/licenses/pyinstaller-COPYING.txt"
+cp "$pyinstaller_license" "$build_dir/appdir/usr/share/licenses/Savepoint/pyinstaller-COPYING.txt"
 rm -f "$project_dir/dist/Project-Savepoint-x86_64.AppImage" "$project_dir/dist/Project-Savepoint-linux-x86_64.zip"
 ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGETOOL" --runtime-file "$APPIMAGE_RUNTIME" "$build_dir/appdir" "$project_dir/dist/Project-Savepoint-x86_64.AppImage"
 (cd "$build_dir/zip" && zip -q -9 -r "$project_dir/dist/Project-Savepoint-linux-x86_64.zip" Project-Savepoint)

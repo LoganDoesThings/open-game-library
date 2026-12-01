@@ -60,6 +60,11 @@ Physical controller testing, player assignments and per-game profiles, reliable 
 
 Savepoint’s own code and documentation are available under the [MIT License](LICENSE). The optional RPS5E inspector is separately licensed under GPL-2.0-only; bundled dependencies and third-party cores have their own licenses. See [third-party notices](THIRD-PARTY-NOTICES.md).
 
+## Security
+
+See [SECURITY.md](SECURITY.md) for supported versions, safe reporting guidance,
+and how to submit vulnerability reports privately through GitHub.
+
 ## Develop
 
 ```bash

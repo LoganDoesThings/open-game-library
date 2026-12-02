@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from .core import SYSTEMS, CONSOLE_NOTES, LIBRARY_ONLY, PERFORMANCE_DEFAULTS, PERFORMANCE_VALUES, ScanCancelled, data_dir, game_name, is_game_file, load_config, machine_info, recommendation, save_config, scan_folder
 from .modern_inspection import inspect_game
+from .wii_sd import import_wii_sd
 from .controllers import (
     ControllerError,
     ControllerMonitor,
@@ -311,6 +312,7 @@ class App(tk.Tk):
         ttk.Button(actions, text="Manage folders", command=self.manage_folders).pack(side="left", padx=6)
         ttk.Button(actions, text="Game options", command=self.game_options).pack(side="left")
         ttk.Button(actions, text="Inspect", command=self.inspect_selected).pack(side="left", padx=6)
+        ttk.Button(actions, text="Import Wii SD…", command=self.import_selected_wii_sd).pack(side="left")
         ttk.Label(page, textvariable=self.status, style="Muted.TLabel", wraplength=600).pack(side="bottom", anchor="w", pady=(10, 0))
         actions.pack(side="bottom", fill="x", pady=(14, 0))
         table.pack(fill="both", expand=True)
@@ -1033,6 +1035,41 @@ class App(tk.Tk):
     def selected(self):
         selection = self.tree.selection()
         return int(selection[0]) if selection else None
+
+    def import_selected_wii_sd(self):
+        if self.setup_busy:
+            self.status.set('A file import is already running.')
+            return
+        index = self.selected()
+        if index is None or self.config_data['games'][index]['system'] != 'Wii':
+            self.status.set('Select a Wii game first.')
+            return
+        game = self.config_data['games'][index]['path']
+        path = filedialog.askopenfilename(parent=self, title='Choose a prepared Wii SD image (close the game first)')
+        if not path:
+            return
+        self.setup_busy = True
+        self.status.set('Copying Wii SD image…')
+        def worker():
+            try:
+                self.setup_results.put(('ok', str(import_wii_sd(data_dir(), game, path))))
+            except (OSError, ValueError) as exc:
+                self.setup_results.put(('error', str(exc)))
+        threading.Thread(target=worker, daemon=True).start()
+        self.after(100, self.poll_wii_sd_import)
+
+    def poll_wii_sd_import(self):
+        try:
+            status, detail = self.setup_results.get_nowait()
+        except queue.Empty:
+            self.after(100, self.poll_wii_sd_import)
+            return
+        self.setup_busy = False
+        if status == 'ok':
+            self.status.set('Wii SD image imported. Image compatibility is not verified.')
+        else:
+            self.status.set('Wii SD import failed; existing images were not replaced.')
+            messagebox.showerror('Could not import Wii SD image', detail, parent=self)
 
     def remove(self):
         index = self.selected()

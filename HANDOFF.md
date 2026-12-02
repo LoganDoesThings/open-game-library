@@ -7,10 +7,17 @@ canonical project.
 
 ## December 2: Linux packaging and Wii investigation
 
+- The library now offers **Import Wii SD…** for a selected Wii game. It copies a
+  prepared image to the Dolphin per-game location on a worker thread and refuses
+  to overwrite existing files. The header check is not full FAT validation.
+  Imported a real 128 MiB local Dolphin SD image into an isolated temporary
+  profile successfully; no core was launched with the imported copy. Automated
+  tests cover rejection, no-overwrite and a destination race. Image creation,
+  in-app population, real gameplay and UI interaction remain unverified.
 - Dolphin's Wii SD image in the locally tested core is per game at
   `saves/<game-path-hash>/User/Load/WiiSD.raw`, not in the shared system
   directory. `docs/wii-test.md` now documents how to locate it and preserve it.
-  Guided image creation/import and an interactive Wii test remain unfinished.
+  Guided image creation and an interactive Wii test remain unfinished.
 - Linux packaging refuses to overwrite existing outputs and stages both
   artifacts before publication. Existing artifacts passed their SHA-256 checks;
   the refusal path and shell syntax were tested. A new package was not built:

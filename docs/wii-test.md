@@ -30,9 +30,12 @@ python3 -m emulator_frontend.libretro_host --help
 python3 -c 'import hashlib,os,sys; from pathlib import Path; from emulator_frontend.core import data_dir; p=Path(sys.argv[1]).absolute(); print(data_dir()/"saves"/hashlib.sha256(os.fsencode(str(p))).hexdigest()[:20]/"User"/"Load")' '/path/to/boot.dol'
 ```
 
-The core version may use a different layout. Check the image and core settings
-before changing files. A guided, non-destructive import or image creation flow
-is still needed; merely copying files beside `boot.dol` has not been shown to
-populate the image. Dolphin's [virtual SD guide](https://dolphin-emu.org/docs/guides/virtual-sd-card-guide/)
+To import an existing, prepared image, close the game, select its Wii library
+entry, and choose **Import Wii SD…**. Savepoint copies the selected image in the
+background and refuses to replace an existing one. A basic boot-sector check
+does not establish that the image or its contents will work. The core version
+may use a different layout; check its settings. Creating and populating a new
+image is not yet built in. Merely copying files beside `boot.dol` has not been
+shown to populate the image. Dolphin's [virtual SD guide](https://dolphin-emu.org/docs/guides/virtual-sd-card-guide/)
 describes general image preparation, but its standalone paths differ from this
 libretro build's per-game save path.

@@ -6,7 +6,7 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 
 - [x] Desktop library, individual-game and folder import, search, favorites, and background scans.
 - [x] Register and switch libretro cores per system.
-- [x] Catalog selected PlayStation 3–5 and Xbox through Xbox One formats with explicit compatibility status; none are validated as playable.
+- [x] Catalog selected PlayStation 3–5 and Xbox through Xbox One formats with explicit compatibility status. Limited PS3, original Xbox and Xbox 360 startup tests reached screens; full gameplay is not validated.
 - [x] Experimental standalone libretro host with software frames and desktop OpenGL, SDL window, audio, fixed keyboard controls, pointer input, and isolated save directories.
 - [x] Dolphin OpenGL startup test reaches Brawl’s save-file prompt; controls, saves and gameplay remain unverified.
 - [x] Launch logs and a real DeSmuME/SoulSilver intro test without RetroArch.
@@ -18,7 +18,7 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 
 ## Next priorities
 
-1. Test 3DS and Wii interactively: physical mouse input, audio, saving and
+1. On Linux, test 3DS and Wii interactively: physical mouse input, audio, saving and
    reload, plus longer sessions. Provide non-destructive virtual SD setup for
    Wii homebrew. A decrypted 3DS title is needed for the pending Omega Ruby test.
 2. Complete redistribution review for the rebuilt Windows/Linux draft packages,
@@ -27,6 +27,21 @@ Project Savepoint is a working title. The following describes a Linux-first prot
    trial; Xbox One normal Play remains disabled until validated.
 4. Resume physical controller testing and per-game input profiles after the
    game-launch foundations are stable.
+
+### Linux work on the project desktop
+
+- [ ] Verify 3DS dual-screen pointer interaction and Wii input, audio, saves,
+  and reload with existing local test content. Record the core and game versions
+  and distinguish a displayed menu from verified interactive gameplay.
+- [ ] Design a non-destructive Wii virtual SD setup flow that preserves existing
+  images and makes it clear where homebrew data must be placed.
+- [ ] Test AppImage and ZIP startup on actual desktop sessions across Linux
+  distributions; check graphics, file access and saves before claiming support.
+- [ ] Improve core startup diagnostics and validate additional libretro host
+  callbacks against real cores as issues are reproduced.
+- [ ] Test PS4 on a Linux machine with AVX2 and a compatible Vulkan driver.
+  The current desktop's i7-2600 lacks AVX2 required by the tested upstream
+  x86-64 shadPS4 build; this is a hardware constraint for that build.
 
 ### Newer consoles
 

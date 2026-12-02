@@ -312,7 +312,7 @@ class App(tk.Tk):
         ttk.Button(actions, text="Manage folders", command=self.manage_folders).pack(side="left", padx=6)
         ttk.Button(actions, text="Game options", command=self.game_options).pack(side="left")
         ttk.Button(actions, text="Inspect", command=self.inspect_selected).pack(side="left", padx=6)
-        ttk.Button(actions, text="Import Wii SD…", command=self.import_selected_wii_sd).pack(side="left")
+        ttk.Button(actions, text="Wii SD (optional)…", command=self.import_selected_wii_sd).pack(side="left")
         ttk.Label(page, textvariable=self.status, style="Muted.TLabel", wraplength=600).pack(side="bottom", anchor="w", pady=(10, 0))
         actions.pack(side="bottom", fill="x", pady=(14, 0))
         table.pack(fill="both", expand=True)

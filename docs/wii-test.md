@@ -30,8 +30,13 @@ python3 -m emulator_frontend.libretro_host --help
 python3 -c 'import hashlib,os,sys; from pathlib import Path; from emulator_frontend.core import data_dir; p=Path(sys.argv[1]).absolute(); print(data_dir()/"saves"/hashlib.sha256(os.fsencode(str(p))).hexdigest()[:20]/"User"/"Load")' '/path/to/boot.dol'
 ```
 
+An SD image is optional for normal Wii game launches. Some homebrew programs
+expect files such as assets or configuration on a virtual card, and Dolphin may
+create an image itself. An SD image is a file on your computer, not a physical
+card requirement. Savepoint does not require SD import before launching a game.
+
 To import an existing, prepared image, close the game, select its Wii library
-entry, and choose **Import Wii SD…**. Savepoint copies the selected image in the
+entry, and choose **Wii SD (optional)…**. Savepoint copies the selected image in the
 background and refuses to replace an existing one. A basic boot-sector check
 does not establish that the image or its contents will work. The core version
 may use a different layout; check its settings. Creating and populating a new

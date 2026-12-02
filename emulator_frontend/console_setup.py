@@ -75,7 +75,7 @@ NOTES = {
     'Xbox 360': 'Xenia Edge documents no firmware requirement; it manages content, saves and cache under Xenia-Edge.',
     'Xbox One': 'Research only: no integrated Xbox One engine or verified firmware layout yet.',
     'GameCube': 'The Dolphin libretro core accepts disc images and homebrew DOL/ELF files. Its Sys support data is stored under dolphin-emu; GameCube IPL is optional and user-supplied.',
-    'Wii': 'The Dolphin libretro core accepts disc images and homebrew DOL/ELF files. Its Sys support data is stored under dolphin-emu; game data files may need to accompany homebrew apps.',
+    'Wii': 'The Dolphin core accepts Wii games and homebrew. An SD image is optional for normal launches; some homebrew requires extra files on a virtual SD card. Use Wii SD in the library only when needed.',
 }
 
 

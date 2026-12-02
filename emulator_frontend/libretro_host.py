@@ -311,6 +311,9 @@ class Host:
                 self.hardware.present(width, height)
                 self.hardware_frame_size = (width, height)
                 return
+            bytes_per_pixel = 4 if self.pixel_format == 1 else 2
+            if pitch < width * bytes_per_pixel or pitch > 8192 * 4:
+                raise ValueError('Invalid software frame pitch')
             if not self.renderer or self.capture_frame:
                 self.frame = (C.string_at(data, pitch * height), width, height, pitch, self.pixel_format)
             if not self.renderer: return

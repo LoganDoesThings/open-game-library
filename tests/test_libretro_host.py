@@ -134,6 +134,13 @@ class LibretroHostTests(unittest.TestCase):
         self.assertEqual(host.input_state(0, 5, 0, 0), -32767)
         self.assertEqual(host.input_state(0, 5, 1, 0), 0)
 
+    def test_invalid_software_frame_pitch_is_reported(self):
+        host = object.__new__(Host)
+        host.pixel_format = 1
+        host.video_error = None
+        host.video(1, 4, 2, 1)
+        self.assertEqual(host.video_error, 'Invalid software frame pitch')
+
     def test_host_runs_synthetic_core_and_persists_save(self):
         if sys.platform != 'linux' or not shutil.which('gcc') or not (ctypes.util.find_library('SDL2') or ctypes.util.find_library('SDL2-2.0')):
             self.skipTest('Requires Linux, gcc and SDL2 runtime')

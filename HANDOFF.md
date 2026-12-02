@@ -5,6 +5,21 @@ handoff: use it with `PROJECT-FILES.md`, `README.md`, and the private journal
 copies described there. Do not use old extracted source snapshots as the
 canonical project.
 
+## December 2: Linux packaging and Wii investigation
+
+- Dolphin's Wii SD image in the locally tested core is per game at
+  `saves/<game-path-hash>/User/Load/WiiSD.raw`, not in the shared system
+  directory. `docs/wii-test.md` now documents how to locate it and preserve it.
+  Guided image creation/import and an interactive Wii test remain unfinished.
+- Linux packaging refuses to overwrite existing outputs and stages both
+  artifacts before publication. Existing artifacts passed their SHA-256 checks;
+  the refusal path and shell syntax were tested. A new package was not built:
+  existing outputs were preserved and PyInstaller is not on PATH. Publication
+  interrupted midway can leave partial outputs, as the package guide explains.
+- The host rejects implausible software video pitch values before copying frame
+  memory. A synthetic test exercises the error path. The Linux suite reported
+  76 passed, 4 skipped and 1476 subtests passed. No new Wii gameplay test was run.
+
 ## December 1: Xbox One native preflight
 
 Xbox One bridge follow-up: rebuilt the pinned Windows bridge with native

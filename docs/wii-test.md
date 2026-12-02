@@ -12,3 +12,27 @@ Pingus Wii stalled when its data was missing from Dolphin's virtual SD card.
 With its bundled data placed in an isolated virtual SD image, it reached its
 menu, completed 120 frames and exited cleanly. Savepoint does not yet prepare
 that image automatically. Input, audio, saves and gameplay were not verified.
+
+## Where the virtual SD image is stored
+
+The tested Dolphin libretro build stores its image in the **per-game save
+directory**, at `User/Load/WiiSD.raw`. This is separate from the shared
+`system/dolphin-emu` support files. Savepoint derives each save directory from
+the absolute game path, so moving the game changes the directory. Existing
+images can contain valuable data: back them up before editing them, and do not
+modify an image while the core is running.
+
+On Linux, find the save directory for a selected game with the same Python used
+to run Savepoint (replace the example with the exact game path):
+
+```sh
+python3 -m emulator_frontend.libretro_host --help
+python3 -c 'import hashlib,os,sys; from pathlib import Path; from emulator_frontend.core import data_dir; p=Path(sys.argv[1]).absolute(); print(data_dir()/"saves"/hashlib.sha256(os.fsencode(str(p))).hexdigest()[:20]/"User"/"Load")' '/path/to/boot.dol'
+```
+
+The core version may use a different layout. Check the image and core settings
+before changing files. A guided, non-destructive import or image creation flow
+is still needed; merely copying files beside `boot.dol` has not been shown to
+populate the image. Dolphin's [virtual SD guide](https://dolphin-emu.org/docs/guides/virtual-sd-card-guide/)
+describes general image preparation, but its standalone paths differ from this
+libretro build's per-game save path.

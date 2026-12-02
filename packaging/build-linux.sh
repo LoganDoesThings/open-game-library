@@ -7,7 +7,14 @@ project_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 : "${SDL_LIBRARY:=/usr/lib/x86_64-linux-gnu/libSDL2-2.0.so.0}"
 if [[ "$(uname -m)" != x86_64 ]]; then echo "Only x86_64 Linux builds are configured." >&2; exit 1; fi
 if [[ ! -f "$SDL_LIBRARY" ]]; then echo "SDL2 runtime not found: $SDL_LIBRARY" >&2; exit 1; fi
-build_dir=$(mktemp -d "${TMPDIR:-/tmp}/savepoint-build.XXXXXXXX")
+for output in Project-Savepoint-x86_64.AppImage Project-Savepoint-linux-x86_64.zip SHA256SUMS.txt; do
+ if [[ -e "$project_dir/dist/$output" || -L "$project_dir/dist/$output" ]]; then
+  echo "Refusing to overwrite existing package output: $project_dir/dist/$output. Move or back it up first." >&2
+  exit 1
+ fi
+done
+mkdir -p "$project_dir/dist"
+build_dir=$(mktemp -d "$project_dir/dist/.savepoint-build.XXXXXXXX")
 trap 'rm -rf "$build_dir"' EXIT
 mkdir -p "$project_dir/dist" "$build_dir/appdir/usr/bin" "$build_dir/zip/Project-Savepoint"
 cd "$project_dir"
@@ -66,7 +73,10 @@ if [[ -z "$pyinstaller_license" || ! -f "$pyinstaller_license" ]]; then
 fi
 cp "$pyinstaller_license" "$build_dir/zip/Project-Savepoint/licenses/pyinstaller-COPYING.txt"
 cp "$pyinstaller_license" "$build_dir/appdir/usr/share/licenses/Savepoint/pyinstaller-COPYING.txt"
-rm -f "$project_dir/dist/Project-Savepoint-x86_64.AppImage" "$project_dir/dist/Project-Savepoint-linux-x86_64.zip"
-ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGETOOL" --runtime-file "$APPIMAGE_RUNTIME" "$build_dir/appdir" "$project_dir/dist/Project-Savepoint-x86_64.AppImage"
-(cd "$build_dir/zip" && zip -q -9 -r "$project_dir/dist/Project-Savepoint-linux-x86_64.zip" Project-Savepoint)
-(cd "$project_dir/dist" && sha256sum Project-Savepoint-x86_64.AppImage Project-Savepoint-linux-x86_64.zip > SHA256SUMS.txt)
+ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "$APPIMAGETOOL" --runtime-file "$APPIMAGE_RUNTIME" "$build_dir/appdir" "$build_dir/Project-Savepoint-x86_64.AppImage"
+(cd "$build_dir/zip" && zip -q -9 -r "$build_dir/Project-Savepoint-linux-x86_64.zip" Project-Savepoint)
+(cd "$build_dir" && sha256sum Project-Savepoint-x86_64.AppImage Project-Savepoint-linux-x86_64.zip > SHA256SUMS.txt)
+# Hard links publish without overwriting even if another build finishes first.
+for output in Project-Savepoint-x86_64.AppImage Project-Savepoint-linux-x86_64.zip SHA256SUMS.txt; do
+ ln "$build_dir/$output" "$project_dir/dist/$output"
+done

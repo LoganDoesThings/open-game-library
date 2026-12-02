@@ -55,3 +55,8 @@ packaging/build-linux.sh
 ```
 
 The tools used for the current build were AppImage's continuous x86-64 releases; their GitHub release asset digests were checked before packaging. Outputs are placed in `dist/` and are not committed to Git. To run without FUSE where supported, use `APPIMAGE_EXTRACT_AND_RUN=1 ./Project-Savepoint-x86_64.AppImage`. The ZIP can be extracted and started with `Start-Savepoint.sh`.
+
+The Linux build refuses to overwrite existing artifacts or `SHA256SUMS.txt`.
+Move or back them up before rebuilding. Both packages are built in a temporary
+directory before publication; an interrupted publication can leave partial
+outputs in `dist/`, so check the checksum file before using them.

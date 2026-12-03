@@ -5,6 +5,20 @@ handoff: use it with `PROJECT-FILES.md`, `README.md`, and the private journal
 copies described there. Do not use old extracted source snapshots as the
 canonical project.
 
+## December 3: Linux AppImage and repository review
+
+- Verified the local Linux AppImage and ZIP checksums. The AppImage's host ran
+  Azahar 2127.1 and the locally modified Super Haxagon homebrew for 220 frames
+  in stacked and side-by-side modes, exited successfully and captured both
+  layouts. The bottom screen was black in this title. Dummy audio was used;
+  actual UI interaction, physical input, audio and saves were not verified.
+  Captures and logs are under `.savepoint-private/validation/2026-12-03-appimage/`.
+- `git fsck --no-reflogs` reported no corrupt objects, but found one unreachable
+  commit and one unreachable tree. They were not removed. Two open CodeQL
+  invalid-pointer alerts affect the separate Rust benchmark; PRs #2 and #3
+  propose alternatives and require review. The app uses JSON configuration;
+  no project database was identified.
+
 ## December 2: updated Linux packages
 
 - Rebuilt the Linux AppImage and ZIP from commit `4d4dc0c` with Python 3.14.4,

@@ -15,6 +15,7 @@ canonical project.
   `nvidia-smi` reports a driver/library mismatch: loaded NVIDIA kernel module
   580.178.04 versus NVML library 580.196. Resolve the system driver mismatch,
   then repeat GPU and Wii/3DS tests; do not claim this isolates the sole cause.
+  The computer information page now reports this specific NVIDIA diagnostic.
   Non-graphics tests passed with the affected test deselected.
 
 ## December 2: Linux packaging and Wii investigation

@@ -7,6 +7,17 @@ from emulator_frontend.libretro_host import MAX_IN_MEMORY_CONTENT, read_in_memor
 
 
 class CoreTests(unittest.TestCase):
+    def test_nvidia_driver_mismatch_is_reported(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from emulator_frontend.core import machine_info
+        def run(args, **kwargs):
+            if args[0] == 'nvidia-smi':
+                return SimpleNamespace(returncode=1, stdout='', stderr='Driver/library version mismatch')
+            return SimpleNamespace(returncode=0, stdout='', stderr='')
+        with patch('emulator_frontend.core.sys.platform', 'linux'), patch('emulator_frontend.core.subprocess.run', side_effect=run):
+            self.assertIn('do not match', machine_info()['graphics_warning'])
+
     def test_scan_selects_system_files_recursively(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

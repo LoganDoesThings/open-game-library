@@ -445,6 +445,8 @@ class App(tk.Tk):
         for label, value in (("Operating system", info["os"]), ("Architecture", info["architecture"]), ("Processor", info["processor"]), ("CPU threads", str(info["threads"] or "Unknown")), ("Memory", ram), ("Graphics", info["gpu"] or "Not detected")):
             ttk.Label(computer_body, text=label.upper(), style="Muted.TLabel").pack(anchor="w", pady=(12, 2))
             ttk.Label(computer_body, text=value, wraplength=560).pack(anchor="w")
+        if info.get('graphics_warning'):
+            ttk.Label(computer_body, text=info['graphics_warning'], wraplength=560).pack(anchor='w', pady=(8, 0))
         ttk.Button(computer_body, text="Check Vulkan devices", command=self.check_vulkan).pack(anchor="w", pady=(18, 0))
         ttk.Button(computer_body, text="Test Vulkan graphics queue", command=self.check_vulkan_queue).pack(anchor="w", pady=(8, 0))
         ttk.Button(computer_body, text="Test Vulkan window support", command=self.check_vulkan_surface).pack(anchor="w", pady=(8, 0))

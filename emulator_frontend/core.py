@@ -121,9 +121,13 @@ def machine_info() -> dict:
         except OSError:
             pass
     gpu = None
+    graphics_warning = None
     try:
-        result = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"], capture_output=True, text=True, timeout=2, check=True)
-        gpu = result.stdout.splitlines()[0].strip() if result.stdout.strip() else None
+        result = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"], capture_output=True, text=True, timeout=2, check=False)
+        if result.returncode == 0:
+            gpu = result.stdout.splitlines()[0].strip() if result.stdout.strip() else None
+        elif sys.platform == 'linux' and 'driver/library version mismatch' in (result.stderr + result.stdout).lower():
+            graphics_warning = 'NVIDIA driver and library versions do not match. Restart after driver updates or check your driver installation before graphics testing.'
     except (OSError, subprocess.SubprocessError):
         pass
     if not gpu and sys.platform == 'linux':
@@ -134,7 +138,8 @@ def machine_info() -> dict:
         except (OSError, subprocess.SubprocessError):
             pass
     return {"os": platform.platform(), "architecture": platform.machine(),
-            "processor": processor or "Unknown", "threads": os.cpu_count(), "memory_bytes": memory, "gpu": gpu}
+            "processor": processor or "Unknown", "threads": os.cpu_count(), "memory_bytes": memory, "gpu": gpu,
+            "graphics_warning": graphics_warning}
 
 
 PERFORMANCE_DEFAULTS = {"renderer": "auto", "filter": "nearest", "scale": "2", "dual_screen_layout": "stacked", "ds_threads": "auto", "ds_resolution": "native", "ds_external_bios": "disabled"}

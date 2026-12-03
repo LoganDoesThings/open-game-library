@@ -14,7 +14,10 @@ class AtomicFileTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             target = root / 'victim'; target.write_bytes(b'protected')
-            (root / 'config.tmp').symlink_to(target)
+            try:
+                (root / 'config.tmp').symlink_to(target)
+            except OSError as exc:
+                self.skipTest(f'Symlinks unavailable: {exc}')
             save_config({'test': True}, root / 'config.json')
             self.assertEqual(target.read_bytes(), b'protected')
             self.assertTrue((root / 'config.json').is_file())

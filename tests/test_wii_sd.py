@@ -25,7 +25,10 @@ class WiiSDTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp); folder = root / 'app'; folder.mkdir()
             game = folder / 'boot.dol'; game.touch()
-            (folder / 'link').symlink_to(root, target_is_directory=True)
+            try:
+                (folder / 'link').symlink_to(root, target_is_directory=True)
+            except OSError as exc:
+                self.skipTest(f'Symlinks unavailable: {exc}')
             with self.assertRaisesRegex(ValueError, 'links or special'):
                 create_homebrew_sd(root, game)
     def test_import_and_no_overwrite(self):

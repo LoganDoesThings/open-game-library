@@ -68,12 +68,12 @@ class CoreTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for signature in (b'LIVE', b'PIRS', b'CON '):
-                (root / signature.decode().strip()).write_bytes(signature + b'test')
+                (root / (signature.decode().strip() + '_fixture')).write_bytes(signature + b'test')
             (root / 'other').write_bytes(b'nope')
             self.assertEqual(len(scan_folder(directory, 'Xbox 360')), 3)
             self.assertFalse(is_game_file(root / 'missing', 'Xbox 360'))
             self.assertFalse(is_game_file(root / 'other', 'Xbox 360'))
-            self.assertFalse(is_game_file(root / 'LIVE', 'Xbox'))
+            self.assertFalse(is_game_file(root / 'LIVE_fixture', 'Xbox'))
 
     def test_large_in_memory_content_is_rejected_before_read(self):
         with tempfile.TemporaryDirectory() as directory:

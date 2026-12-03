@@ -10,6 +10,13 @@ the displayed frame. Azahar homebrew displayed both screens in both layouts,
 and one simulated lower-screen tap opened a homebrew guide. Physical mouse input,
 audio, saves and longer gameplay still require testing.
 
+On December 3, the local experimental Linux AppImage ran Azahar 2127.1 with
+the modified Super Haxagon homebrew for 220 frames in each screen layout.
+Both runs exited successfully and produced screenshots; the lower screen was
+black in this particular title. Audio was disabled for the test. This checks
+the packaged core host with real homebrew, not the graphical library flow,
+physical input, audio, saves or commercial-game compatibility.
+
 Super Haxagon 3.9.1 uses a game-specific emulator-name check that can enable
 an incompatible wide mode on Azahar, clipping the title. A locally modified
 homebrew copy was tested with the game detecting Azahar; this does not imply
@@ -21,6 +28,8 @@ If Azahar reports that a game is encrypted, the file's extension or download
 label does not establish that it is decrypted. The project tested one Omega
 Ruby image, but Azahar rejected it as encrypted; no game frame was rendered.
 Savepoint logs the core message and shows it in the launch status on failure.
+The December 3 AppImage host test produced the same encrypted-content message
+and exited with code 1; it did not decrypt or launch the image.
 
 To provide a usable image, follow [Azahar's game-dumping guide](https://github.com/azahar-emu/azahar/wiki/Dumping-Games)
 using your own 3DS and game, and check the resulting format against that guide.

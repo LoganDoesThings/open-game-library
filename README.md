@@ -6,6 +6,12 @@
 A Linux-first desktop library and experimental standalone libretro host.</p>
 
 <p align="center">
+  <a href="https://github.com/LoganDoesThings/open-game-library/actions/workflows/linux-distro-smoke.yml"><img src="https://github.com/LoganDoesThings/open-game-library/actions/workflows/linux-distro-smoke.yml/badge.svg" alt="Linux source tests"></a>
+  <a href="https://github.com/LoganDoesThings/open-game-library/actions/workflows/windows-source-smoke.yml"><img src="https://github.com/LoganDoesThings/open-game-library/actions/workflows/windows-source-smoke.yml/badge.svg" alt="Windows source tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/project%20code-MIT-8f1d2c" alt="Project code license: MIT"></a>
+</p>
+
+<p align="center">
   <a href="https://logandoesthings.github.io/open-game-library/">Documentation site</a> ·
   <a href="#getting-started">Get started</a> ·
   <a href="docs/console-support.md">Console status</a> ·
@@ -27,14 +33,14 @@ Cores, games, firmware and BIOS files are **not included**. Use compatible files
 | **Cores** | Register and switch compatible libretro cores per system. Software rendering and desktop OpenGL are experimental; Xbox 360 has a limited experimental Vulkan path. |
 | **Displays & input** | Keyboard and SDL controller bindings, plus stacked or side-by-side DS/3DS screens and experimental mouse touch. Physical controllers need testing. |
 | **Saves & diagnostics** | Separate per-game data folders, exposed save RAM, and launch logs. Real-game save and reload behavior needs validation. |
-| **Console setup** | Prepare system folders and import selected user-provided firmware without overwriting existing files. |
+| **Console setup** | Prepare system folders and import selected firmware. Optional Wii homebrew SD setup can create or import an image without replacing an existing one. |
 | **Performance** | Hardware information, display settings and selected DeSmuME options; automatic settings are starting points, not benchmarks. |
 
 ## Where it stands
 
 | Platform or system | Evidence so far |
 | --- | --- |
-| **Linux** | Primary development target. Selected distribution source-test images pass; AppImage and ZIP builds are experimental. |
+| **Linux** | Primary development target. An experimental AppImage ran 3DS homebrew with Azahar in both screen layouts; input, audio and saves need testing. |
 | **Windows** | An experimental x64 ZIP has passed build, checksum and packaged-host startup checks. Real games and devices need testing. |
 | **macOS** | Homebrew source preview and selected source CI checks. No tested desktop release. |
 | **DS / 3DS** | SoulSilver reached its intro; 3DS homebrew displayed both screens and received a simulated touch. Gameplay, audio and saves remain unverified. |
@@ -69,7 +75,7 @@ See the [getting started guide](docs/getting-started.md) for controls, saves and
 
 ## What's next
 
-- Verify 3DS and Wii input, sound, saves and longer interactive sessions; make Wii virtual SD setup easier.
+- Verify 3DS and Wii input, sound, saves and longer interactive sessions; expand Wii SD setup compatibility.
 - Validate packages on real devices and complete third-party redistribution review.
 - Continue Xbox One Windows bridge research and a trusted compatible title test.
 - Test physical controllers and add player assignments and per-game input profiles.
@@ -91,4 +97,9 @@ See the [roadmap](ROADMAP.md) for the full list.
 
 ## Contributing & licensing
 
-Run the test suite with `python3 -m unittest discover -s tests -v`. Savepoint's own code and documentation use the [MIT License](LICENSE); optional integrations and bundled dependencies have separate terms described in [third-party notices](THIRD-PARTY-NOTICES.md). See [SECURITY.md](SECURITY.md) for private vulnerability reporting.
+Run the test suite with `python3 -m unittest discover -s tests -v`. Changes to
+`main` go through pull requests with required Windows and Linux source checks;
+passing CI does not establish game compatibility. Savepoint's own code and
+documentation use the [MIT License](LICENSE); optional integrations and bundled
+dependencies have separate terms described in [third-party notices](THIRD-PARTY-NOTICES.md).
+See [SECURITY.md](SECURITY.md) for private vulnerability reporting.

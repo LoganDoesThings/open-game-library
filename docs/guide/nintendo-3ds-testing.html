@@ -16,6 +16,12 @@ stacked or side by side, then relaunch the game. Pointer clicks are mapped to
 the displayed frame. Azahar homebrew displayed both screens in both layouts,
 and one simulated lower-screen tap opened a homebrew guide. Physical mouse input,
 audio, saves and longer gameplay still require testing.</p>
+<p>On December 3, the local experimental Linux AppImage ran Azahar 2127.1 with
+the modified Super Haxagon homebrew for 220 frames in each screen layout.
+Both runs exited successfully and produced screenshots; the lower screen was
+black in this particular title. Audio was disabled for the test. This checks
+the packaged core host with real homebrew, not the graphical library flow,
+physical input, audio, saves or commercial-game compatibility.</p>
 <p>Super Haxagon 3.9.1 uses a game-specific emulator-name check that can enable
 an incompatible wide mode on Azahar, clipping the title. A locally modified
 homebrew copy was tested with the game detecting Azahar; this does not imply
@@ -24,7 +30,9 @@ a general fix for every game. Game binaries are not included in this project.</p
 <p>If Azahar reports that a game is encrypted, the file's extension or download
 label does not establish that it is decrypted. The project tested one Omega
 Ruby image, but Azahar rejected it as encrypted; no game frame was rendered.
-Savepoint logs the core message and shows it in the launch status on failure.</p>
+Savepoint logs the core message and shows it in the launch status on failure.
+The December 3 AppImage host test produced the same encrypted-content message
+and exited with code 1; it did not decrypt or launch the image.</p>
 <p>To provide a usable image, follow <a href="https://github.com/azahar-emu/azahar/wiki/Dumping-Games">Azahar's game-dumping guide</a>
 using your own 3DS and game, and check the resulting format against that guide.
 The <a href="https://3ds.hacks.guide/dumping-titles-and-game-cartridges">GodMode9 guide</a>

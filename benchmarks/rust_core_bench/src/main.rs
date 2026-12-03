@@ -6,6 +6,7 @@ use std::{
     fs, mem,
     path::Path,
     ptr, slice,
+    sync::Mutex,
     time::Instant,
 };
 #[link(name = "dl")]
@@ -54,9 +55,14 @@ struct State {
     count: u64,
     hw: bool,
 }
-static mut STATE: *mut State = ptr::null_mut();
+static STATE: Mutex<Option<State>> = Mutex::new(None);
 unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
-    let s = &mut *STATE;
+    let mut state = STATE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let Some(s) = state.as_mut() else {
+        return false;
+    };
     match cmd {
         9 | 30 | 31 => {
             *(data as *mut *const c_char) = s.paths[match cmd {
@@ -127,7 +133,12 @@ unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
 }
 unsafe extern "C" fn video(data: *const c_void, w: c_uint, h: c_uint, pitch: usize) {
     if !data.is_null() && w > 0 && h > 0 && h <= 8192 && w <= 8192 {
-        let s = &mut *STATE;
+        let mut state = STATE
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let Some(s) = state.as_mut() else {
+            return;
+        };
         s.frame = slice::from_raw_parts(data as *const u8, pitch * h as usize).to_vec();
         s.count += 1;
     }
@@ -178,7 +189,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     fs::create_dir_all(&system)?;
     fs::create_dir_all(&save)?;
     fs::create_dir_all(&assets)?;
-    let mut state = State {
+    let state = State {
         paths: [
             CString::new(system.to_string_lossy().as_bytes())?,
             CString::new(save.to_string_lossy().as_bytes())?,
@@ -190,7 +201,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         hw: false,
     };
     unsafe {
-        STATE = &mut state;
+        *STATE
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(state);
         let lib = dlopen(CString::new(core.as_bytes())?.as_ptr(), 2);
         if lib.is_null() {
             return Err(CStr::from_ptr(dlerror())
@@ -261,12 +274,30 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         let elapsed = start.elapsed().as_secs_f64();
         let cpu = cpu_time() - cpu;
         // The digest is calculated after timing. SHA-256 is computed externally from this file.
+        let state_guard = STATE
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let state = state_guard
+            .as_ref()
+            .ok_or("Benchmark state is unavailable")?;
         fs::write(Path::new(&root).join("frame.raw"), &state.frame)?;
         println!("RESULT {{\"host\":\"rust\",\"frames\":{},\"seconds\":{},\"cpu_seconds\":{},\"fps\":{},\"video_callbacks\":{},\"frame_bytes\":{}}}",frames,elapsed,cpu,frames as f64/elapsed,state.count,state.frame.len());
+        drop(state_guard);
         let unload: unsafe extern "C" fn() = symbol(lib, "retro_unload_game");
         unload();
         deinit();
         dlclose(lib);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn callbacks_ignore_calls_without_state() {
+        assert!(!unsafe { environment(9, ptr::null_mut()) });
+        unsafe { video(ptr::null(), 0, 0, 0) };
+    }
 }

@@ -28,6 +28,8 @@ If Azahar reports that a game is encrypted, the file's extension or download
 label does not establish that it is decrypted. The project tested one Omega
 Ruby image, but Azahar rejected it as encrypted; no game frame was rendered.
 Savepoint logs the core message and shows it in the launch status on failure.
+The December 3 AppImage host test produced the same encrypted-content message
+and exited with code 1; it did not decrypt or launch the image.
 
 To provide a usable image, follow [Azahar's game-dumping guide](https://github.com/azahar-emu/azahar/wiki/Dumping-Games)
 using your own 3DS and game, and check the resulting format against that guide.

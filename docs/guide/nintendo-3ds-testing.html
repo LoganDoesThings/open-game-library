@@ -30,7 +30,9 @@ a general fix for every game. Game binaries are not included in this project.</p
 <p>If Azahar reports that a game is encrypted, the file's extension or download
 label does not establish that it is decrypted. The project tested one Omega
 Ruby image, but Azahar rejected it as encrypted; no game frame was rendered.
-Savepoint logs the core message and shows it in the launch status on failure.</p>
+Savepoint logs the core message and shows it in the launch status on failure.
+The December 3 AppImage host test produced the same encrypted-content message
+and exited with code 1; it did not decrypt or launch the image.</p>
 <p>To provide a usable image, follow <a href="https://github.com/azahar-emu/azahar/wiki/Dumping-Games">Azahar's game-dumping guide</a>
 using your own 3DS and game, and check the resulting format against that guide.
 The <a href="https://3ds.hacks.guide/dumping-titles-and-game-cartridges">GodMode9 guide</a>

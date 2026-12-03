@@ -13,6 +13,8 @@ canonical project.
   layouts. The bottom screen was black in this title. Dummy audio was used;
   actual UI interaction, physical input, audio and saves were not verified.
   Captures and logs are under `.savepoint-private/validation/2026-12-03-appimage/`.
+- The AppImage rejected the local encrypted Omega Ruby image with the expected
+  Azahar message and exit code 1. No commercial game frame was produced.
 - `git fsck --no-reflogs` reported no corrupt objects, but found one unreachable
   commit and one unreachable tree. They were not removed. Two open CodeQL
   invalid-pointer alerts affect the separate Rust benchmark; PRs #2 and #3

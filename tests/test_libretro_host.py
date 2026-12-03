@@ -14,6 +14,17 @@ from emulator_frontend.vulkan_core import NegotiationV1
 
 
 class LibretroHostTests(unittest.TestCase):
+    def test_cleanup_error_results_in_failure_exit_code(self):
+        from unittest.mock import Mock, patch
+        from emulator_frontend.libretro_host import main
+        host = Mock()
+        host.close.side_effect = OSError('save failed')
+        with patch('sys.argv', ['host', '--core', 'core', '--game', 'game']), \
+                patch('emulator_frontend.libretro_host.Host', return_value=host), \
+                patch('sys.stderr'):
+            self.assertEqual(main(), 1)
+        host.run.assert_called_once()
+
     def test_oversized_existing_save_is_rejected_without_replacement(self):
         from unittest.mock import Mock
         with tempfile.TemporaryDirectory() as directory:

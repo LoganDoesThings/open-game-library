@@ -13,6 +13,13 @@ With its bundled data placed in an isolated virtual SD image, it reached its
 menu, completed 120 frames and exited cleanly. Savepoint does not yet prepare
 that image automatically. Input, audio, saves and gameplay were not verified.
 
+On December 2, after the desktop's NVIDIA driver mismatch was resolved, a
+fresh isolated test initially stalled with an empty SD image. After adding
+Pingus's own data under `apps/pingus/data` in the isolated image, the game
+displayed its menu, ran 300 frames and exited cleanly. Audio was disabled for
+the test; input, gameplay and saves were not verified. This test did not modify
+the user's original SD images.
+
 ## Where the virtual SD image is stored
 
 The tested Dolphin libretro build stores its image in the **per-game save

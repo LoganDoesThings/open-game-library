@@ -545,6 +545,7 @@ def main():
     parser.add_argument('--screenshot',help=argparse.SUPPRESS)
     args=parser.parse_args()
     host=None
+    result=0
     try:
         options = json.loads(args.settings)
         if not isinstance(options, dict): raise ValueError('Settings must be a JSON object.')
@@ -552,16 +553,18 @@ def main():
         if not isinstance(bindings, dict): raise ValueError('Bindings must be a JSON object.')
         host=Host(args.core,args.game,data_dir(), options, bindings)
         host.run(args.frames,args.screenshot)
-        return 0
     except Exception as exc:
         print('Host error:',exc,file=sys.stderr,flush=True)
         if host and host.failed_core_load:
             # Some cores crash in native library destructors after a failed
             # initialization. This is already a dedicated worker process.
             os._exit(1)
-        return 1
+        result=1
     finally:
         if host:
             try: host.close()
-            except Exception as exc: print('Cleanup error:',exc,file=sys.stderr,flush=True)
+            except Exception as exc:
+                print('Cleanup error:',exc,file=sys.stderr,flush=True)
+                result=1
+    return result
 if __name__=='__main__': sys.exit(main())

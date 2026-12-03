@@ -7,6 +7,18 @@ canonical project.
 
 ## December 2: save security and GPU diagnostics
 
+- After restart the loaded NVIDIA driver and `nvidia-smi` both reported
+  580.196.07. The previously failing synthetic OpenGL test passed. In isolated
+  profiles with dummy audio, the modified Super Haxagon 3DS homebrew displayed
+  its title and exited after 220 frames; Pingus Wii displayed its menu and
+  exited after 300 frames once its data was added to a copied virtual SD image.
+  The first Wii attempt stalled until a 45-second timeout; both available
+  local source SD images had empty root directories. Existing images were not
+  modified. Captures and logs are in ignored `.savepoint-private/validation/`
+  under `2026-12-02-driver-retest`. Physical inputs, audio, save/reload and
+  gameplay were not tested.
+- The core-host command now returns failure if cleanup or save writing fails,
+  so a failed save is not reported as a successful launch. Regression-tested.
 - Configuration and libretro save RAM use unique temporary files, flushed
   before atomic replacement; errors preserve the previous file. Save reads are
   bounded and save RAM larger than 512 MiB is rejected. Regression tests cover
@@ -14,7 +26,7 @@ canonical project.
 - The OpenGL desktop synthetic-core test failed during GLX context creation.
   `nvidia-smi` reports a driver/library mismatch: loaded NVIDIA kernel module
   580.178.04 versus NVML library 580.196. Resolve the system driver mismatch,
-  then repeat GPU and Wii/3DS tests; do not claim this isolates the sole cause.
+  then repeat GPU and Wii/3DS tests; see the successful retests above.
   The computer information page now reports this specific NVIDIA diagnostic.
   Non-graphics tests passed with the affected test deselected.
 

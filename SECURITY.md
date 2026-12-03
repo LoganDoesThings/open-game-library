@@ -32,3 +32,9 @@ Savepoint and its experimental integrations are not security sandboxes.
 Emulator cores and game/title content may execute code. Do not run untrusted
 content to investigate or demonstrate a report. A separate process or an
 offline-network setting does not make it safe.
+
+Savepoint writes configuration and save RAM using uniquely named temporary
+files and replaces the destination only after the write succeeds. Save RAM
+loads are bounded and mismatched sizes are rejected. These safeguards help
+protect local data; they do not isolate native cores or make untrusted games
+safe. Use trusted cores and keep independent backups of saves and console data.

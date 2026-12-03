@@ -5,6 +5,18 @@ handoff: use it with `PROJECT-FILES.md`, `README.md`, and the private journal
 copies described there. Do not use old extracted source snapshots as the
 canonical project.
 
+## December 2: save security and GPU diagnostics
+
+- Configuration and libretro save RAM use unique temporary files, flushed
+  before atomic replacement; errors preserve the previous file. Save reads are
+  bounded and save RAM larger than 512 MiB is rejected. Regression tests cover
+  predictable-temp symlinks, write failure and oversized existing saves.
+- The OpenGL desktop synthetic-core test failed during GLX context creation.
+  `nvidia-smi` reports a driver/library mismatch: loaded NVIDIA kernel module
+  580.178.04 versus NVML library 580.196. Resolve the system driver mismatch,
+  then repeat GPU and Wii/3DS tests; do not claim this isolates the sole cause.
+  Non-graphics tests passed with the affected test deselected.
+
 ## December 2: Linux packaging and Wii investigation
 
 - The library now offers **Import Wii SD…** for a selected Wii game. It copies a

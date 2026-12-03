@@ -14,6 +14,21 @@ from emulator_frontend.vulkan_core import NegotiationV1
 
 
 class LibretroHostTests(unittest.TestCase):
+    def test_oversized_existing_save_is_rejected_without_replacement(self):
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as directory:
+            host = object.__new__(Host)
+            host.save_dir = Path(directory)
+            memory = ctypes.create_string_buffer(4)
+            host.core = Mock()
+            host.core.retro_get_memory_data.return_value = ctypes.addressof(memory)
+            host.core.retro_get_memory_size.return_value = 4
+            save = host.save_dir / 'save.ram'
+            save.write_bytes(b'12345')
+            with self.assertRaisesRegex(RuntimeError, 'size does not match'):
+                host.restore_save()
+            self.assertEqual(save.read_bytes(), b'12345')
+
     def test_core_message_is_reported(self):
         from unittest.mock import patch
         host = object.__new__(Host)

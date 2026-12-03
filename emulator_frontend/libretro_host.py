@@ -20,6 +20,7 @@ from .opengl_host import OpenGLHost
 from .controllers import GamepadInput, normalize_input_bindings
 from .display_geometry import fitted_rect, pointer_position
 from .core_requirements import check_core_requirements
+from .atomic_file import atomic_write
 
 P = C.c_void_p
 U = C.c_uint
@@ -33,6 +34,7 @@ GET_FRAMEBUFFER = C.CFUNCTYPE(C.c_size_t)
 GET_PROC_ADDRESS = C.CFUNCTYPE(P, C.c_char_p)
 HW_FRAME_VALID = C.c_void_p(-1).value
 MAX_IN_MEMORY_CONTENT = 512 * 1024 * 1024
+MAX_SAVE_RAM = 512 * 1024 * 1024
 
 
 def read_in_memory_content(path):
@@ -474,15 +476,20 @@ class Host:
     def restore_save(self):
         ptr=self.core.retro_get_memory_data(0); size=self.core.retro_get_memory_size(0); path=self.save_dir/'save.ram'
         if ptr and size and path.exists():
-            data=path.read_bytes()
+            if size > MAX_SAVE_RAM:
+                raise RuntimeError('Core save RAM exceeds the supported size; refusing to load or overwrite it.')
+            with path.open('rb') as save:
+                data=save.read(size + 1)
             if len(data)!=size: raise RuntimeError('Existing save size does not match core memory; refusing to overwrite it.')
             C.memmove(ptr,data,size)
             print('Loaded save RAM from',path,flush=True)
     def write_save(self):
         ptr=self.core.retro_get_memory_data(0); size=self.core.retro_get_memory_size(0)
         if ptr and size:
-            path=self.save_dir/'save.ram'; temporary=path.with_suffix('.tmp')
-            temporary.write_bytes(C.string_at(ptr,size)); temporary.replace(path)
+            if size > MAX_SAVE_RAM:
+                raise RuntimeError('Core save RAM exceeds the supported size; refusing to write it.')
+            path=self.save_dir/'save.ram'
+            atomic_write(path, C.string_at(ptr,size))
             print('Saved RAM to',path,flush=True)
     def write_screenshot(self,path):
         raw,w,h,pitch,fmt=self.frame

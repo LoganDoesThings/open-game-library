@@ -177,11 +177,10 @@ def load_config(path: Path | None = None) -> dict:
 
 
 def save_config(config: dict, path: Path | None = None) -> None:
+    from .atomic_file import atomic_write
     path = path or data_dir() / "config.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(config, indent=2, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(path)
+    atomic_write(path, json.dumps(config, indent=2, ensure_ascii=False).encode('utf-8'))
 
 
 class ScanCancelled(Exception):

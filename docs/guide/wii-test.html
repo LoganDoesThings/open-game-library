@@ -42,9 +42,13 @@ card requirement. Savepoint does not require SD import before launching a game.<
 entry, and choose <strong>Wii SD (optional)…</strong>. Savepoint copies the selected image in the
 background and refuses to replace an existing one. A basic boot-sector check
 does not establish that the image or its contents will work. The core version
-may use a different layout; check its settings. Creating and populating a new
-image is not yet built in. Merely copying files beside <code>boot.dol</code> has not been
-shown to populate the image. Dolphin's <a href="https://dolphin-emu.org/docs/guides/virtual-sd-card-guide/">virtual SD guide</a>
+may use a different layout; check its settings. Alternatively select a Wii
+homebrew <code>boot.dol</code> or <code>boot.elf</code> and choose to create a new 128 MiB image from
+its containing folder. Savepoint copies that folder under <code>apps/</code> in the image.
+This requires <code>mtools</code> installed on the computer, rejects folders over 96 MiB
+and will not replace an existing image. Other homebrew may require a different
+layout or larger image. On Ubuntu, the optional utilities can be installed with
+<code>sudo apt install mtools</code>. Dolphin's <a href="https://dolphin-emu.org/docs/guides/virtual-sd-card-guide/">virtual SD guide</a>
 describes general image preparation, but its standalone paths differ from this
 libretro build's per-game save path.</p></article><footer class="doc-footer"><span>PROJECT SAVEPOINT <span class="footer-slash">/</span> DOCUMENTATION</span><a href="https://github.com/LoganDoesThings/open-game-library/blob/main/README.md">View on GitHub ↗</a></footer></main>
 <aside class="page-outline" aria-label="On this page"><div class="outline-title">ON THIS PAGE</div><div class="toc"><ul><li><a href="#later-homebrew-check">Later homebrew check</a></li><li><a href="#where-the-virtual-sd-image-is-stored">Where the virtual SD image is stored</a></li></ul></div></aside></div></body></html>

@@ -1,12 +1,33 @@
 import tempfile
 import unittest
+import shutil
+import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
-from emulator_frontend.wii_sd import import_wii_sd, wii_sd_path
+from emulator_frontend.wii_sd import create_homebrew_sd, import_wii_sd, wii_sd_path
 
 
 class WiiSDTests(unittest.TestCase):
+    @unittest.skipUnless(all(shutil.which(p) for p in ('mformat', 'mmd', 'mcopy', 'mdir')), 'mtools required')
+    def test_create_image_contains_homebrew_and_preserves_existing_image(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp); folder = root / 'pingus'; folder.mkdir()
+            game = folder / 'boot.dol'; game.write_bytes(b'homebrew')
+            (folder / 'data').mkdir(); (folder / 'data' / 'test.txt').write_text('asset')
+            target = create_homebrew_sd(root, game)
+            listing = subprocess.run(['mdir', '-i', str(target), '::/apps/pingus/data'], capture_output=True, text=True, check=True)
+            self.assertIn('test', listing.stdout.lower())
+            with self.assertRaises(FileExistsError):
+                create_homebrew_sd(root, game)
+
+    def test_rejects_homebrew_symlink(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp); folder = root / 'app'; folder.mkdir()
+            game = folder / 'boot.dol'; game.touch()
+            (folder / 'link').symlink_to(root, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, 'links or special'):
+                create_homebrew_sd(root, game)
     def test_import_and_no_overwrite(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

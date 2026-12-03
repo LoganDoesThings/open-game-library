@@ -46,8 +46,12 @@ To import an existing, prepared image, close the game, select its Wii library
 entry, and choose **Wii SD (optional)…**. Savepoint copies the selected image in the
 background and refuses to replace an existing one. A basic boot-sector check
 does not establish that the image or its contents will work. The core version
-may use a different layout; check its settings. Creating and populating a new
-image is not yet built in. Merely copying files beside `boot.dol` has not been
-shown to populate the image. Dolphin's [virtual SD guide](https://dolphin-emu.org/docs/guides/virtual-sd-card-guide/)
+may use a different layout; check its settings. Alternatively select a Wii
+homebrew `boot.dol` or `boot.elf` and choose to create a new 128 MiB image from
+its containing folder. Savepoint copies that folder under `apps/` in the image.
+This requires `mtools` installed on the computer, rejects folders over 96 MiB
+and will not replace an existing image. Other homebrew may require a different
+layout or larger image. On Ubuntu, the optional utilities can be installed with
+`sudo apt install mtools`. Dolphin's [virtual SD guide](https://dolphin-emu.org/docs/guides/virtual-sd-card-guide/)
 describes general image preparation, but its standalone paths differ from this
 libretro build's per-game save path.

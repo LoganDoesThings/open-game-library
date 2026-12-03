@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from .core import SYSTEMS, CONSOLE_NOTES, LIBRARY_ONLY, PERFORMANCE_DEFAULTS, PERFORMANCE_VALUES, ScanCancelled, data_dir, game_name, is_game_file, load_config, machine_info, recommendation, save_config, scan_folder
 from .modern_inspection import inspect_game
-from .wii_sd import import_wii_sd
+from .wii_sd import create_homebrew_sd, import_wii_sd
 from .controllers import (
     ControllerError,
     ControllerMonitor,
@@ -1047,14 +1047,19 @@ class App(tk.Tk):
             self.status.set('Select a Wii game first.')
             return
         game = self.config_data['games'][index]['path']
-        path = filedialog.askopenfilename(parent=self, title='Choose a prepared Wii SD image (close the game first)')
-        if not path:
+        choice = messagebox.askyesnocancel('Wii SD setup',
+            'Close the game first.\n\nYes: create a new SD image from the selected homebrew folder (requires mtools).\n\nNo: import a prepared SD image.\n\nExisting images are never replaced.', parent=self)
+        if choice is None:
+            return
+        path = None if choice else filedialog.askopenfilename(parent=self, title='Choose a prepared Wii SD image')
+        if not choice and not path:
             return
         self.setup_busy = True
-        self.status.set('Copying Wii SD image…')
+        self.status.set('Preparing Wii SD image…')
         def worker():
             try:
-                self.setup_results.put(('ok', str(import_wii_sd(data_dir(), game, path))))
+                result = create_homebrew_sd(data_dir(), game) if choice else import_wii_sd(data_dir(), game, path)
+                self.setup_results.put(('ok', str(result)))
             except (OSError, ValueError) as exc:
                 self.setup_results.put(('error', str(exc)))
         threading.Thread(target=worker, daemon=True).start()
@@ -1068,7 +1073,7 @@ class App(tk.Tk):
             return
         self.setup_busy = False
         if status == 'ok':
-            self.status.set('Wii SD image imported. Image compatibility is not verified.')
+            self.status.set('Wii SD image is ready. Game compatibility is not guaranteed.')
         else:
             self.status.set('Wii SD import failed; existing images were not replaced.')
             messagebox.showerror('Could not import Wii SD image', detail, parent=self)

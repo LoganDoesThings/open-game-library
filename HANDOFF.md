@@ -5,6 +5,19 @@ handoff: use it with `PROJECT-FILES.md`, `README.md`, and the private journal
 copies described there. Do not use old extracted source snapshots as the
 canonical project.
 
+## December 2: updated Linux packages
+
+- Rebuilt the Linux AppImage and ZIP from commit `4d4dc0c` with Python 3.14.4,
+  PyInstaller 6.22.0 and glibc 2.43. Both artifacts passed SHA-256 checks;
+  the ZIP passed its archive integrity check. Each packaged host ran five frames
+  of the synthetic core with dummy audio/video, produced a screenshot and wrote
+  save RAM. The full graphical application and real Wii gameplay were not
+  tested in these packages. The updated source includes guided Wii SD creation;
+  mtools remains an external dependency, not bundled. The artifacts are local
+  in `dist/`; prior versions are in `dist/previous-linux-20261202-2215/`.
+  These builds may not work on older Linux distributions and have not been
+  reviewed for public redistribution. No new Windows package was produced.
+
 ## December 2: guided Wii homebrew SD creation
 
 - Wii SD setup can create a new 128 MiB virtual image from a selected homebrew

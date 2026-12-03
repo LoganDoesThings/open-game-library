@@ -65,6 +65,9 @@ unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
     };
     match cmd {
         9 | 30 | 31 => {
+            if data.is_null() {
+                return false;
+            }
             *(data as *mut *const c_char) = s.paths[match cmd {
                 9 => 0,
                 31 => 1,
@@ -73,12 +76,23 @@ unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
             .as_ptr();
             true
         }
-        10 => *(data as *const c_uint) <= 2,
+        10 => {
+            if data.is_null() {
+                return false;
+            }
+            *(data as *const c_uint) <= 2
+        }
         3 => {
+            if data.is_null() {
+                return false;
+            }
             *(data as *mut bool) = false;
             true
         }
         4 => {
+            if data.is_null() {
+                return false;
+            }
             *(data as *mut bool) = true;
             true
         }
@@ -90,6 +104,9 @@ unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
             false
         }
         16 => {
+            if data.is_null() {
+                return false;
+            }
             let mut var = data as *const Variable;
             while !(*var).key.is_null() {
                 let key = CStr::from_ptr((*var).key).to_bytes().to_vec();
@@ -114,7 +131,13 @@ unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
             true
         }
         15 => {
+            if data.is_null() {
+                return false;
+            }
             let var = &mut *(data as *mut Variable);
+            if var.key.is_null() {
+                return false;
+            }
             let key = CStr::from_ptr(var.key).to_bytes();
             if let Some(v) = s.options.get(key) {
                 var.value = v.as_ptr();
@@ -124,6 +147,9 @@ unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
             }
         }
         17 => {
+            if data.is_null() {
+                return false;
+            }
             *(data as *mut bool) = false;
             true
         }
@@ -296,8 +322,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn callbacks_ignore_calls_without_state() {
+    fn callbacks_reject_unavailable_state_and_null_data() {
         assert!(!unsafe { environment(9, ptr::null_mut()) });
         unsafe { video(ptr::null(), 0, 0, 0) };
+
+        *STATE.lock().unwrap() = Some(State {
+            paths: [
+                CString::new("/system").unwrap(),
+                CString::new("/save").unwrap(),
+                CString::new("/assets").unwrap(),
+            ],
+            options: HashMap::new(),
+            frame: Vec::new(),
+            count: 0,
+            hw: false,
+        });
+        for cmd in [9, 30, 31, 10, 3, 4, 16, 15, 17] {
+            assert!(!unsafe { environment(cmd, ptr::null_mut()) });
+        }
+        *STATE.lock().unwrap() = None;
     }
 }

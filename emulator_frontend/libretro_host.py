@@ -35,6 +35,7 @@ GET_PROC_ADDRESS = C.CFUNCTYPE(P, C.c_char_p)
 HW_FRAME_VALID = C.c_void_p(-1).value
 MAX_IN_MEMORY_CONTENT = 512 * 1024 * 1024
 MAX_SAVE_RAM = 512 * 1024 * 1024
+MAX_QUEUED_AUDIO_BYTES = 262144
 
 
 def read_in_memory_content(path):
@@ -114,6 +115,9 @@ class Host:
         self.window = self.renderer = self.texture = None
         self.texture_size = None
         self.audio_device = 0
+        self.audio_frames_received = 0
+        self.audio_frames_queued = 0
+        self.audio_queue_error = False
         self.frames = 0
         self.shutdown_requested = False
         self.loaded = False
@@ -342,8 +346,16 @@ class Host:
         data = (C.c_int16 * 2)(left,right)
         self.audio_batch(data,1)
     def audio_batch(self, samples, count):
-        if self.audio_device and self.s.SDL_GetQueuedAudioSize(self.audio_device) < 262144:
-            self.s.SDL_QueueAudio(self.audio_device,samples,count*4)
+        if count and (not samples or count > MAX_QUEUED_AUDIO_BYTES // 4):
+            return 0
+        self.audio_frames_received += count
+        if self.audio_device and count:
+            queued = self.s.SDL_GetQueuedAudioSize(self.audio_device)
+            if queued + count * 4 <= MAX_QUEUED_AUDIO_BYTES:
+                if self.s.SDL_QueueAudio(self.audio_device,samples,count*4) == 0:
+                    self.audio_frames_queued += count
+                else:
+                    self.audio_queue_error = True
         return count
     def input_poll(self):
         self.keys = self.s.SDL_GetKeyboardState(None)
@@ -478,6 +490,9 @@ class Host:
         if screenshot and self.hardware and self.hardware_frame_size:
             self.hardware.save_ppm(screenshot, *self.hardware_frame_size)
         elif screenshot and self.frame: self.write_screenshot(screenshot)
+        print(f'Audio frames: received {self.audio_frames_received}, queued {self.audio_frames_queued}.', flush=True)
+        if self.audio_queue_error:
+            print('Audio warning: SDL rejected one or more audio batches.', flush=True)
         print(f'Ran {self.frames} frames.',flush=True)
 
     def restore_save(self):

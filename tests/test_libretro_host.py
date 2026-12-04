@@ -14,6 +14,23 @@ from emulator_frontend.vulkan_core import NegotiationV1
 
 
 class LibretroHostTests(unittest.TestCase):
+    def test_audio_batch_bounds_and_queue_failure(self):
+        from unittest.mock import Mock
+        host = object.__new__(Host)
+        host.audio_device = 1
+        host.audio_frames_received = host.audio_frames_queued = 0
+        host.audio_queue_error = False
+        host.s = Mock()
+        host.s.SDL_GetQueuedAudioSize.return_value = 0
+        host.s.SDL_QueueAudio.return_value = -1
+        samples = (ctypes.c_int16 * 2)(0, 0)
+        self.assertEqual(host.audio_batch(None, 1), 0)
+        self.assertEqual(host.audio_batch(samples, 65537), 0)
+        self.assertEqual(host.audio_batch(samples, 1), 1)
+        self.assertEqual(host.audio_frames_received, 1)
+        self.assertEqual(host.audio_frames_queued, 0)
+        self.assertTrue(host.audio_queue_error)
+
     def test_cleanup_error_results_in_failure_exit_code(self):
         from unittest.mock import Mock, patch
         from emulator_frontend.libretro_host import main
@@ -184,6 +201,7 @@ class LibretroHostTests(unittest.TestCase):
             self.assertEqual(first.returncode, 0, first.stderr + first.stdout)
             self.assertIn('Ran 5 frames.', first.stdout)
             self.assertIn('Audio device opened: dummy; 44100 Hz, 2 channels.', first.stdout)
+            self.assertIn('Audio frames: received 10, queued 10.', first.stdout)
             self.assertIn('No controllers detected; keyboard input only.', first.stdout)
             self.assertTrue((root/'frame.ppm').read_bytes().startswith(b'P6\n2 2\n255\n'))
             save = next(root.glob('open-game-library/saves/*/save.ram'))

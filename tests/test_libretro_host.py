@@ -183,6 +183,7 @@ class LibretroHostTests(unittest.TestCase):
             first = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=15)
             self.assertEqual(first.returncode, 0, first.stderr + first.stdout)
             self.assertIn('Ran 5 frames.', first.stdout)
+            self.assertIn('Audio device opened: dummy; 44100 Hz, 2 channels.', first.stdout)
             self.assertIn('No controllers detected; keyboard input only.', first.stdout)
             self.assertTrue((root/'frame.ppm').read_bytes().startswith(b'P6\n2 2\n255\n'))
             save = next(root.glob('open-game-library/saves/*/save.ram'))

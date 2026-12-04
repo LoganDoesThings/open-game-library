@@ -184,6 +184,7 @@ class Host:
             ('SDL_GL_GetDrawableSize',[P,C.POINTER(C.c_int),C.POINTER(C.c_int)],None),
             ('SDL_GL_SwapWindow',[P],None),
             ('SDL_GetMouseState',[C.POINTER(C.c_int),C.POINTER(C.c_int)],U),
+            ('SDL_GetCurrentAudioDriver',[],C.c_char_p),
             ('SDL_OpenAudioDevice',[C.c_char_p,C.c_int,C.POINTER(AudioSpec),C.POINTER(AudioSpec),C.c_int],U),
             ('SDL_PauseAudioDevice',[U,C.c_int],None), ('SDL_CloseAudioDevice',[U],None),
             ('SDL_QueueAudio',[U,P,C.c_uint32],C.c_int), ('SDL_GetQueuedAudioSize',[U],C.c_uint32),
@@ -451,8 +452,14 @@ class Host:
         if 8000 <= av.timing.sample_rate <= 192000:
             desired=AudioSpec(int(av.timing.sample_rate),0x8010,2,0,1024,0,0,None,None); obtained=AudioSpec()
             self.audio_device=self.s.SDL_OpenAudioDevice(None,0,C.byref(desired),C.byref(obtained),0)
-            if self.audio_device: self.s.SDL_PauseAudioDevice(self.audio_device,0)
+            if self.audio_device:
+                driver = self.s.SDL_GetCurrentAudioDriver()
+                name = driver.decode(errors='replace') if driver else 'unknown'
+                print(f'Audio device opened: {name}; {obtained.freq} Hz, {obtained.channels} channels.', flush=True)
+                self.s.SDL_PauseAudioDevice(self.audio_device,0)
             else: print('Audio unavailable:',self.error(),flush=True)
+        else:
+            print('Audio unavailable: core reported an unsupported sample rate.', flush=True)
         print('Controls: arrows, Z=A, X=B, A=Y, S=X, Q=L, W=R, Enter=Start, right Shift=Select, Esc=quit.',flush=True)
         event=C.create_string_buffer(64); deadline=time.monotonic(); running=True
         while running and not self.shutdown_requested and (not max_frames or self.frames < max_frames):

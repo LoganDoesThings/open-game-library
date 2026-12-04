@@ -5,6 +5,22 @@ handoff: use it with `PROJECT-FILES.md`, `README.md`, and the private journal
 copies described there. Do not use old extracted source snapshots as the
 canonical project.
 
+## December 4: isolated Linux Wii and 3DS testing
+
+- The Linux AppImage host ran the local modified Super Haxagon homebrew with
+  Azahar for 600 frames and Pingus with Dolphin for 600 frames, each using an
+  isolated profile and default audio configuration. The Wii SD image was an
+  isolated copy. Both exited normally; no physical interaction or save/reload
+  was tested. The owner was not listening for the 3DS test, so audible audio
+  is not established. Logs and captures are stored privately in the original
+  checkout under `.savepoint-private/validation/2026-12-04-linux-session/`.
+- Source-host diagnostics now report the SDL audio backend, sample rate and
+  channels when a device opens. Azahar and Dolphin separately opened PulseAudio
+  and completed 180 frames. This confirms device initialization only, not
+  audible sound or gameplay. A synthetic test covers dummy-driver reporting.
+- This work uses a separate Linux validation checkout and branch so the other
+  session's open Windows/macOS research branch is not modified.
+
 ## December 3: Linux AppImage and repository review
 
 - Verified the local Linux AppImage and ZIP checksums. The AppImage's host ran

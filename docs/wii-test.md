@@ -20,6 +20,12 @@ displayed its menu, ran 300 frames and exited cleanly. Audio was disabled for
 the test; input, gameplay and saves were not verified. This test did not modify
 the user's original SD images.
 
+On December 4, a copy of the prepared image was used in an isolated profile
+with the Linux AppImage host. Pingus completed 600 frames and exited normally
+using the default audio configuration. A separate source-host run opened an
+SDL PulseAudio device at 48,000 Hz and completed 180 frames. This does not
+verify audible sound, physical input, save/reload or gameplay.
+
 ## Where the virtual SD image is stored
 
 The tested Dolphin libretro build stores its image in the **per-game save

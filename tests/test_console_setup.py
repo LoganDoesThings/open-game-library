@@ -83,7 +83,10 @@ class ConsoleSetupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as outside:
             root = Path(directory)
             (root / 'system').mkdir()
-            (root / 'system/xemu').symlink_to(Path(outside), target_is_directory=True)
+            try:
+                (root / 'system/xemu').symlink_to(Path(outside), target_is_directory=True)
+            except OSError as exc:
+                self.skipTest(f'Symlinks unavailable: {exc}')
             with self.assertRaises(ValueError):
                 safe_destination(root, 'xemu/mcpx_1.0.bin')
 

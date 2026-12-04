@@ -45,6 +45,12 @@ The host creates a per-game save directory under the app configuration directory
 
 Each launch produces a log under `logs` in the same configuration directory. Use **Diagnostics → View latest launch log** to see the latest log from the current session. Logs may contain file paths and computer details; review before sharing.
 
+For the tested mGBA GBA core, Savepoint supports the observed case where a
+32 KiB save is loaded into an initial 128 KiB buffer. If the core does not
+later report the original 32 KiB size, Savepoint refuses to replace that save.
+Other unexpected size mismatches remain blocked. Back up saves independently;
+this check is not a guarantee of compatibility with every core or game.
+
 ## Library behavior
 
 Scans run in the background and can be cancelled. Successfully scanned folders are remembered; **Refresh** adds new games but does not remove missing ones. A removed game can reappear on refresh. **Manage folders** stops future scanning of a folder. If a remembered folder is unavailable, refresh reports an error and leaves the library unchanged. A game file is never deleted when removed from the library.

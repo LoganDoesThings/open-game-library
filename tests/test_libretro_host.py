@@ -14,6 +14,46 @@ from emulator_frontend.vulkan_core import NegotiationV1
 
 
 class LibretroHostTests(unittest.TestCase):
+    def test_mgba_gba_short_save_restores_and_only_replaces_matching_size(self):
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as directory:
+            host = object.__new__(Host)
+            host.save_dir = Path(directory)
+            host.game_path = Path('game.gba')
+            host.core_name = b'mGBA'
+            host.partial_save_size = None
+            memory = ctypes.create_string_buffer(131072)
+            host.core = Mock()
+            host.core.retro_get_memory_data.return_value = ctypes.addressof(memory)
+            host.core.retro_get_memory_size.return_value = len(memory)
+            save = host.save_dir / 'save.ram'
+            original = b'\x42' * 32768
+            save.write_bytes(original)
+            host.restore_save()
+            self.assertEqual(memory.raw[:32768], original)
+            with self.assertRaisesRegex(RuntimeError, 'refusing to overwrite'):
+                host.write_save()
+            self.assertEqual(save.read_bytes(), original)
+            host.core.retro_get_memory_size.return_value = 32768
+            host.write_save()
+            self.assertEqual(save.read_bytes(), original)
+
+    def test_short_save_is_rejected_for_other_cores(self):
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as directory:
+            host = object.__new__(Host)
+            host.save_dir = Path(directory)
+            host.game_path = Path('game.gba')
+            host.core_name = b'Another core'
+            memory = ctypes.create_string_buffer(131072)
+            host.core = Mock()
+            host.core.retro_get_memory_data.return_value = ctypes.addressof(memory)
+            host.core.retro_get_memory_size.return_value = len(memory)
+            save = host.save_dir / 'save.ram'; save.write_bytes(b'\x42' * 32768)
+            with self.assertRaisesRegex(RuntimeError, 'size does not match'):
+                host.restore_save()
+            self.assertEqual(save.stat().st_size, 32768)
+
     def test_audio_batch_bounds_and_queue_failure(self):
         from unittest.mock import Mock
         host = object.__new__(Host)

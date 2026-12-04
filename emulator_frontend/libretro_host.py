@@ -118,6 +118,8 @@ class Host:
         self.audio_frames_received = 0
         self.audio_frames_queued = 0
         self.audio_queue_error = False
+        self.core_name = b''
+        self.partial_save_size = None
         self.frames = 0
         self.shutdown_requested = False
         self.loaded = False
@@ -397,6 +399,7 @@ class Host:
         self.capture_frame = bool(screenshot)
         if self.core.retro_api_version() != 1: raise RuntimeError('Unsupported libretro API version.')
         info=SystemInfo(); self.core.retro_get_system_info(C.byref(info))
+        self.core_name = info.name or b''
         print('Core:', (info.name or b'?').decode(errors='replace'), (info.version or b'').decode(errors='replace'),flush=True)
         self.core.retro_init(); self.initialized=True
         path=os.fsencode(str(self.game_path.absolute()))
@@ -502,11 +505,23 @@ class Host:
                 raise RuntimeError('Core save RAM exceeds the supported size; refusing to load or overwrite it.')
             with path.open('rb') as save:
                 data=save.read(size + 1)
-            if len(data)!=size: raise RuntimeError('Existing save size does not match core memory; refusing to overwrite it.')
-            C.memmove(ptr,data,size)
+            if len(data)!=size:
+                # mGBA initially exposes a 128 KiB buffer before it detects a
+                # 32 KiB GBA save. Do not generalize this to unknown cores or sizes.
+                partial = (getattr(self, 'core_name', b'').lower() == b'mgba'
+                           and self.game_path.suffix.lower() == '.gba'
+                           and size == 131072 and len(data) == 32768)
+                if not partial:
+                    raise RuntimeError('Existing save size does not match core memory; refusing to overwrite it.')
+                self.partial_save_size = len(data)
+                print('Loaded 32 KiB mGBA save into its initial 128 KiB buffer.', flush=True)
+            C.memmove(ptr,data,len(data))
             print('Loaded save RAM from',path,flush=True)
     def write_save(self):
         ptr=self.core.retro_get_memory_data(0); size=self.core.retro_get_memory_size(0)
+        partial_size = getattr(self, 'partial_save_size', None)
+        if partial_size is not None and (not ptr or size != partial_size):
+            raise RuntimeError('mGBA save size did not match the restored save; refusing to overwrite it.')
         if ptr and size:
             if size > MAX_SAVE_RAM:
                 raise RuntimeError('Core save RAM exceeds the supported size; refusing to write it.')

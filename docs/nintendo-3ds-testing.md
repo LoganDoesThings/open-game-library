@@ -24,6 +24,12 @@ an SDL PulseAudio device at 32,728 Hz and completed 180 frames. Opening a
 device does not establish that game audio was audible; the user was not
 listening for the AppImage test. Mouse interaction and saves remain untested.
 
+A later muted source-host run with SDL's dummy audio backend completed 180
+frames but received no audio frames from this title at its tested screen. This
+does not identify the cause: the title may be silent at that point, or the core
+or configuration may need further investigation. The test does not verify 3DS
+audio or establish a general 3DS audio failure.
+
 Super Haxagon 3.9.1 uses a game-specific emulator-name check that can enable
 an incompatible wide mode on Azahar, clipping the title. A locally modified
 homebrew copy was tested with the game detecting Azahar; this does not imply

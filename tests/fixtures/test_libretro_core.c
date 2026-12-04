@@ -31,4 +31,4 @@ bool retro_load_game(const struct game *g){ unsigned pixel=2; const char *assets
 void retro_unload_game(void){}
 void *retro_get_memory_data(unsigned id){ return id==0 ? save_data : NULL; }
 size_t retro_get_memory_size(unsigned id){ return id==0 ? sizeof(save_data) : 0; }
-void retro_run(void){ static uint16_t frame[4]={0xf800,0x07e0,0x001f,0xffff}; struct variable option={"desmume_num_cores",NULL}; if (env(15,&option) && option.value) save_data[1]=(unsigned char)atoi(option.value); poll(); (void)input(0,1,0,0); video(frame,2,2,4); save_data[0]++; if (getenv("SAVEPOINT_TEST_SHUTDOWN")) env(7,NULL); }
+void retro_run(void){ static uint16_t frame[4]={0xf800,0x07e0,0x001f,0xffff}; static int16_t sound[4]={0,0,0,0}; struct variable option={"desmume_num_cores",NULL}; if (env(15,&option) && option.value) save_data[1]=(unsigned char)atoi(option.value); poll(); (void)input(0,1,0,0); video(frame,2,2,4); batch(sound,2); save_data[0]++; if (getenv("SAVEPOINT_TEST_SHUTDOWN")) env(7,NULL); }

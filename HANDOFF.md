@@ -5,6 +5,18 @@ handoff: use it with `PROJECT-FILES.md`, `README.md`, and the private journal
 copies described there. Do not use old extracted source snapshots as the
 canonical project.
 
+## December 4: muted audio validation
+
+- The host reports audio frames received and queued, and warns if SDL rejects
+  an audio batch. It bounds batch and queue sizes and rejects null or oversized
+  batches. Tests use the dummy audio driver, so they make no sound.
+- In isolated, muted 180-frame source-host tests, Dolphin/Pingus delivered
+  144,144 audio frames and SDL queued all 144,144. Azahar/Super Haxagon
+  delivered zero frames at its title screen. Neither result establishes that
+  sound was audible or samples were non-silent; 3DS audio remains unresolved.
+  No physical input or gameplay was exercised. Logs are under the original
+  checkout's `.savepoint-private/validation/2026-12-04-linux-session/`.
+
 ## December 4: isolated Linux Wii and 3DS testing
 
 - The Linux AppImage host ran the local modified Super Haxagon homebrew with

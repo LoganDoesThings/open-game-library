@@ -26,6 +26,11 @@ using the default audio configuration. A separate source-host run opened an
 SDL PulseAudio device at 48,000 Hz and completed 180 frames. This does not
 verify audible sound, physical input, save/reload or gameplay.
 
+A later muted source-host test using SDL's dummy audio backend received and
+queued 144,144 audio frames over 180 game frames. This verifies that the core
+sent samples to the host and SDL accepted them, not that samples were audible
+or non-silent, nor that audio output works on a user's speakers.
+
 ## Where the virtual SD image is stored
 
 The tested Dolphin libretro build stores its image in the **per-game save

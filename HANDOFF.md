@@ -5,6 +5,17 @@ handoff: use it with `PROJECT-FILES.md`, `README.md`, and the private journal
 copies described there. Do not use old extracted source snapshots as the
 canonical project.
 
+## December 4: mGBA save-size mismatch
+
+- A muted, isolated GBA Dustline test produced a 32 KiB save; on restart mGBA
+  initially exposed 128 KiB and the host rejected the mismatch. The host now
+  permits only this observed 32 KiB GBA/mGBA case, then refuses to overwrite
+  the original if the final reported size differs from 32 KiB. Other cores and
+  mismatches still fail safely. An isolated mGBA 180-frame restart restored the
+  save and wrote byte-identical contents. No in-game save action was tested.
+  Logs are in `.savepoint-private/validation/2026-12-04-linux-session/` in the
+  original checkout. See upstream mGBA's libretro save-buffer implementation.
+
 ## December 4: muted audio validation
 
 - The host reports audio frames received and queued, and warns if SDL rejects

@@ -7,9 +7,11 @@ canonical project.
 
 ## Xbox One Linux research and macOS package preview
 
-- The locally installed Linux XValkyrie bridge identifies malformed executables
-  but is an older build lacking the current `preflight` command. It reports
-  `execution: false`; no Xbox One guest was launched. XValkyrie's pinned
+- Rebuilt the pinned XValkyrie bridge on Linux and installed the updated helper
+  into the local tools directory, preserving the older helper as
+  `savepoint-xvalkyrie-bridge.before-preflight-20261203`. The new build reports
+  `preflight: true` and `execution: false` and rejects a synthetic malformed PE
+  with exit code 2. No Xbox One guest was launched. XValkyrie's pinned
   execution path remains Windows-only. Hematite is a separate GPL Linux-native
   research candidate with inspect/run CLI, not a libretro core. Its upstream
   homebrew claims have not been independently validated in Savepoint, and guest

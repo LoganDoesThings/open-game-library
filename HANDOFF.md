@@ -5,6 +5,61 @@ handoff: use it with `PROJECT-FILES.md`, `README.md`, and the private journal
 copies described there. Do not use old extracted source snapshots as the
 canonical project.
 
+## December 4: mGBA save-size mismatch
+
+- A muted, isolated GBA Dustline test produced a 32 KiB save; on restart mGBA
+  initially exposed 128 KiB and the host rejected the mismatch. The host now
+  permits only this observed 32 KiB GBA/mGBA case, then refuses to overwrite
+  the original if the final reported size differs from 32 KiB. Other cores and
+  mismatches still fail safely. An isolated mGBA 180-frame restart restored the
+  save and wrote byte-identical contents. No in-game save action was tested.
+  Logs are in `.savepoint-private/validation/2026-12-04-linux-session/` in the
+  original checkout. See upstream mGBA's libretro save-buffer implementation.
+
+## December 4: muted audio validation
+
+- The host reports audio frames received and queued, and warns if SDL rejects
+  an audio batch. It bounds batch and queue sizes and rejects null or oversized
+  batches. Tests use the dummy audio driver, so they make no sound.
+- In isolated, muted 180-frame source-host tests, Dolphin/Pingus delivered
+  144,144 audio frames and SDL queued all 144,144. Azahar/Super Haxagon
+  delivered zero frames at its title screen. Neither result establishes that
+  sound was audible or samples were non-silent; 3DS audio remains unresolved.
+  No physical input or gameplay was exercised. Logs are under the original
+  checkout's `.savepoint-private/validation/2026-12-04-linux-session/`.
+
+## December 4: isolated Linux Wii and 3DS testing
+
+- The Linux AppImage host ran the local modified Super Haxagon homebrew with
+  Azahar for 600 frames and Pingus with Dolphin for 600 frames, each using an
+  isolated profile and default audio configuration. The Wii SD image was an
+  isolated copy. Both exited normally; no physical interaction or save/reload
+  was tested. The owner was not listening for the 3DS test, so audible audio
+  is not established. Logs and captures are stored privately in the original
+  checkout under `.savepoint-private/validation/2026-12-04-linux-session/`.
+- Source-host diagnostics now report the SDL audio backend, sample rate and
+  channels when a device opens. Azahar and Dolphin separately opened PulseAudio
+  and completed 180 frames. This confirms device initialization only, not
+  audible sound or gameplay. A synthetic test covers dummy-driver reporting.
+- This work uses a separate Linux validation checkout and branch so the other
+  session's open Windows/macOS research branch is not modified.
+
+## December 3: Linux AppImage and repository review
+
+- Verified the local Linux AppImage and ZIP checksums. The AppImage's host ran
+  Azahar 2127.1 and the locally modified Super Haxagon homebrew for 220 frames
+  in stacked and side-by-side modes, exited successfully and captured both
+  layouts. The bottom screen was black in this title. Dummy audio was used;
+  actual UI interaction, physical input, audio and saves were not verified.
+  Captures and logs are under `.savepoint-private/validation/2026-12-03-appimage/`.
+- The AppImage rejected the local encrypted Omega Ruby image with the expected
+  Azahar message and exit code 1. No commercial game frame was produced.
+- `git fsck --no-reflogs` reported no corrupt objects, but found one unreachable
+  commit and one unreachable tree. They were not removed. Two open CodeQL
+  invalid-pointer alerts affect the separate Rust benchmark; PRs #2 and #3
+  propose alternatives and require review. The app uses JSON configuration;
+  no project database was identified.
+
 ## December 2: updated Linux packages
 
 - Rebuilt the Linux AppImage and ZIP from commit `4d4dc0c` with Python 3.14.4,

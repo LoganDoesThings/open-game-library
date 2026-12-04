@@ -35,6 +35,7 @@ GET_PROC_ADDRESS = C.CFUNCTYPE(P, C.c_char_p)
 HW_FRAME_VALID = C.c_void_p(-1).value
 MAX_IN_MEMORY_CONTENT = 512 * 1024 * 1024
 MAX_SAVE_RAM = 512 * 1024 * 1024
+MAX_QUEUED_AUDIO_BYTES = 262144
 
 
 def read_in_memory_content(path):
@@ -114,6 +115,11 @@ class Host:
         self.window = self.renderer = self.texture = None
         self.texture_size = None
         self.audio_device = 0
+        self.audio_frames_received = 0
+        self.audio_frames_queued = 0
+        self.audio_queue_error = False
+        self.core_name = b''
+        self.partial_save_size = None
         self.frames = 0
         self.shutdown_requested = False
         self.loaded = False
@@ -184,6 +190,7 @@ class Host:
             ('SDL_GL_GetDrawableSize',[P,C.POINTER(C.c_int),C.POINTER(C.c_int)],None),
             ('SDL_GL_SwapWindow',[P],None),
             ('SDL_GetMouseState',[C.POINTER(C.c_int),C.POINTER(C.c_int)],U),
+            ('SDL_GetCurrentAudioDriver',[],C.c_char_p),
             ('SDL_OpenAudioDevice',[C.c_char_p,C.c_int,C.POINTER(AudioSpec),C.POINTER(AudioSpec),C.c_int],U),
             ('SDL_PauseAudioDevice',[U,C.c_int],None), ('SDL_CloseAudioDevice',[U],None),
             ('SDL_QueueAudio',[U,P,C.c_uint32],C.c_int), ('SDL_GetQueuedAudioSize',[U],C.c_uint32),
@@ -341,8 +348,16 @@ class Host:
         data = (C.c_int16 * 2)(left,right)
         self.audio_batch(data,1)
     def audio_batch(self, samples, count):
-        if self.audio_device and self.s.SDL_GetQueuedAudioSize(self.audio_device) < 262144:
-            self.s.SDL_QueueAudio(self.audio_device,samples,count*4)
+        if count and (not samples or count > MAX_QUEUED_AUDIO_BYTES // 4):
+            return 0
+        self.audio_frames_received += count
+        if self.audio_device and count:
+            queued = self.s.SDL_GetQueuedAudioSize(self.audio_device)
+            if queued + count * 4 <= MAX_QUEUED_AUDIO_BYTES:
+                if self.s.SDL_QueueAudio(self.audio_device,samples,count*4) == 0:
+                    self.audio_frames_queued += count
+                else:
+                    self.audio_queue_error = True
         return count
     def input_poll(self):
         self.keys = self.s.SDL_GetKeyboardState(None)
@@ -384,6 +399,7 @@ class Host:
         self.capture_frame = bool(screenshot)
         if self.core.retro_api_version() != 1: raise RuntimeError('Unsupported libretro API version.')
         info=SystemInfo(); self.core.retro_get_system_info(C.byref(info))
+        self.core_name = info.name or b''
         print('Core:', (info.name or b'?').decode(errors='replace'), (info.version or b'').decode(errors='replace'),flush=True)
         self.core.retro_init(); self.initialized=True
         path=os.fsencode(str(self.game_path.absolute()))
@@ -451,8 +467,14 @@ class Host:
         if 8000 <= av.timing.sample_rate <= 192000:
             desired=AudioSpec(int(av.timing.sample_rate),0x8010,2,0,1024,0,0,None,None); obtained=AudioSpec()
             self.audio_device=self.s.SDL_OpenAudioDevice(None,0,C.byref(desired),C.byref(obtained),0)
-            if self.audio_device: self.s.SDL_PauseAudioDevice(self.audio_device,0)
+            if self.audio_device:
+                driver = self.s.SDL_GetCurrentAudioDriver()
+                name = driver.decode(errors='replace') if driver else 'unknown'
+                print(f'Audio device opened: {name}; {obtained.freq} Hz, {obtained.channels} channels.', flush=True)
+                self.s.SDL_PauseAudioDevice(self.audio_device,0)
             else: print('Audio unavailable:',self.error(),flush=True)
+        else:
+            print('Audio unavailable: core reported an unsupported sample rate.', flush=True)
         print('Controls: arrows, Z=A, X=B, A=Y, S=X, Q=L, W=R, Enter=Start, right Shift=Select, Esc=quit.',flush=True)
         event=C.create_string_buffer(64); deadline=time.monotonic(); running=True
         while running and not self.shutdown_requested and (not max_frames or self.frames < max_frames):
@@ -471,6 +493,9 @@ class Host:
         if screenshot and self.hardware and self.hardware_frame_size:
             self.hardware.save_ppm(screenshot, *self.hardware_frame_size)
         elif screenshot and self.frame: self.write_screenshot(screenshot)
+        print(f'Audio frames: received {self.audio_frames_received}, queued {self.audio_frames_queued}.', flush=True)
+        if self.audio_queue_error:
+            print('Audio warning: SDL rejected one or more audio batches.', flush=True)
         print(f'Ran {self.frames} frames.',flush=True)
 
     def restore_save(self):
@@ -480,11 +505,23 @@ class Host:
                 raise RuntimeError('Core save RAM exceeds the supported size; refusing to load or overwrite it.')
             with path.open('rb') as save:
                 data=save.read(size + 1)
-            if len(data)!=size: raise RuntimeError('Existing save size does not match core memory; refusing to overwrite it.')
-            C.memmove(ptr,data,size)
+            if len(data)!=size:
+                # mGBA initially exposes a 128 KiB buffer before it detects a
+                # 32 KiB GBA save. Do not generalize this to unknown cores or sizes.
+                partial = (getattr(self, 'core_name', b'').lower() == b'mgba'
+                           and self.game_path.suffix.lower() == '.gba'
+                           and size == 131072 and len(data) == 32768)
+                if not partial:
+                    raise RuntimeError('Existing save size does not match core memory; refusing to overwrite it.')
+                self.partial_save_size = len(data)
+                print('Loaded 32 KiB mGBA save into its initial 128 KiB buffer.', flush=True)
+            C.memmove(ptr,data,len(data))
             print('Loaded save RAM from',path,flush=True)
     def write_save(self):
         ptr=self.core.retro_get_memory_data(0); size=self.core.retro_get_memory_size(0)
+        partial_size = getattr(self, 'partial_save_size', None)
+        if partial_size is not None and (not ptr or size != partial_size):
+            raise RuntimeError('mGBA save size did not match the restored save; refusing to overwrite it.')
         if ptr and size:
             if size > MAX_SAVE_RAM:
                 raise RuntimeError('Core save RAM exceeds the supported size; refusing to write it.')

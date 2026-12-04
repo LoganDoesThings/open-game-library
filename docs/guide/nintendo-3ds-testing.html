@@ -29,9 +29,9 @@ an SDL PulseAudio device at 32,728 Hz and completed 180 frames. Opening a
 device does not establish that game audio was audible; the user was not
 listening for the AppImage test. Mouse interaction and saves remain untested.</p>
 <p>A later muted source-host run with SDL's dummy audio backend completed 180
-frames but received no audio frames from this title at its tested screen. This
-means it was silent only at the tested screen; it does not establish a general
-3DS audio failure.</p>
+frames without audio frames at the tested title screen. That observation alone
+did not identify the cause or establish a general 3DS audio failure; the
+follow-up test below found audio after a virtual button press.</p>
 <p>On December 4, a follow-up source-host test used a six-frame virtual <strong>A</strong>
 press and SDL's ALSA backend for 480 frames. A per-process ALSA configuration
 routed its default PCM to ALSA's null sink, so no physical device or speakers

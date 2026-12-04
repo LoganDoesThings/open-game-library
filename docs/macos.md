@@ -45,6 +45,13 @@ are not included. Use files and system data you are entitled to use.
 ## Current gaps
 
 - There is no signed/notarized `.app`, Homebrew formula/tap, or macOS release.
+- A macOS-only development bundle builder is available at
+  `packaging/macos/build-preview.sh`. Run it on a Mac with Homebrew SDL2 and
+  PyInstaller installed; it creates `dist/Savepoint-macos-<architecture>.app`
+  without replacing an existing bundle. The preview is not a signed and
+  notarized public release and is not cleared for redistribution. CI exercises
+  the bundle on selected macOS runners; consult the current run results before
+  claiming a build or test passed. Cores and games are not bundled.
 - The Homebrew setup is source-based and currently requires a working Terminal
   session, Homebrew SDL2, and Python 3.10+ with Tk.
 - Apple Silicon and Intel Macs need separate core binaries; neither has had a

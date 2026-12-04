@@ -1,0 +1,47 @@
+name: macOS package preview
+
+on:
+  pull_request:
+    paths:
+      - 'emulator_frontend/**'
+      - 'launcher.py'
+      - 'packaging/macos/**'
+      - '.github/workflows/macos-package-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: macOS preview (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-26-intel]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install SDL2 and build dependencies
+        run: |
+          brew install sdl2
+          PYTHON="$(command -v python3.13 || command -v python3)"
+          "$PYTHON" -m venv "$RUNNER_TEMP/savepoint-venv"
+          "$RUNNER_TEMP/savepoint-venv/bin/python" -m pip install 'pyinstaller==6.22.0'
+      - name: Build app bundle
+        run: PYINSTALLER="$RUNNER_TEMP/savepoint-venv/bin/pyinstaller" bash packaging/macos/build-preview.sh
+      - name: Smoke test bundled host
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: |
+          app="dist/Savepoint-macos-$(uname -m).app"
+          test -f "$app/Contents/Info.plist"
+          "$app/Contents/MacOS/Savepoint" --host --help | grep -q 'Experimental standalone libretro host'
+          codesign --verify --deep --strict "$app"
+          clang -dynamiclib tests/fixtures/test_libretro_core.c -o "$RUNNER_TEMP/test-core.dylib"
+          printf 'test' > "$RUNNER_TEMP/game.test"
+          export HOME="$RUNNER_TEMP/savepoint-test-home"
+          mkdir -p "$HOME"
+          "$app/Contents/MacOS/Savepoint" --host --core "$RUNNER_TEMP/test-core.dylib" --game "$RUNNER_TEMP/game.test" --frames 5 --screenshot "$RUNNER_TEMP/frame.ppm"
+          test -s "$RUNNER_TEMP/frame.ppm"

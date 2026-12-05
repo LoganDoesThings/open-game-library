@@ -55,7 +55,18 @@ struct State {
     hw: bool,
 }
 static mut STATE: *mut State = ptr::null_mut();
+struct StateReset;
+impl Drop for StateReset {
+    fn drop(&mut self) {
+        unsafe {
+            STATE = ptr::null_mut();
+        }
+    }
+}
 unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
+    if STATE.is_null() {
+        return false;
+    }
     let s = &mut *STATE;
     match cmd {
         9 | 30 | 31 => {
@@ -127,6 +138,9 @@ unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
 }
 unsafe extern "C" fn video(data: *const c_void, w: c_uint, h: c_uint, pitch: usize) {
     if !data.is_null() && w > 0 && h > 0 && h <= 8192 && w <= 8192 {
+        if STATE.is_null() {
+            return;
+        }
         let s = &mut *STATE;
         s.frame = slice::from_raw_parts(data as *const u8, pitch * h as usize).to_vec();
         s.count += 1;
@@ -191,6 +205,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     };
     unsafe {
         STATE = &mut state;
+        let _state_reset = StateReset;
         let lib = dlopen(CString::new(core.as_bytes())?.as_ptr(), 2);
         if lib.is_null() {
             return Err(CStr::from_ptr(dlerror())
@@ -269,4 +284,19 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         dlclose(lib);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn callbacks_do_not_dereference_missing_state() {
+        unsafe {
+            STATE = ptr::null_mut();
+            assert!(!environment(11, ptr::null_mut()));
+            let pixel = 0u8;
+            video(&pixel as *const u8 as *const c_void, 1, 1, 1);
+        }
+    }
 }

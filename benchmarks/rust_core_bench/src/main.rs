@@ -56,6 +56,12 @@ struct State {
     hw: bool,
 }
 static STATE: Mutex<Option<State>> = Mutex::new(None);
+struct StateReset;
+impl Drop for StateReset {
+    fn drop(&mut self) {
+        *STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+    }
+}
 unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
     let mut state = STATE
         .lock()
@@ -158,14 +164,16 @@ unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
     }
 }
 unsafe extern "C" fn video(data: *const c_void, w: c_uint, h: c_uint, pitch: usize) {
-    if !data.is_null() && w > 0 && h > 0 && h <= 8192 && w <= 8192 {
+    if !data.is_null() && data as usize != usize::MAX && w > 0 && h > 0 && h <= 8192 && w <= 8192 {
+        let Some(frame_bytes) = pitch.checked_mul(h as usize) else { return; };
+        if pitch < w as usize * 2 || frame_bytes > 256 * 1024 * 1024 { return; }
         let mut state = STATE
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         let Some(s) = state.as_mut() else {
             return;
         };
-        s.frame = slice::from_raw_parts(data as *const u8, pitch * h as usize).to_vec();
+        s.frame = slice::from_raw_parts(data as *const u8, frame_bytes).to_vec();
         s.count += 1;
     }
 }
@@ -230,6 +238,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         *STATE
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(state);
+        let _state_reset = StateReset;
         let lib = dlopen(CString::new(core.as_bytes())?.as_ptr(), 2);
         if lib.is_null() {
             return Err(CStr::from_ptr(dlerror())
@@ -340,6 +349,15 @@ mod tests {
         for cmd in [9, 30, 31, 10, 3, 4, 16, 15, 17] {
             assert!(!unsafe { environment(cmd, ptr::null_mut()) });
         }
-        *STATE.lock().unwrap() = None;
+        unsafe {
+            video(usize::MAX as *const c_void, 1, 1, 2);
+            video(1 as *const c_void, 1, 2, usize::MAX);
+        }
+        assert_eq!(STATE.lock().unwrap().as_ref().unwrap().count, 0);
+        let pixel = [0u8; 2];
+        unsafe { video(pixel.as_ptr().cast(), 1, 1, 2) };
+        assert_eq!(STATE.lock().unwrap().as_ref().unwrap().frame, pixel);
+        drop(StateReset);
+        assert!(STATE.lock().unwrap().is_none());
     }
 }

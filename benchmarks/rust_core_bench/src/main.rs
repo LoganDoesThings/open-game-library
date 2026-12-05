@@ -6,6 +6,7 @@ use std::{
     fs, mem,
     path::Path,
     ptr, slice,
+    sync::Mutex,
     time::Instant,
 };
 #[link(name = "dl")]
@@ -54,22 +55,25 @@ struct State {
     count: u64,
     hw: bool,
 }
-static mut STATE: *mut State = ptr::null_mut();
+static STATE: Mutex<Option<State>> = Mutex::new(None);
 struct StateReset;
 impl Drop for StateReset {
     fn drop(&mut self) {
-        unsafe {
-            STATE = ptr::null_mut();
-        }
+        *STATE.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
     }
 }
 unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
-    if STATE.is_null() {
+    let mut state = STATE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let Some(s) = state.as_mut() else {
         return false;
-    }
-    let s = &mut *STATE;
+    };
     match cmd {
         9 | 30 | 31 => {
+            if data.is_null() {
+                return false;
+            }
             *(data as *mut *const c_char) = s.paths[match cmd {
                 9 => 0,
                 31 => 1,
@@ -78,12 +82,23 @@ unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
             .as_ptr();
             true
         }
-        10 => *(data as *const c_uint) <= 2,
+        10 => {
+            if data.is_null() {
+                return false;
+            }
+            *(data as *const c_uint) <= 2
+        }
         3 => {
+            if data.is_null() {
+                return false;
+            }
             *(data as *mut bool) = false;
             true
         }
         4 => {
+            if data.is_null() {
+                return false;
+            }
             *(data as *mut bool) = true;
             true
         }
@@ -95,6 +110,9 @@ unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
             false
         }
         16 => {
+            if data.is_null() {
+                return false;
+            }
             let mut var = data as *const Variable;
             while !(*var).key.is_null() {
                 let key = CStr::from_ptr((*var).key).to_bytes().to_vec();
@@ -119,7 +137,13 @@ unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
             true
         }
         15 => {
+            if data.is_null() {
+                return false;
+            }
             let var = &mut *(data as *mut Variable);
+            if var.key.is_null() {
+                return false;
+            }
             let key = CStr::from_ptr(var.key).to_bytes();
             if let Some(v) = s.options.get(key) {
                 var.value = v.as_ptr();
@@ -129,6 +153,9 @@ unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
             }
         }
         17 => {
+            if data.is_null() {
+                return false;
+            }
             *(data as *mut bool) = false;
             true
         }
@@ -137,12 +164,16 @@ unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
     }
 }
 unsafe extern "C" fn video(data: *const c_void, w: c_uint, h: c_uint, pitch: usize) {
-    if !data.is_null() && w > 0 && h > 0 && h <= 8192 && w <= 8192 {
-        if STATE.is_null() {
+    if !data.is_null() && data as usize != usize::MAX && w > 0 && h > 0 && h <= 8192 && w <= 8192 {
+        let Some(frame_bytes) = pitch.checked_mul(h as usize) else { return; };
+        if pitch < w as usize * 2 || frame_bytes > 256 * 1024 * 1024 { return; }
+        let mut state = STATE
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let Some(s) = state.as_mut() else {
             return;
-        }
-        let s = &mut *STATE;
-        s.frame = slice::from_raw_parts(data as *const u8, pitch * h as usize).to_vec();
+        };
+        s.frame = slice::from_raw_parts(data as *const u8, frame_bytes).to_vec();
         s.count += 1;
     }
 }
@@ -192,7 +223,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     fs::create_dir_all(&system)?;
     fs::create_dir_all(&save)?;
     fs::create_dir_all(&assets)?;
-    let mut state = State {
+    let state = State {
         paths: [
             CString::new(system.to_string_lossy().as_bytes())?,
             CString::new(save.to_string_lossy().as_bytes())?,
@@ -204,7 +235,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         hw: false,
     };
     unsafe {
-        STATE = &mut state;
+        *STATE
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(state);
         let _state_reset = StateReset;
         let lib = dlopen(CString::new(core.as_bytes())?.as_ptr(), 2);
         if lib.is_null() {
@@ -276,8 +309,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         let elapsed = start.elapsed().as_secs_f64();
         let cpu = cpu_time() - cpu;
         // The digest is calculated after timing. SHA-256 is computed externally from this file.
+        let state_guard = STATE
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let state = state_guard
+            .as_ref()
+            .ok_or("Benchmark state is unavailable")?;
         fs::write(Path::new(&root).join("frame.raw"), &state.frame)?;
         println!("RESULT {{\"host\":\"rust\",\"frames\":{},\"seconds\":{},\"cpu_seconds\":{},\"fps\":{},\"video_callbacks\":{},\"frame_bytes\":{}}}",frames,elapsed,cpu,frames as f64/elapsed,state.count,state.frame.len());
+        drop(state_guard);
         let unload: unsafe extern "C" fn() = symbol(lib, "retro_unload_game");
         unload();
         deinit();
@@ -291,12 +331,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn callbacks_do_not_dereference_missing_state() {
-        unsafe {
-            STATE = ptr::null_mut();
-            assert!(!environment(11, ptr::null_mut()));
-            let pixel = 0u8;
-            video(&pixel as *const u8 as *const c_void, 1, 1, 1);
+    fn callbacks_reject_unavailable_state_and_null_data() {
+        assert!(!unsafe { environment(9, ptr::null_mut()) });
+        unsafe { video(ptr::null(), 0, 0, 0) };
+
+        *STATE.lock().unwrap() = Some(State {
+            paths: [
+                CString::new("/system").unwrap(),
+                CString::new("/save").unwrap(),
+                CString::new("/assets").unwrap(),
+            ],
+            options: HashMap::new(),
+            frame: Vec::new(),
+            count: 0,
+            hw: false,
+        });
+        for cmd in [9, 30, 31, 10, 3, 4, 16, 15, 17] {
+            assert!(!unsafe { environment(cmd, ptr::null_mut()) });
         }
+        unsafe {
+            video(usize::MAX as *const c_void, 1, 1, 2);
+            video(1 as *const c_void, 1, 2, usize::MAX);
+        }
+        assert_eq!(STATE.lock().unwrap().as_ref().unwrap().count, 0);
+        let pixel = [0u8; 2];
+        unsafe { video(pixel.as_ptr().cast(), 1, 1, 2) };
+        assert_eq!(STATE.lock().unwrap().as_ref().unwrap().frame, pixel);
+        drop(StateReset);
+        assert!(STATE.lock().unwrap().is_none());
     }
 }

@@ -40,6 +40,13 @@ are not included. Use files and system data you are entitled to use.</p>
 <h2 id="current-gaps">Current gaps</h2>
 <ul>
 <li>There is no signed/notarized <code>.app</code>, Homebrew formula/tap, or macOS release.</li>
+<li>A macOS-only development bundle builder is available at
+  <code>packaging/macos/build-preview.sh</code>. Run it on a Mac with Homebrew SDL2 and
+  PyInstaller installed; it creates <code>dist/Savepoint-macos-&lt;architecture&gt;.app</code>
+  without replacing an existing bundle. The preview is not a signed and
+  notarized public release and is not cleared for redistribution. CI exercises
+  the bundle on selected macOS runners; consult the current run results before
+  claiming a build or test passed. Cores and games are not bundled.</li>
 <li>The Homebrew setup is source-based and currently requires a working Terminal
   session, Homebrew SDL2, and Python 3.10+ with Tk.</li>
 <li>Apple Silicon and Intel Macs need separate core binaries; neither has had a

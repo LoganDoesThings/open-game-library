@@ -44,3 +44,28 @@ jobs:
           PYTHON="$(command -v python3.13 || command -v python3)"
           DYLD_LIBRARY_PATH="$(brew --prefix sdl2)/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" \
             "$PYTHON" -m unittest discover -s tests -q
+
+      - name: Install preview build dependencies
+        if: matrix.runner != 'macos-26'
+        run: |
+          PYTHON="$(command -v python3.13 || command -v python3)"
+          "$PYTHON" -m venv "$RUNNER_TEMP/savepoint-venv"
+          "$RUNNER_TEMP/savepoint-venv/bin/python" -m pip install 'pyinstaller==6.22.0'
+
+      - name: Build and test preview bundle
+        if: matrix.runner != 'macos-26'
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: |
+          PYINSTALLER="$RUNNER_TEMP/savepoint-venv/bin/pyinstaller" bash packaging/macos/build-preview.sh
+          app="dist/Savepoint-macos-$(uname -m).app"
+          test -f "$app/Contents/Info.plist"
+          "$app/Contents/MacOS/Savepoint" --host --help | grep -q 'Experimental standalone libretro host'
+          codesign --verify --deep --strict "$app"
+          clang -dynamiclib tests/fixtures/test_libretro_core.c -o "$RUNNER_TEMP/test-core.dylib"
+          printf 'test' > "$RUNNER_TEMP/game.test"
+          export HOME="$RUNNER_TEMP/savepoint-test-home"
+          mkdir -p "$HOME"
+          "$app/Contents/MacOS/Savepoint" --host --core "$RUNNER_TEMP/test-core.dylib" --game "$RUNNER_TEMP/game.test" --frames 5 --screenshot "$RUNNER_TEMP/frame.ppm"
+          test -s "$RUNNER_TEMP/frame.ppm"

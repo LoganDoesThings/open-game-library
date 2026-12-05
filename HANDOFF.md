@@ -5,6 +5,22 @@ handoff: use it with `PROJECT-FILES.md`, `README.md`, and the private journal
 copies described there. Do not use old extracted source snapshots as the
 canonical project.
 
+## Xbox One Linux research and macOS package preview
+
+- Rebuilt the pinned XValkyrie bridge on Linux and installed the updated helper
+  into the local tools directory, preserving the older helper as
+  `savepoint-xvalkyrie-bridge.before-preflight-20261203`. The new build reports
+  `preflight: true` and `execution: false` and rejects a synthetic malformed PE
+  with exit code 2. No Xbox One guest was launched. XValkyrie's pinned
+  execution path remains Windows-only. Hematite is a separate GPL Linux-native
+  research candidate with inspect/run CLI, not a libretro core. Its upstream
+  homebrew claims have not been independently validated in Savepoint, and guest
+  execution is not sandboxed. Keep normal Xbox One Play disabled.
+- Added a macOS-only PyInstaller preview bundle builder and a CI matrix for
+  Apple Silicon and Intel macOS. It is an early build experiment, not a signed,
+  notarized or distribution-ready release; inspect CI results for actual build
+  evidence. No macOS desktop, production core or game has been tested locally.
+
 ## December 4: mGBA save-size mismatch
 
 - A muted, isolated GBA Dustline test produced a 32 KiB save; on restart mGBA

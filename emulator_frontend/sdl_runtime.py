@@ -1,4 +1,4 @@
-"""Locate SDL2, including the copy shipped in frozen Linux builds."""
+"""Locate SDL2, including copies shipped in frozen application builds."""
 import ctypes.util
 from pathlib import Path
 import sys
@@ -7,7 +7,7 @@ import sys
 def find_sdl2():
     bundle = getattr(sys, '_MEIPASS', None)
     if bundle:
-        for filename in ('libSDL2-2.0.so.0', 'SDL2.dll', 'libSDL2.dylib'):
+        for filename in ('libSDL2-2.0.so.0', 'SDL2.dll', 'libSDL2.dylib', 'libSDL2-2.0.0.dylib'):
             path = Path(bundle) / filename
             if path.is_file():
                 return str(path)

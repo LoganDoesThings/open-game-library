@@ -18,6 +18,15 @@ The checked machine has an Intel i7-2600 and NVIDIA GTX 970. The CPU flags repor
 
 - [XValkyrie](https://github.com/sammwyy/xvalkyrie): GPL-3.0 compatibility layer that translates Xbox One and Series APIs on 64-bit Windows. Its authors report varied per-title results in their [compatibility list](https://github.com/sammwyy/xvalkyrie/blob/main/COMPATIBILITY.md). It explicitly says it does not run on Linux, and `.xvc` packages cannot be opened. It is not presented as a libretro core.
 - [WinDurango](https://github.com/WinDurango/WinDurango): LGPL-3.0 Xbox One compatibility-layer project targeting Windows. It is useful for studying the translation and runtime problem, but its GitHub page does not establish a supported Linux libretro backend for Savepoint.
+- [Hematite](https://github.com/Belligerently/hematite) is a Linux-native,
+  GPL-3.0-or-later Xbox One runtime research project. At reviewed revision
+  `004c0012ac68c7759441f6ebf481a9315b065f5f`, it exposes separate `inspect`
+  and `run` CLI commands; its authors describe homebrew support and retail
+  games as research. These are upstream claims, not Savepoint validation. It
+  is not a libretro core and guest code runs with the user's permissions. A
+  native integration would require a separately reviewed, versioned interface,
+  graphics/input/audio/saves lifecycle, license review and trusted homebrew
+  testing. No Hematite code, binary or execution path is bundled in Savepoint.
 
 ## Suggested engineering path
 

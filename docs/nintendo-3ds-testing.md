@@ -17,6 +17,32 @@ black in this particular title. Audio was disabled for the test. This checks
 the packaged core host with real homebrew, not the graphical library flow,
 physical input, audio, saves or commercial-game compatibility.
 
+On December 4, the Linux AppImage host ran the same local compatibility copy
+for 600 frames in an isolated profile and exited normally with the default
+audio configuration. A separate source-host run using audio diagnostics opened
+an SDL PulseAudio device at 32,728 Hz and completed 180 frames. Opening a
+device does not establish that game audio was audible; the user was not
+listening for the AppImage test. Mouse interaction and saves remain untested.
+
+A later muted source-host run with SDL's dummy audio backend completed 180
+frames without audio frames at the tested title screen. That observation alone
+did not identify the cause or establish a general 3DS audio failure; the
+follow-up test below found audio after a virtual button press.
+
+On December 4, a follow-up source-host test used a six-frame virtual **A**
+press and SDL's ALSA backend for 480 frames. A per-process ALSA configuration
+routed its default PCM to ALSA's null sink, so no physical device or speakers
+were used. Azahar delivered and SDL accepted 259,680 audio frames. A temporary
+test hook measured 519,360 signed 16-bit sample values; 484,491 were nonzero,
+with a peak absolute value of 32,442. This confirms the tested title/core
+produced non-silent samples and the SDL ALSA path accepted them. ALSA emitted a
+control-device lookup warning, but the audio device opened and queued the
+frames. This does not verify playback through physical audio hardware or
+audibility; the near-full-scale sample peak also makes a muted/null-sink test
+important before any speaker test. The isolated profile used a zero-filled DSP
+test marker, not console firmware. Physical input, saves and gameplay remain
+unverified.
+
 Super Haxagon 3.9.1 uses a game-specific emulator-name check that can enable
 an incompatible wide mode on Azahar, clipping the title. A locally modified
 homebrew copy was tested with the game detecting Azahar; this does not imply

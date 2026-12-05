@@ -36,7 +36,7 @@ class LicenseCollectionTests(unittest.TestCase):
             bundle_library = root / 'bundle' / 'libvulkan.so.1'
             direct_library = system_root / 'libvulkan.so.1'
             nested_library = system_root / 'alternate' / 'libvulkan.so.1'
-            unrelated_library = root / 'usr' / 'lib' / 'chatgpt' / 'libvulkan.so.1'
+            unrelated_library = root / 'usr' / 'lib' / 'unrelated-app' / 'libvulkan.so.1'
             for path in (bundle_library, direct_library, nested_library, unrelated_library):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(b'identical library bytes')
@@ -44,7 +44,7 @@ class LicenseCollectionTests(unittest.TestCase):
             query_output = '\n'.join((
                 f'libvulkan1:amd64: {direct_library}',
                 f'alternate-vulkan:amd64: {nested_library}',
-                f'chatgpt: {unrelated_library}',
+                f'unrelated-app: {unrelated_library}',
                 f'brave-browser: {root / "opt" / "brave" / "libvulkan.so.1"}',
             ))
             packages, missing = collect_licenses.package_owners(

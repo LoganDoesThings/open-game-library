@@ -66,3 +66,13 @@ layout or larger image. On Ubuntu, the optional utilities can be installed with
 `sudo apt install mtools`. Dolphin's [virtual SD guide](https://dolphin-emu.org/docs/guides/virtual-sd-card-guide/)
 describes general image preparation, but its standalone paths differ from this
 libretro build's per-game save path.
+
+## December 5 follow-up
+
+Pingus homebrew reached its menu in 480 frames using a newly created isolated
+virtual SD image; the dummy audio backend accepted 384,384 frames. A Brawl test ran 1,900 frames and reached the save-file prompt, with audio
+frames accepted by the dummy backend. The simulated A presses were not
+requested by the core during that interval. A separate test hook explicitly
+setting a joypad device during initialization crashed the native core; that
+experimental hook is not part of Savepoint. Physical input, audible sound,
+and saving remain unverified.

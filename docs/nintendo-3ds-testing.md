@@ -48,6 +48,20 @@ an incompatible wide mode on Azahar, clipping the title. A locally modified
 homebrew copy was tested with the game detecting Azahar; this does not imply
 a general fix for every game. Game binaries are not included in this project.
 
+## December 4–5 Linux follow-up
+
+In an isolated source-host profile, the local compatibility copy entered a
+round after simulated input, wrote a score, and showed the recorded best score
+after relaunch. A separate launch through the library opened the title screen.
+Synthetic desktop key events in the Wayland session did not advance that
+screen, so physical keyboard input remains unverified. The dummy audio device
+opened, but the core supplied zero audio frames in the isolated gameplay and
+240-frame packaged-host runs. Earlier non-silent ALSA null-sink results used a
+different profile; the difference remains under investigation. A further
+900-frame test with simulated input and an ALSA null sink also received zero
+audio frames, and ALSA reported control-device lookup warnings. This does not
+verify physical speakers, touch input or commercial 3DS titles.
+
 ## Encrypted games
 
 If Azahar reports that a game is encrypted, the file's extension or download

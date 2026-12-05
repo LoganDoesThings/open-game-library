@@ -17,3 +17,13 @@ The test's raw logs and intro screenshot were saved locally to the user's Media 
 ## Standalone host follow-up
 
 A later test launched the same SoulSilver file directly through Savepoint's experimental libretro host and the same DeSmuME core, without launching RetroArch. The host ran 1,200 frames and captured an intro frame in an isolated configuration and save directory. The window and audio device initialized, but input, audible sound quality, full gameplay, and real save/reload were not verified. The test is not evidence that other cores or games work. The standalone host and save integration remain experimental.
+
+## December 5 follow-up
+
+With the local DeSmuME core and its separately supplied TinyXML dependency,
+SoulSilver ran for 1,200 frames in a fresh profile. Simulated Start and A
+inputs advanced to the game's information menu; the dummy audio device
+accepted 882,000 frames. An isolated core save file was created, but an
+in-game save and reload were not verified. Physical controls and sound
+output were not tested. A separate creator-published DS input diagnostic
+showed a blank image with this particular core; its cause is not established.

@@ -46,3 +46,12 @@ The author of [Basic Water](https://github.com/utkuhalis/ps3-homebrew/releases/t
 ## Xbox 360
 
 The [Xenia Edge core](https://docs.libretro.com/library/xenia_edge/) says no BIOS or firmware is required. Savepoint currently cannot provide its Vulkan hardware interface, so a bootable sample alone cannot validate Xbox 360 gameplay.
+
+## December 5 Xbox 360 homebrew follow-up
+
+On the Linux project desktop, the experimental Vulkan bridge ran the locally
+held Anarch360 homebrew for 360 frames and reached its menu. The dummy audio
+backend accepted 272,512 frames. A second 720-frame run delivered simulated
+A and Start callback values but remained on the menu. This confirms neither
+audible sound nor gameplay, physical controls, saving, or compatibility with
+other Xbox 360 titles.

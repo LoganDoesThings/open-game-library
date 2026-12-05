@@ -1,6 +1,6 @@
 # Savepoint project handoff
 
-Updated 2026-12-01 for the next Codex/Copilot session. This is a project-only
+Updated 2026-12-01 for the next development session. This is a project-only
 handoff: use it with `PROJECT-FILES.md`, `README.md`, and the private journal
 copies described there. Do not use old extracted source snapshots as the
 canonical project.

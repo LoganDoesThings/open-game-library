@@ -6,7 +6,7 @@ preflight does not demonstrate game execution.
 
 ## Prepare
 
-Open the Savepoint source checkout in the laptop's Codex session. Use a fresh
+Open the Savepoint source checkout on the Windows laptop. Use a fresh
 folder for the XValkyrie source and build, separate from the Savepoint checkout.
 Windows 10/11 x64, Visual Studio 2022 Desktop C++, Git, CMake 3.25+, and Python
 3 are required. The bridge depends on GPL-3.0-only code and is not bundled with

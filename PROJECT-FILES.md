@@ -19,7 +19,7 @@ Git repository.
 | `.github/workflows/` | CI and package workflows. |
 | `README.md` | Public project overview and quick start. |
 | `ROADMAP.md` | Planned work and known project gaps. |
-| `HANDOFF.md` | Current, portable technical briefing for the next Codex/Copilot session. |
+| `HANDOFF.md` | Current, portable technical briefing for the next development session. |
 | `PROJECT-FILES.md` | This map of what belongs where. |
 | `LICENSE`, `THIRD-PARTY-NOTICES.md` | Savepoint license and third-party notices. |
 
@@ -55,10 +55,10 @@ preview locally, run `python3 -m http.server 8000 --directory docs` and open
 - `__pycache__/`, `.pytest_cache/`, build output, and Rust `target/` directories
   are generated caches/build products, not project source.
 
-## Private journals and Codex context
+## Private journals and development context
 
 Detailed private project notes are kept outside the public repository in the
-Copilot session's private files. On this machine, convenient local copies are
+other development sessions' private files. On this machine, convenient local copies are
 stored in the ignored `.savepoint-private/journal/` directory:
 
 - `Platform-Journey.md` — project timeline, architecture, platform/controller

@@ -1,6 +1,6 @@
-# Savepoint PS4: Windows Codex handoff
+# Savepoint PS4: Windows development handoff
 
-Updated December 1, 2026. This file is for the Codex session on the user's
+Updated December 1, 2026. This file is for the development session on the user's
 Windows laptop. The user wants PS4 titles to work inside Savepoint's own
 interface using a switchable libretro core, with Linux and Windows supported.
 Continue implementation and hands-on testing where the laptop permits. The

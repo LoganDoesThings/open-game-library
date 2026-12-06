@@ -13,6 +13,7 @@ A Linux-first desktop library and experimental standalone libretro host.</p>
 
 <p align="center">
   <a href="https://logandoesthings.github.io/open-game-library/">Documentation site</a> ·
+  <a href="https://github.com/LoganDoesThings/open-game-library/wiki">Wiki</a> ·
   <a href="#getting-started">Get started</a> ·
   <a href="docs/console-support.md">Console status</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·

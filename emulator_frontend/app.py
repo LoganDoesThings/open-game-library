@@ -13,6 +13,7 @@ from pathlib import Path
 from .core import SYSTEMS, CONSOLE_NOTES, LIBRARY_ONLY, PERFORMANCE_DEFAULTS, PERFORMANCE_VALUES, ScanCancelled, data_dir, game_name, is_game_file, load_config, machine_info, recommendation, save_config, scan_folder
 from .modern_inspection import inspect_game
 from .wii_sd import create_homebrew_sd, import_wii_sd
+from .three_ds_audio import create_homebrew_audio_marker
 from .controllers import (
     ControllerError,
     ControllerMonitor,
@@ -120,6 +121,7 @@ class App(tk.Tk):
             relief="flat", borderwidth=0,
         )
         diagnostics.add_command(label="View latest launch log", command=self.show_log)
+        diagnostics.add_command(label="Prepare selected 3DS homebrew audio…", command=self.prepare_3ds_homebrew_audio)
         menu.add_cascade(label="Diagnostics", menu=diagnostics)
         self.configure(menu=menu)
         style = ttk.Style(self)
@@ -1037,6 +1039,29 @@ class App(tk.Tk):
     def selected(self):
         selection = self.tree.selection()
         return int(selection[0]) if selection else None
+
+    def prepare_3ds_homebrew_audio(self):
+        index = self.selected()
+        if index is None or self.config_data["games"][index]["system"] != "Nintendo 3DS":
+            self.status.set("Select a Nintendo 3DS homebrew game first.")
+            return
+        game = self.config_data["games"][index]
+        if not messagebox.askyesno(
+            "Optional 3DS homebrew audio",
+            "Close the game first. Some 3DS homebrew using Azahar's high-level "
+            "audio emulation checks for a DSP file on its virtual SD card. "
+            "Create a zero-filled placeholder for this game?\n\n"
+            "This is not console firmware, does not provide low-level DSP "
+            "emulation, and may not help every title. Existing files are never replaced.",
+            parent=self,
+        ):
+            return
+        try:
+            create_homebrew_audio_marker(data_dir(), game["path"])
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Could not prepare 3DS audio", str(exc), parent=self)
+            return
+        self.status.set("3DS homebrew audio placeholder created. Relaunch the game to test.")
 
     def import_selected_wii_sd(self):
         if self.setup_busy:

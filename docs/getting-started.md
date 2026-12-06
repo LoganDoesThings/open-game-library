@@ -22,6 +22,8 @@ Use **Console setup** to prepare documented system folders and import selected f
 
 The standalone host maps keyboard and SDL controller/joystick input to libretro controls. Open **Controllers** to test connected devices, remap keyboard keys, and configure generic joystick mappings. SDL-recognized standard gamepads use a normalized button layout; virtual-device tests cover this translation, but physical Xbox, DualShock 4, Switch, GameCube, and Wii controllers have not been tested end to end. Bluetooth pairing is handled by the operating system. See [controller support and connection notes](controller-support.md), including the optional Wii Remote HIDAPI path. Hot-plugging, rumble, motion controls, and per-game player assignments are not implemented. Experimental mouse pointer input is also available. The host supports software-rendered frames, experimental desktop OpenGL, and a limited experimental Vulkan bridge for Xbox 360 launches. Many core options, devices, and libretro features are not implemented. Compatibility is not guaranteed.
 
+For compatible Azahar `.3dsx` homebrew, an optional audio placeholder can be prepared from **Diagnostics**; see [3DS testing](nintendo-3ds-testing.md). It is not firmware.
+
 For DeSmuME and Azahar, **Performance → DS / 3DS screen layout** selects stacked
 or side-by-side screens on the next launch. The game window preserves the
 combined screen proportions as it is resized. Click and drag on the lower

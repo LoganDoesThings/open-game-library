@@ -62,6 +62,39 @@ different profile; the difference remains under investigation. A further
 audio frames, and ALSA reported control-device lookup warnings. This does not
 verify physical speakers, touch input or commercial 3DS titles.
 
+## Optional homebrew audio placeholder
+
+Some `.3dsx` homebrew checks for `3ds/dspfirm.cdc` on its virtual SD before
+initializing audio. A controlled Linux test with Azahar 2127.1 and the local
+Super Haxagon compatibility copy delivered zero audio frames without that file.
+An otherwise equivalent test with a 32 KiB zero-filled placeholder delivered
+489,280 audio frames; 705,148 of 978,560 measured sample values were nonzero.
+Both used SDL's muted dummy backend and simulated input. This shows the file
+mattered in this setup; it does not verify speakers or every title.
+
+For this optional Azahar **high-level audio emulation** case, close the game,
+select its Nintendo 3DS `.3dsx` library entry, and choose **Diagnostics →
+Prepare selected 3DS homebrew audio…**. Confirm the dialog to create a
+zero-filled placeholder in that game's Azahar virtual SD. Existing files are
+never overwritten. Relaunch to test; moving the game to a new absolute path
+uses a different per-game data directory.
+
+The placeholder is **not console firmware** and is not a substitute for a
+genuine firmware dump when a core or low-level audio emulation requires one.
+It is not needed by every title and does not decrypt games. If an Azahar
+`.3dsx` session ends without audio frames and has no marker, its launch log
+shows a hint; a silent scene can also produce zero audio, so the hint does not
+identify every cause. The [devkitPro audio examples](https://github.com/devkitPro/3ds-examples/tree/master/audio)
+describe the HLE placeholder convention for Citra-derived emulators.
+
+## December 6 display and input follow-up
+
+The developer-published NSA 1.1.4 homebrew displayed its top and touch screens
+in both stacked (400×480) and side-by-side (720×240) layouts. An injected SDL
+mouse state passed through Savepoint's pointer mapping and activated the guide
+in each layout. This is simulated input, not a physical mouse test. Existing
+user saves were not used.
+
 ## Encrypted games
 
 If Azahar reports that a game is encrypted, the file's extension or download

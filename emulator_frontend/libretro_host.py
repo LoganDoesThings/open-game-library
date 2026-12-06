@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 from .core import data_dir, performance_settings
+from .three_ds_audio import missing_homebrew_audio_marker
 from .sdl_runtime import find_sdl2
 from .libretro_types import HardwareRender
 from .opengl_host import OpenGLHost
@@ -494,6 +495,10 @@ class Host:
             self.hardware.save_ppm(screenshot, *self.hardware_frame_size)
         elif screenshot and self.frame: self.write_screenshot(screenshot)
         print(f'Audio frames: received {self.audio_frames_received}, queued {self.audio_frames_queued}.', flush=True)
+        if missing_homebrew_audio_marker(self.core_name, self.game_path, self.save_dir, self.audio_frames_received):
+            print('Audio hint: some Azahar 3DS homebrew needs an optional DSP placeholder for high-level audio. '
+                  'Close the game and see Diagnostics > Prepare selected 3DS homebrew audio. '
+                  'Silent scenes can also produce no audio frames.', flush=True)
         if self.audio_queue_error:
             print('Audio warning: SDL rejected one or more audio batches.', flush=True)
         print(f'Ran {self.frames} frames.',flush=True)

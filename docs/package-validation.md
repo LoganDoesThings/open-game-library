@@ -28,3 +28,23 @@ unmatched libraries, but this is not a full redistribution review. Windows
 runtime redistribution and end-user agreement requirements remain under
 review. See [third-party notices](../THIRD-PARTY-NOTICES.md) before releasing
 any package.
+
+## December 6 local development build
+
+A separate, unpublished x86-64 build from commit `ad5c636` was produced on
+Ubuntu 26.04.1 (glibc 2.43). This is a local test artifact, not a replacement
+for the alpha.3 draft above and not evidence of compatibility with older Linux
+distributions. Its AppImage and ZIP checksums and ZIP archive integrity passed.
+
+The AppImage host ran NSA 1.1.4 3DS homebrew for 180 frames and showed the
+new missing-audio diagnostic. It also ran Super Haxagon with Azahar 2127.1
+for 360 frames in two isolated profiles: the muted SDL dummy backend received
+zero audio frames without the optional placeholder and 193,920 frames with
+it. The placeholder was prepared using the source helper. The packaged
+graphical setup action, physical input, audible playback, and commercial 3DS
+games were not tested. A synthetic core in the extracted ZIP ran, wrote save
+RAM, and restored and updated it on a second launch.
+
+The automated native-library notice inventory found no unmatched files. This
+is not a complete redistribution review. The local build was not uploaded
+or published.

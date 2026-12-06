@@ -87,6 +87,17 @@ shows a hint; a silent scene can also produce zero audio, so the hint does not
 identify every cause. The [devkitPro audio examples](https://github.com/devkitPro/3ds-examples/tree/master/audio)
 describe the HLE placeholder convention for Citra-derived emulators.
 
+## Local AppImage follow-up
+
+A separate local Ubuntu 26.04 development AppImage from commit `ad5c636`
+ran the same Super Haxagon compatibility copy and Azahar for 360 frames in
+each of two fresh profiles. With SDL's dummy backend it received zero audio
+frames without a placeholder and 193,920 with one created by the source
+helper. The new missing-audio hint appeared in a separate NSA homebrew run.
+This tests the packaged host, not the packaged graphical setup action,
+physical speakers or commercial games. The artifacts remain local and were
+not published; see [package validation](package-validation.md).
+
 ## December 6 display and input follow-up
 
 The developer-published NSA 1.1.4 homebrew displayed its top and touch screens

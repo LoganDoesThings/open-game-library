@@ -94,8 +94,16 @@ ran the same Super Haxagon compatibility copy and Azahar for 360 frames in
 each of two fresh profiles. With SDL's dummy backend it received zero audio
 frames without a placeholder and 193,920 with one created by the source
 helper. The new missing-audio hint appeared in a separate NSA homebrew run.
-This tests the packaged host, not the packaged graphical setup action,
-physical speakers or commercial games. The artifacts remain local and were
+A later packaged-host run used a test-only `LD_PRELOAD` shim to simulate
+keyboard input: the homebrew entered a game, saved a score, and showed it after
+relaunch. The shim also simulated SDL pointer presses that opened NSA's guide
+in both screen layouts. A separate run measured 400,762 nonzero sample values
+out of 541,440 queued through the muted SDL dummy backend. Another run used
+SDL's PulseAudio driver routed to a temporary PipeWire null sink; its monitor
+captured 622,592 sample values, of which 348,331 were nonzero. The default
+speaker output was unchanged and the temporary sink was removed. This tests
+the packaged host and a silent audio-service path, not the packaged graphical
+setup action, physical input, speakers or commercial games. The artifacts remain local and were
 not published; see [package validation](package-validation.md).
 
 ## December 6 display and input follow-up

@@ -40,10 +40,20 @@ The AppImage host ran NSA 1.1.4 3DS homebrew for 180 frames and showed the
 new missing-audio diagnostic. It also ran Super Haxagon with Azahar 2127.1
 for 360 frames in two isolated profiles: the muted SDL dummy backend received
 zero audio frames without the optional placeholder and 193,920 frames with
-it. The placeholder was prepared using the source helper. The packaged
-graphical setup action, physical input, audible playback, and commercial 3DS
-games were not tested. A synthetic core in the extracted ZIP ran, wrote save
-RAM, and restored and updated it on a second launch.
+it. The placeholder was prepared using the source helper. A follow-up run used
+a test-only `LD_PRELOAD` shim to inject SDL keyboard and
+pointer state into the unchanged AppImage host. Super Haxagon progressed into
+gameplay, created a score and displayed that score on relaunch. NSA homebrew's
+guide responded to simulated touch in both stacked and side-by-side layouts.
+A separate test hook measured 400,762 nonzero values among 541,440 queued
+samples through the muted SDL dummy backend. A PulseAudio-on-PipeWire run
+routed to a temporary null sink captured nonzero samples without changing the
+default speaker output. The packaged graphical setup action, physical input,
+audible playback, and commercial 3DS games were not tested. The extracted ZIP
+also ran the same 3DS homebrew and core with simulated keyboard input: it
+reached a game-over screen, produced non-silent samples on the dummy backend,
+and displayed its recorded score after relaunch. A separate synthetic core
+wrote save RAM, then restored and updated it on a second launch.
 
 The automated native-library notice inventory found no unmatched files. This
 is not a complete redistribution review. The local build was not uploaded

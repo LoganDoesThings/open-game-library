@@ -1,15 +1,15 @@
 # Package validation
 
-The current alpha.3 packages were built from commit `1e13ce1` and are a
+The alpha.4 packages were built from commit `7ebf401` and are a
 **draft**, not a public release. They contain the Savepoint app and its
 runtime dependencies. Games, cores, firmware, save files and the local Super
 Haxagon compatibility copy are not included.
 
 | Package | Download size | Validation completed |
 | --- | --- | --- |
-| Linux x86-64 AppImage | 14.17 MiB | Checksum, packaged host startup, synthetic frame and save reload, and 220 frames of locally supplied 3DS homebrew through Azahar. |
-| Linux x86-64 ZIP | 14.71 MiB | Checksum, archive integrity and synthetic core frame test. |
-| Windows x86-64 ZIP | 12.42 MiB | Built on a Windows runner; checksum, archive integrity, source tests and extracted packaged host `--host --help` startup passed. |
+| Linux x86-64 AppImage | 14.18 MiB | Checksum and locally supplied 3DS homebrew through Azahar with simulated input and muted, non-silent audio. |
+| Linux x86-64 ZIP | 14.85 MiB | Checksum, archive integrity, synthetic core frames and save reload, including a synthetic run in an Ubuntu 22.04 container. |
+| Windows x86-64 ZIP | 12.58 MiB | Built on a Windows runner; checksum, archive integrity, source tests and extracted packaged host `--host --help` startup passed. |
 
 The Linux artifacts were built on Ubuntu 22.04 with glibc 2.35. This is a
 build baseline, not a guarantee of compatibility with every distribution,
@@ -17,7 +17,7 @@ graphics driver or older system. The Windows ZIP expands to roughly 28.3 MiB;
 extract it in full and run `Savepoint/Savepoint.exe`. The EXE depends on its
 adjacent files and is not a single-file installer.
 
-These checks do not establish production-core gameplay, physical controller
+These checks do not establish commercial-game compatibility, physical controller
 input, audible sound or real-game save behavior. The latest Windows draft
 was not tested with a real game or device, and no macOS app bundle is
 provided. See [Windows validation](windows-validation.md) for earlier checks
@@ -33,7 +33,7 @@ any package.
 
 A separate, unpublished x86-64 build from commit `ad5c636` was produced on
 Ubuntu 26.04.1 (glibc 2.43). This is a local test artifact, not a replacement
-for the alpha.3 draft above and not evidence of compatibility with older Linux
+for the alpha.4 draft above and not evidence of compatibility with older Linux
 distributions. Its AppImage and ZIP checksums and ZIP archive integrity passed.
 
 The AppImage host ran NSA 1.1.4 3DS homebrew for 180 frames and showed the

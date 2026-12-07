@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from .core import SYSTEMS, CONSOLE_NOTES, LIBRARY_ONLY, PERFORMANCE_DEFAULTS, PERFORMANCE_VALUES, ScanCancelled, data_dir, game_name, is_game_file, load_config, machine_info, recommendation, save_config, scan_folder
 from .modern_inspection import inspect_game
-from .wii_sd import create_homebrew_sd, import_wii_sd
+from .wii_sd import create_homebrew_sd, import_wii_sd, wii_sd_path
 from .three_ds_audio import create_homebrew_audio_marker
 from .controllers import (
     ControllerError,
@@ -1072,6 +1072,20 @@ class App(tk.Tk):
             self.status.set('Select a Wii game first.')
             return
         game = self.config_data['games'][index]['path']
+        try:
+            existing = wii_sd_path(data_dir(), game)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror('Could not locate Wii SD image', str(exc), parent=self)
+            return
+        if existing.exists() or existing.is_symlink():
+            if messagebox.askyesno('Wii SD image already exists',
+                f'This game already has an SD image:\n\n{existing}\n\n'
+                'Close the game before backing up or editing the image. Open its folder?', parent=self):
+                try:
+                    self.open_external(str(existing.parent))
+                except OSError as exc:
+                    messagebox.showerror('Could not open Wii SD folder', str(exc), parent=self)
+            return
         choice = messagebox.askyesnocancel('Wii SD setup',
             'Close the game first.\n\nYes: create a new SD image from the selected homebrew folder (requires mtools).\n\nNo: import a prepared SD image.\n\nExisting images are never replaced.', parent=self)
         if choice is None:
@@ -1099,6 +1113,13 @@ class App(tk.Tk):
         self.setup_busy = False
         if status == 'ok':
             self.status.set('Wii SD image is ready. Game compatibility is not guaranteed.')
+            if messagebox.askyesno('Wii SD image ready',
+                f'The image was saved at:\n\n{detail}\n\n'
+                'Close the game before backing up or editing it. Open its folder?', parent=self):
+                try:
+                    self.open_external(str(Path(detail).parent))
+                except OSError as exc:
+                    messagebox.showerror('Could not open Wii SD folder', str(exc), parent=self)
         else:
             self.status.set('Wii SD import failed; existing images were not replaced.')
             messagebox.showerror('Could not import Wii SD image', detail, parent=self)

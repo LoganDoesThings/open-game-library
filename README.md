@@ -32,8 +32,8 @@ Cores, games, firmware and BIOS files are **not included**. Use compatible files
 | --- | --- |
 | **Library** | Import games or folders, search, favorite and scan for additions. |
 | **Cores** | Register and switch compatible libretro cores per system. Software rendering and desktop OpenGL are experimental; Xbox 360 has a limited experimental Vulkan path. |
-| **Displays & input** | Keyboard and SDL controller bindings, plus stacked or side-by-side DS/3DS screens and experimental mouse touch. Physical controllers need testing. |
-| **Saves & diagnostics** | Separate per-game data folders, exposed save RAM, and launch logs. Real-game save and reload behavior needs validation. |
+| **Displays & input** | Configurable keyboard and SDL controller bindings, a GameCube-style keyboard layout for Wii games, stacked or side-by-side DS/3DS screens, and experimental mouse touch. Physical input needs testing. |
+| **Saves & diagnostics** | Separate per-game data folders, exposed save RAM, and launch logs. Isolated Wii and 3DS tests have restored data; behavior varies by game and core. |
 | **Console setup** | Prepare system folders and import selected firmware. Optional Wii homebrew SD setup can create or import an image without replacing an existing one. |
 | **Performance** | Hardware information, display settings and selected DeSmuME options; automatic settings are starting points, not benchmarks. |
 
@@ -41,11 +41,11 @@ Cores, games, firmware and BIOS files are **not included**. Use compatible files
 
 | Platform or system | Evidence so far |
 | --- | --- |
-| **Linux** | Primary development target. An experimental AppImage ran 3DS homebrew with Azahar in both screen layouts; input, audio and saves need testing. |
+| **Linux** | Primary development target. A local experimental AppImage passed isolated Wii and 3DS save checks and produced non-silent audio through a muted backend. Physical input, speakers and other distributions need testing. |
 | **Windows** | An experimental x64 ZIP has passed build, checksum and packaged-host startup checks. Real games and devices need testing. |
 | **macOS** | Homebrew source preview and selected source CI checks. No tested desktop release. |
-| **DS / 3DS** | SoulSilver reached its intro; 3DS homebrew displayed both screens and received a simulated touch. Gameplay, audio and saves remain unverified. |
-| **GameCube / Wii** | Homebrew frame tests passed; Wii homebrew reached a menu with a prepared virtual SD card. Interactive gameplay and saves remain unverified. |
+| **DS / 3DS** | SoulSilver reached its information menu. 3DS homebrew responded to simulated touch, saved and restored a score, and produced non-silent muted audio. Commercial 3DS games and physical input remain unverified. |
+| **GameCube / Wii** | GameCube homebrew frame tests passed. Brawl entered a short match with simulated keyboard input; a local AppImage created and recognized an initial save. Full matches, physical input and speakers need testing. |
 | **Xbox 360 / PS3** | Limited Linux startup or homebrew tests; gameplay, audio, input and saves remain unverified. Xbox 360 uses an experimental Vulkan bridge. |
 | **Xbox One / PS5 / Switch** | Library entries and, for some formats, inspection only. Normal game launching is disabled. |
 
@@ -65,7 +65,7 @@ python3 -m emulator_frontend.app
 2. In **Cores**, select the same system, add a compatible core and choose **Use selected**.
 3. Return to **Library**, select the game and choose **Play selected**. Check **Diagnostics** if it fails to start.
 
-See the [getting started guide](docs/getting-started.md) for controls, saves and troubleshooting, or the [Linux distribution guide](docs/linux-distributions.md) for installation details. Public packages are listed on [GitHub Releases](https://github.com/LoganDoesThings/open-game-library/releases); the newer alpha.4 packages are currently a draft pending redistribution review. A Windows ZIP contains an EXE **and supporting files** and must be extracted in full.
+See the [getting started guide](docs/getting-started.md) for controls, saves and troubleshooting, or the [Linux distribution guide](docs/linux-distributions.md) for installation details. The public [GitHub Releases](https://github.com/LoganDoesThings/open-game-library/releases) page currently has the older alpha.1 prerelease; alpha.4 remains a draft pending redistribution review. A newer tested Linux build is local only. A Windows ZIP contains an EXE **and supporting files** and must be extracted in full. See [package validation](docs/package-validation.md) for the differences.
 
 <details>
 <summary><strong>How the pieces connect</strong></summary>

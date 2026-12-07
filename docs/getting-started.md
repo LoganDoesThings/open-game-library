@@ -12,7 +12,7 @@ python3 -m emulator_frontend.app
 
 PlayStation 3–5 and Xbox through Xbox One are available as library categories, but are not validated as playable. Some are explicitly library-only. See [modern-console status](modern-consoles.md).
 
-For published downloads, see [GitHub Releases](https://github.com/LoganDoesThings/open-game-library/releases). Newer alpha.4 packages are currently a draft pending redistribution review. The Windows ZIP must be extracted in full before running `Savepoint/Savepoint.exe`; it is not a standalone executable. See the [package validation notes](package-validation.md) for the exact checks and limitations.
+For published downloads, see [GitHub Releases](https://github.com/LoganDoesThings/open-game-library/releases). The public alpha.1 is older than the alpha.4 draft and the more recently tested local Linux build; neither newer build is published. Redistribution review is pending. The Windows ZIP must be extracted in full before running `Savepoint/Savepoint.exe`; it is not a standalone executable. See the [package validation notes](package-validation.md) for the exact checks and limitations.
 
 ## Console setup
 
@@ -21,6 +21,11 @@ Use **Console setup** to prepare documented system folders and import selected f
 ## Controls and limits
 
 The standalone host maps keyboard and SDL controller/joystick input to libretro controls. Open **Controllers** to test connected devices, remap keyboard keys, and configure generic joystick mappings. SDL-recognized standard gamepads use a normalized button layout; virtual-device tests cover this translation, but physical Xbox, DualShock 4, Switch, GameCube, and Wii controllers have not been tested end to end. Bluetooth pairing is handled by the operating system. See [controller support and connection notes](controller-support.md), including the optional Wii Remote HIDAPI path. Hot-plugging, rumble, motion controls, and per-game player assignments are not implemented. Experimental mouse pointer input is also available. The host supports software-rendered frames, experimental desktop OpenGL, and a limited experimental Vulkan bridge for Xbox 360 launches. Many core options, devices, and libretro features are not implemented. Compatibility is not guaranteed.
+
+For Wii games that support a GameCube controller, the Dolphin core can use a
+GameCube-style keyboard layout. See the [key map](controller-support.md#wii-games-with-a-gamecube-style-keyboard)
+and the **Wii Dolphin controller mode** setting in **Performance**. Wii Remote
+support remains experimental, and motion controls are not implemented.
 
 For compatible Azahar `.3dsx` homebrew, an optional audio placeholder can be prepared from **Diagnostics**; see [3DS testing](nintendo-3ds-testing.md). It is not firmware.
 

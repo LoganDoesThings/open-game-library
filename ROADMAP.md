@@ -19,8 +19,8 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 ## Next priorities
 
 1. On Linux, test 3DS and Wii interactively: physical mouse input, audio, saving and
-   reload, plus longer sessions. Provide non-destructive virtual SD setup for
-   Wii homebrew. A decrypted 3DS title is needed for the pending Omega Ruby test.
+   reload, plus longer sessions. Expand compatibility of the optional Wii homebrew
+   virtual SD setup. A decrypted 3DS title is needed for the pending Omega Ruby test.
 2. Complete redistribution review for the rebuilt Windows/Linux draft packages,
    then test real games and devices on Windows and macOS as available.
 3. Continue Xbox One bridge preflight and a trusted compatible Windows title
@@ -33,8 +33,8 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 - [ ] Verify 3DS dual-screen pointer interaction and Wii input, audio, saves,
   and reload with existing local test content. Record the core and game versions
   and distinguish a displayed menu from verified interactive gameplay.
-- [ ] Design a non-destructive Wii virtual SD setup flow that preserves existing
-  images and makes it clear where homebrew data must be placed.
+- [x] Provide a non-destructive Wii virtual SD setup flow that preserves existing
+  images and shows where they are stored; some homebrew requires a different layout.
 - [ ] Test AppImage and ZIP startup on actual desktop sessions across Linux
   distributions; check graphics, file access and saves before claiming support.
 - [ ] Improve core startup diagnostics and validate additional libretro host

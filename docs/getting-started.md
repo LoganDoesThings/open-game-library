@@ -12,7 +12,7 @@ python3 -m emulator_frontend.app
 
 PlayStation 3–5 and Xbox through Xbox One are available as library categories, but are not validated as playable. Some are explicitly library-only. See [modern-console status](modern-consoles.md).
 
-For published downloads, see [GitHub Releases](https://github.com/LoganDoesThings/open-game-library/releases). Newer alpha.3 packages are currently a draft pending redistribution review. The Windows ZIP must be extracted in full before running `Savepoint/Savepoint.exe`; it is not a standalone executable. See the [package validation notes](package-validation.md) for the exact checks and limitations.
+For published downloads, see [GitHub Releases](https://github.com/LoganDoesThings/open-game-library/releases). Newer alpha.4 packages are currently a draft pending redistribution review. The Windows ZIP must be extracted in full before running `Savepoint/Savepoint.exe`; it is not a standalone executable. See the [package validation notes](package-validation.md) for the exact checks and limitations.
 
 ## Console setup
 

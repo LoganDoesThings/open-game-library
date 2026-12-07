@@ -2,13 +2,46 @@ import tempfile
 import unittest
 import shutil
 import subprocess
+import queue
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
+from emulator_frontend.app import App
 from emulator_frontend.wii_sd import create_homebrew_sd, import_wii_sd, wii_sd_path
 
 
 class WiiSDTests(unittest.TestCase):
+    def test_existing_image_opens_folder_without_starting_import(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            game = root / 'boot.dol'; game.touch()
+            image = wii_sd_path(root, game)
+            image.parent.mkdir(parents=True)
+            image.write_bytes(b'existing image')
+            app = SimpleNamespace(setup_busy=False, selected=lambda: 0,
+                config_data={'games': [{'system': 'Wii', 'path': str(game)}]},
+                status=Mock(), open_external=Mock())
+            with patch('emulator_frontend.app.data_dir', return_value=root), \
+                 patch('emulator_frontend.app.messagebox.askyesno', return_value=True), \
+                 patch('emulator_frontend.app.messagebox.askyesnocancel') as setup:
+                App.import_selected_wii_sd(app)
+            app.open_external.assert_called_once_with(str(image.parent))
+            setup.assert_not_called()
+            self.assertEqual(image.read_bytes(), b'existing image')
+
+    def test_successful_setup_can_open_image_folder(self):
+        with tempfile.TemporaryDirectory() as temp:
+            image = Path(temp) / 'WiiSD.raw'
+            results = queue.Queue()
+            results.put(('ok', str(image)))
+            app = SimpleNamespace(setup_busy=True, setup_results=results,
+                status=Mock(), open_external=Mock())
+            with patch('emulator_frontend.app.messagebox.askyesno', return_value=True):
+                App.poll_wii_sd_import(app)
+            self.assertFalse(app.setup_busy)
+            app.open_external.assert_called_once_with(str(image.parent))
+
     @unittest.skipUnless(all(shutil.which(p) for p in ('mformat', 'mmd', 'mcopy', 'mdir')), 'mtools required')
     def test_create_image_contains_homebrew_and_preserves_existing_image(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -106,6 +106,7 @@ class Host:
             b'desmume_pointer_type': b'touch',
             b'desmume_screens_layout': b'left/right' if self.settings['dual_screen_layout'] == 'side by side' else b'top/bottom',
             b'citra_layout_option': b'side_by_side' if self.settings['dual_screen_layout'] == 'side by side' else b'default',
+            b'dolphin_efb_scale': {'native': b'1', '2x': b'2', '3x': b'3'}[self.settings['dolphin_resolution']],
         }
         if self.settings['ds_threads'] != 'default':
             self.option_overrides[b'desmume_num_cores'] = self.settings['ds_threads'].encode()
@@ -375,7 +376,13 @@ class Host:
             if self.gamepad and self.gamepad.button_state(port, ident):
                 return 1
             if port == 0 and self.keys:
-                scancode = self.keyboard_bindings.get(ident)
+                # Wii GameCube D-pad controls are independent of the main
+                # stick: in Brawl the D-pad taunts while the stick moves.
+                wii_gc = (getattr(self, 'system', None) == 'Wii'
+                          and getattr(self, 'core_name', b'').lower().startswith(b'dolphin')
+                          and getattr(self, 'settings', {}).get('wii_controller') == 'GameCube')
+                key_id = 20 + ident - 4 if wii_gc and 4 <= ident <= 7 else ident
+                scancode = self.keyboard_bindings.get(key_id)
                 return int(bool(self.keys[scancode])) if scancode is not None else 0
             return 0
         # --- RETRO_DEVICE_ANALOG (5) ---
@@ -387,7 +394,11 @@ class Host:
             def pressed(button):
                 code = self.keyboard_bindings.get(button)
                 return bool(code is not None and self.keys[code])
-            return (int(pressed(positive)) - int(pressed(negative))) * 32767
+            wii_gc = (getattr(self, 'system', None) == 'Wii'
+                      and getattr(self, 'core_name', b'').lower().startswith(b'dolphin')
+                      and getattr(self, 'settings', {}).get('wii_controller') == 'GameCube')
+            magnitude = 16384 if index == 0 and wii_gc and pressed(24) else 32767
+            return (int(pressed(positive)) - int(pressed(negative))) * magnitude
         # --- RETRO_DEVICE_POINTER (6) ---
         if device == 6 and self.window:
             x=C.c_int(); y=C.c_int(); w=C.c_int(); h=C.c_int()
@@ -494,13 +505,18 @@ class Host:
             print('Audio unavailable: core reported an unsupported sample rate.', flush=True)
         if (self.system == 'Wii' and self.core_name.lower().startswith(b'dolphin')
                 and self.settings['wii_controller'] == 'GameCube'):
-            print('GameCube defaults: arrows=stick/D-pad, Z=A, X=B, S=X, A=Y, left Shift=L, E=R, W=Z, I/J/K/L=C-stick, Enter=Start, Esc=quit. Bindings can be changed in Controllers.', flush=True)
+            print('GameCube defaults: arrows=stick, T/G/F/H=D-pad, Z=A, X=B, S=X, A=Y, left Shift=L, E=R, W=Z, I/J/K/L=C-stick, Enter=Start, Esc=quit. Bindings can be changed in Controllers.', flush=True)
         else:
             print('Default controls: arrows, Z=A, X=B, A=Y, S=X, Q=L, W=R, Enter=Start, right Shift=Select, Esc=quit. Bindings can be changed in Controllers.',flush=True)
         event=C.create_string_buffer(64); deadline=time.monotonic(); running=True
+        timing_start = deadline
+        timing_frames = self.frames
+        slow_frames = 0
+        longest_frame = 0.0
         # Dolphin's GameCube-on-Wii subclass must be selected after its game
         # and graphics state are live. Calling it before load can crash the core.
         while running and not self.shutdown_requested and (not max_frames or self.frames < max_frames):
+            frame_started = time.monotonic()
             while self.s.SDL_PollEvent(C.byref(event)):
                 if C.cast(event,C.POINTER(U))[0] == 0x100: running=False
             keys=self.s.SDL_GetKeyboardState(None)
@@ -515,6 +531,16 @@ class Host:
             delay=deadline-time.monotonic()
             if delay > 0: time.sleep(min(delay,.05))
             elif delay < -0.25: deadline=time.monotonic()
+            frame_seconds = time.monotonic() - frame_started
+            longest_frame = max(longest_frame, frame_seconds)
+            if frame_seconds > 2.0 / fps:
+                slow_frames += 1
+        elapsed = time.monotonic() - timing_start
+        if elapsed > 0 and self.frames > timing_frames:
+            average = (self.frames - timing_frames) / elapsed
+            print(f'Host timing: {average:.1f} loop FPS (target {fps:.2f}); '
+                  f'{slow_frames} frames over twice the target interval; '
+                  f'longest {longest_frame * 1000:.1f} ms.', flush=True)
         if screenshot and self.hardware and self.hardware_frame_size:
             self.hardware.save_ppm(screenshot, *self.hardware_frame_size)
         elif screenshot and self.frame: self.write_screenshot(screenshot)

@@ -90,7 +90,7 @@ See the [roadmap](ROADMAP.md) for the full list.
 | [Getting started](docs/getting-started.md) | Library, cores, controls, saves and logs |
 | [Console setup](docs/console-setup.md) · [Console status](docs/console-support.md) | System files, tested paths and limits |
 | [3DS testing](docs/nintendo-3ds-testing.md) · [Wii notes](docs/wii-test.md) | Dual screens, encrypted games and Wii tests |
-| [Controllers](docs/controller-support.md) · [Performance](docs/performance.md) | Input setup and available settings |
+| [Controllers](docs/controller-support.md) · [Brawl keyboard guide](docs/brawl-keyboard.md) · [Performance](docs/performance.md) | Input setup, game controls and available settings |
 | [Windows](docs/windows-validation.md) · [macOS](docs/macos.md) · [Linux](docs/linux-distributions.md) | Platform-specific setup and validation |
 | [Xbox engineering](docs/xbox-engine-path.md) · [Xbox One bridge](docs/xvalkyrie-bridge.md) | Experimental modern-console work |
 | [Package validation](docs/package-validation.md) · [Build packages](packaging/README.md) | Artifact checks, limits and build instructions |

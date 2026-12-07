@@ -107,6 +107,7 @@ DEFAULT_KEYBOARD_MAP: Dict[int, int] = {
     4: 82, 5: 81, 6: 80, 7: 79,
     8: 29, 9: 22, 10: 20, 11: 26,
     12: 225, 13: 8, 16: 12, 17: 14, 18: 13, 19: 15,
+    20: 23, 21: 10, 22: 9, 23: 11, 24: 224,
 }
 
 KEYBOARD_BUTTON_NAMES = {
@@ -116,6 +117,9 @@ KEYBOARD_BUTTON_NAMES = {
     12: "L2 (GameCube L)", 13: "R2 (GameCube R)",
     16: "Right stick up", 17: "Right stick down",
     18: "Right stick left", 19: "Right stick right",
+    20: "Wii GameCube D-pad up", 21: "Wii GameCube D-pad down",
+    22: "Wii GameCube D-pad left", 23: "Wii GameCube D-pad right",
+    24: "Wii GameCube half-tilt modifier",
 }
 
 SDL_SCANCODES = {

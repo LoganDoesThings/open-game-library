@@ -10,6 +10,12 @@ The **Performance** page contains display and selected core settings. Changes ap
 - **DeSmuME 3D internal resolution:** native, 2x, 3x, or 4x. Higher values can improve 3D detail but use more resources; some DS elements may not benefit. Set back to native if performance suffers.
 - **DeSmuME external BIOS / firmware:** requests the core's external files when enabled; supply compatible files separately.
 - **Wii Dolphin controller mode:** selects the experimental GameCube device for Wii launches or leaves the core's default. See the [keyboard layout and limitations](controller-support.md#wii-games-with-a-gamecube-style-keyboard).
+- **Dolphin internal resolution:** `native`, `2x`, or `3x` requests a higher internal rendering resolution when the Dolphin core advertises it. Higher settings can improve sharpness but cost GPU resources and can reduce speed; return to native if the game stutters. The core reports the selected option in the launch log.
+
+At the end of a game session, the launch log reports average host loop rate,
+the number of frames taking more than twice the target interval, and the
+longest loop interval. This is a diagnostic for that session, not a full
+benchmark or a measurement of physical display refresh.
 
 The host applies the DeSmuME settings only if the selected core advertises the option and requested value. Unsupported settings fall back to the core's advertised default and are reported in the launch log. Dolphin can request the experimental desktop OpenGL path, but these settings do not implement Vulkan, save-state management, or other unsupported core features. **This computer** shows CPU and memory information; GPU detection is best effort (NVIDIA's management tool or Linux PCI data), and detection does not prove that a particular API or core works.
 

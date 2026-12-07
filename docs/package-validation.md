@@ -1,5 +1,32 @@
 # Package validation
 
+## December 7 local Linux AppImage
+
+A separate unpublished Linux x86-64 AppImage and ZIP were built from source
+commit `9f761fc` in Ubuntu 22.04 (glibc 2.35). The AppImage checksum is
+`44e8bcd37efb5ed84c26037068e5cc4b82316163cacdd273112d4c415034b82d`.
+Both archive checksums and ZIP integrity passed. The desktop window opened on
+the project Linux computer. The ZIP also ran a synthetic core and restored its
+save in a network-disconnected Ubuntu 22.04 build container.
+
+With a fresh isolated profile, the AppImage's Dolphin `2609.0.154+a254275e91`
+host created Brawl save files and reached character selection with simulated
+keyboard input; a second launch progressed into the intro without a new-save
+prompt. The first run queued 2,720,317 audio frames to SDL's muted dummy backend;
+2,510,017 of 5,440,634 measured sample values were nonzero. An Azahar 2127.1
+homebrew run also saved and restored a score, with non-silent muted audio.
+Physical speakers and input, a full packaged match and other machines remain
+untested. No user saves, games, cores or firmware are bundled.
+
+The initial build failed to load Dolphin on the test computer because the
+bundled OpenSSL crypto library conflicted with newer system libraries. The
+corrected Linux launchers prefer system OpenSSL 3 when available and fall
+back to the bundled library. Other distributions and core dependency
+combinations still require testing. Automated notice collection is not a
+completed redistribution review; this local build is not a public release.
+
+## Alpha.4 draft
+
 The alpha.4 packages were built from commit `7ebf401` and are a
 **draft**, not a public release. They contain the Savepoint app and its
 runtime dependencies. Games, cores, firmware, save files and the local Super

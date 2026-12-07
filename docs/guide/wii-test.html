@@ -85,7 +85,7 @@ recognition, not a full match or a check of changed game progress.</p>
 <p>That test-only hook was later replaced by an experimental GameCube device mode
 for normal Wii launches with the Dolphin core. See <a href="controller-support.html">controller support</a>
 for the keyboard layout and the option to use the core's default device.
-Physical controllers, motion, gameplay, and real-speaker audio remain unverified.
+Physical controllers, motion, full-match gameplay, and real-speaker audio remain unverified.
 The longer run queued 2,640,237 audio frames to the muted dummy backend; a
 sample of 200,200 values contained near-zero values only (peak magnitude 2),
 so it does not establish audible game sound. A separate Wiimote-device trial
@@ -97,5 +97,13 @@ simulated SDL keyboard input, using the same Dolphin core and an isolated copy
 of the Brawl save. Keyboard input navigated menus, moved the character-selection
 cursor, selected a fighter and enabled a CPU opponent. The host queued
 non-silent game audio to SDL's dummy backend. This does not verify physical
-keyboard input, physical speakers, every Wii title or Wii Remote controls.</p></article><footer class="doc-footer"><span>PROJECT SAVEPOINT <span class="footer-slash">/</span> DOCUMENTATION</span><a href="https://github.com/LoganDoesThings/open-game-library/blob/main/README.md">View on GitHub ↗</a></footer></main>
+keyboard input, physical speakers, every Wii title or Wii Remote controls.</p>
+<p>A follow-up with a fresh isolated save used the same built-in device mode and
+simulated SDL keyboard state. Brawl created a save, selected Mario and a CPU
+opponent, entered a stage and ran a short portion of a match. The test sent
+movement, attack and jump inputs; it did not independently verify each action
+or play through a full match. After 22,968 frames the host exited cleanly and
+reported 18,390,372 audio frames queued to the muted dummy backend. The separate
+source-host menu run measured non-silent samples. This is one local test, not
+a compatibility guarantee or a physical keyboard or speaker test.</p></article><footer class="doc-footer"><span>PROJECT SAVEPOINT <span class="footer-slash">/</span> DOCUMENTATION</span><a href="https://github.com/LoganDoesThings/open-game-library/blob/main/README.md">View on GitHub ↗</a></footer></main>
 <aside class="page-outline" aria-label="On this page"><div class="outline-title">ON THIS PAGE</div><div class="toc"><ul><li><a href="#later-homebrew-check">Later homebrew check</a></li><li><a href="#where-the-virtual-sd-image-is-stored">Where the virtual SD image is stored</a></li><li><a href="#december-5-follow-up">December 5 follow-up</a></li><li><a href="#december-6-controller-and-save-experiment">December 6 controller and save experiment</a></li><li><a href="#gamecube-keyboard-mode">GameCube keyboard mode</a></li></ul></div></aside></div></body></html>

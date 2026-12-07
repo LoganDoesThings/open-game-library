@@ -7,6 +7,28 @@ project_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 : "${SDL_LIBRARY:=/usr/lib/x86_64-linux-gnu/libSDL2-2.0.so.0}"
 if [[ "$(uname -m)" != x86_64 ]]; then echo "Only x86_64 Linux builds are configured." >&2; exit 1; fi
 if [[ ! -f "$SDL_LIBRARY" ]]; then echo "SDL2 runtime not found: $SDL_LIBRARY" >&2; exit 1; fi
+for tool in file mksquashfs zip; do
+ if ! command -v "$tool" >/dev/null 2>&1; then
+  echo "Required build tool not found: $tool. See packaging/README.md for Linux build requirements." >&2
+  exit 1
+ fi
+done
+if ! command -v "$PYINSTALLER" >/dev/null 2>&1; then
+ echo "PyInstaller executable not found: $PYINSTALLER" >&2; exit 1
+fi
+if ! command -v "$APPIMAGETOOL" >/dev/null 2>&1; then
+ echo "appimagetool executable not found: $APPIMAGETOOL" >&2; exit 1
+fi
+if [[ ! -f "$APPIMAGE_RUNTIME" ]]; then
+ echo "AppImage runtime not found: $APPIMAGE_RUNTIME" >&2; exit 1
+fi
+pyinstaller_dir=$(dirname "$(command -v "$PYINSTALLER")")
+pyinstaller_python=python3
+if [[ -x "$pyinstaller_dir/python3" ]]; then pyinstaller_python="$pyinstaller_dir/python3"; fi
+if ! "$pyinstaller_python" -c 'from PyInstaller.depend.bindepend import get_python_library_path; assert get_python_library_path()'; then
+ echo 'Unable to find the Python shared library for PyInstaller. Check the Python environment and packaging/README.md.' >&2
+ exit 1
+fi
 for output in Project-Savepoint-x86_64.AppImage Project-Savepoint-linux-x86_64.zip SHA256SUMS.txt; do
  if [[ -e "$project_dir/dist/$output" || -L "$project_dir/dist/$output" ]]; then
   echo "Refusing to overwrite existing package output: $project_dir/dist/$output. Move or back it up first." >&2
@@ -64,9 +86,6 @@ for license in /usr/share/doc/libsdl2-2.0-0/copyright /usr/share/doc/python3.14/
 done
 python3 packaging/collect-licenses.py "$build_dir/py-dist/Savepoint" "$build_dir/zip/Project-Savepoint/licenses"
 cp -a "$build_dir/zip/Project-Savepoint/licenses/." "$build_dir/appdir/usr/share/licenses/Savepoint/"
-pyinstaller_dir=$(dirname "$(command -v "$PYINSTALLER")")
-pyinstaller_python=python3
-if [[ -x "$pyinstaller_dir/python3" ]]; then pyinstaller_python="$pyinstaller_dir/python3"; fi
 pyinstaller_license=$("$pyinstaller_python" -c "from importlib.metadata import distribution; d=distribution('pyinstaller'); print(next((str(d.locate_file(f)) for f in (d.files or []) if f.name == 'COPYING.txt'), ''))")
 if [[ -z "$pyinstaller_license" || ! -f "$pyinstaller_license" ]]; then
  echo 'PyInstaller COPYING.txt was not found in the build environment.' >&2; exit 1

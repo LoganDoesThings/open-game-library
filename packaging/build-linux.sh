@@ -7,7 +7,7 @@ project_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 : "${SDL_LIBRARY:=/usr/lib/x86_64-linux-gnu/libSDL2-2.0.so.0}"
 if [[ "$(uname -m)" != x86_64 ]]; then echo "Only x86_64 Linux builds are configured." >&2; exit 1; fi
 if [[ ! -f "$SDL_LIBRARY" ]]; then echo "SDL2 runtime not found: $SDL_LIBRARY" >&2; exit 1; fi
-for tool in file mksquashfs zip; do
+for tool in file mksquashfs objdump zip; do
  if ! command -v "$tool" >/dev/null 2>&1; then
   echo "Required build tool not found: $tool. See packaging/README.md for Linux build requirements." >&2
   exit 1

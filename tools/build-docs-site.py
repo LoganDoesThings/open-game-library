@@ -32,6 +32,7 @@ GROUPS = [
  ]),
  ('Using Savepoint', [
   ('Controllers', 'controller-support.md', 'Connect devices and configure input.'),
+  ('Brawl keyboard guide', 'brawl-keyboard.md', 'Learn movement, attacks, charging and defense.'),
   ('Performance', 'performance.md', 'Adjust display and supported core settings.'),
   ('Nintendo 3DS', 'nintendo-3ds-testing.md', 'Dual screens, 3DS tests and encrypted content.'),
   ('Nintendo DS testing', 'ds-test.md', 'Read the DeSmuME test notes.'),

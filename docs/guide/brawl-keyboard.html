@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0e"><meta name="description" content="Project Savepoint documentation and compatibility guides.">
+<title>Brawl keyboard guide | Savepoint Docs</title><link rel="stylesheet" href="../site.css"><script src="../site.js" defer></script></head>
+<body data-base="../"><a class="skip" href="#main">Skip to content</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="../index.html"><span class="brand-icon" aria-hidden="true">✳</span><span>SAVEPOINT <b>DOCS</b></span></a>
+<div class="search-wrap"><label class="sr-only" for="doc-search">Search documentation</label><span class="search-icon" aria-hidden="true">⌕</span><input id="doc-search" type="search" autocomplete="off" placeholder="Search documentation" aria-controls="search-results" aria-expanded="false"><kbd>/</kbd><div id="search-results" class="search-results" hidden></div></div>
+<a class="top-link" href="https://github.com/LoganDoesThings/open-game-library">GitHub <span aria-hidden="true">↗</span></a></div></header>
+<details class="mobile-nav"><summary>Browse documentation <span aria-hidden="true">⌄</span></summary><nav aria-label="Mobile documentation navigation"><a class="overview-link" href="../index.html">Overview</a><div class="nav-group"><p>Start here</p><a href="../guide/getting-started.html">Getting started</a><a href="../guide/console-support.html">Console support</a><a href="../guide/package-validation.html">Package validation</a></div><div class="nav-group"><p>Set up your computer</p><a href="../guide/linux-distributions.html">Linux distributions</a><a href="../guide/windows-validation.html">Windows validation</a><a href="../guide/macos.html">macOS preview</a><a href="../guide/console-setup.html">Console setup</a></div><div class="nav-group"><p>Using Savepoint</p><a href="../guide/controller-support.html">Controllers</a><a href="../guide/brawl-keyboard.html" class="active" aria-current="page">Brawl keyboard guide</a><a href="../guide/performance.html">Performance</a><a href="../guide/nintendo-3ds-testing.html">Nintendo 3DS</a><a href="../guide/ds-test.html">Nintendo DS testing</a><a href="../guide/wii-test.html">Wii testing</a></div><div class="nav-group"><p>Modern systems</p><a href="../guide/modern-consoles.html">Modern console status</a><a href="../guide/xbox-engine-path.html">Xbox engineering</a><a href="../guide/xvalkyrie-bridge.html">Xbox One bridge</a><a href="../guide/xbox-one-windows-laptop-test.html">Windows laptop test</a><a href="../guide/modern-console-inspection.html">Modern file inspection</a><a href="../guide/modern-console-smoke-test.html">Modern console tests</a><a href="../guide/ps5-xbox-one-research.html">PS5 and Xbox One research</a></div><div class="nav-group"><p>Project</p><a href="../guide/ROADMAP.html">Roadmap</a><a href="../guide/open-console-test-content.html">Open test content</a><a href="../guide/windows-package-validation.html">Windows package history</a><a href="../guide/retroarch-comparison.html">RetroArch comparison</a></div></nav></details>
+<div class="layout"><aside class="sidebar"><div class="sidebar-inner"><div class="sidebar-label">DOCUMENTATION <span>01 / 01</span></div><nav aria-label="Documentation navigation"><a class="overview-link" href="../index.html">Overview</a><div class="nav-group"><p>Start here</p><a href="../guide/getting-started.html">Getting started</a><a href="../guide/console-support.html">Console support</a><a href="../guide/package-validation.html">Package validation</a></div><div class="nav-group"><p>Set up your computer</p><a href="../guide/linux-distributions.html">Linux distributions</a><a href="../guide/windows-validation.html">Windows validation</a><a href="../guide/macos.html">macOS preview</a><a href="../guide/console-setup.html">Console setup</a></div><div class="nav-group"><p>Using Savepoint</p><a href="../guide/controller-support.html">Controllers</a><a href="../guide/brawl-keyboard.html" class="active" aria-current="page">Brawl keyboard guide</a><a href="../guide/performance.html">Performance</a><a href="../guide/nintendo-3ds-testing.html">Nintendo 3DS</a><a href="../guide/ds-test.html">Nintendo DS testing</a><a href="../guide/wii-test.html">Wii testing</a></div><div class="nav-group"><p>Modern systems</p><a href="../guide/modern-consoles.html">Modern console status</a><a href="../guide/xbox-engine-path.html">Xbox engineering</a><a href="../guide/xvalkyrie-bridge.html">Xbox One bridge</a><a href="../guide/xbox-one-windows-laptop-test.html">Windows laptop test</a><a href="../guide/modern-console-inspection.html">Modern file inspection</a><a href="../guide/modern-console-smoke-test.html">Modern console tests</a><a href="../guide/ps5-xbox-one-research.html">PS5 and Xbox One research</a></div><div class="nav-group"><p>Project</p><a href="../guide/ROADMAP.html">Roadmap</a><a href="../guide/open-console-test-content.html">Open test content</a><a href="../guide/windows-package-validation.html">Windows package history</a><a href="../guide/retroarch-comparison.html">RetroArch comparison</a></div></nav><div class="sidebar-bottom"><span class="status-dot"></span> EARLY DEVELOPMENT</div></div></aside>
+<main id="main" class="main-content"><details class="mobile-outline"><summary>On this page</summary><div class="outline-title">ON THIS PAGE</div><div class="toc"><ul><li><a href="#attacks-and-charging">Attacks and charging</a></li></ul></div></details><div class="breadcrumb"><a href="../index.html">DOCUMENTATION</a><span>/</span>BRAWL KEYBOARD GUIDE</div><article class="article"><h1 id="super-smash-bros-brawl-keyboard-controls">Brawl keyboard guide</h1><p class="page-summary">Learn movement, attacks, charging and defense.</p><p>These are Savepoint's <strong>default</strong> keyboard bindings when a Wii entry uses the
+Dolphin core with <strong>Performance → Wii Dolphin controller mode → GameCube</strong>.
+They follow Brawl's default GameCube controls; a custom Brawl control profile or
+Savepoint binding can change the result. Earlier packages may use the arrows
+for both the stick and D-pad; the separate D-pad bindings need a newer build.</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Default keyboard input</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Move left / right</td>
+<td>Left / Right arrow</td>
+</tr>
+<tr>
+<td>Jump</td>
+<td>S or A; Up arrow can also jump when Brawl's tap-jump option is enabled</td>
+</tr>
+<tr>
+<td>Crouch / drop through a suitable platform</td>
+<td>Down arrow; quickly tap Down to drop</td>
+</tr>
+<tr>
+<td>Standard attack / menu select</td>
+<td>Z</td>
+</tr>
+<tr>
+<td>Special move / menu cancel</td>
+<td>X</td>
+</tr>
+<tr>
+<td>Shield</td>
+<td>Left Shift or E</td>
+</tr>
+<tr>
+<td>Grab</td>
+<td>W</td>
+</tr>
+<tr>
+<td>Pause / start</td>
+<td>Enter</td>
+</tr>
+<tr>
+<td>C-stick</td>
+<td>I / K / J / L for up / down / left / right</td>
+</tr>
+<tr>
+<td>D-pad / taunt</td>
+<td>T / G / F / H for up / down / left / right</td>
+</tr>
+<tr>
+<td>Gentler main-stick tilt</td>
+<td>Hold Left Ctrl with an arrow</td>
+</tr>
+<tr>
+<td>Close the game</td>
+<td>Esc</td>
+</tr>
+</tbody>
+</table>
+<h2 id="attacks-and-charging">Attacks and charging</h2>
+<ul>
+<li><strong>Standard attacks:</strong> press Z; directions plus Z give different attacks.</li>
+<li><strong>Special moves:</strong> press X alone, or hold Up, Down, Left or Right with X for
+  the corresponding directional special. The move depends on the fighter.</li>
+<li><strong>Smash attack:</strong> tap an arrow direction and Z together. Keep holding Z to
+  charge a smash attack, then release it. Timing and position matter; not every
+  attack charges. I/J/K/L emulate the C-stick, which normally gives quick smash
+  attacks in Brawl's default GameCube layout.</li>
+<li><strong>Charged special:</strong> some fighters' special moves charge when X is held;
+  others work differently. Holding X does not make every special charge.</li>
+<li><strong>Shield and dodge:</strong> hold Left Shift or E to shield; tap a direction while
+  shielding to roll or spot-dodge, or press shield in the air to air-dodge.</li>
+</ul>
+<p>Savepoint forwards a key while it is held and stops when it is released; the
+game decides how to interpret the timing. The arrows use full stick deflection
+by default. Hold Left Ctrl for a half-tilt, useful for slower movement or tilt
+attacks, but keyboard behavior differs from a physical analog stick. Opposite
+directions cancel. Some keyboards cannot register every combination of held
+keys; remap a conflicting key in <strong>Controllers</strong> if a combination is missed.</p>
+<p>In <strong>Controllers</strong>, adjust keyboard bindings and save them for the next game
+launch. In <strong>Performance</strong>, choose the Dolphin controller mode and internal
+resolution. The controls and move descriptions are based on Nintendo's
+<a href="https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/Wii_Super_Smash_Brawl">Brawl instruction manual</a>.
+Physical keyboard combinations and a complete match still require further
+testing; performance and behavior vary by machine and core version.</p></article><footer class="doc-footer"><span>PROJECT SAVEPOINT <span class="footer-slash">/</span> DOCUMENTATION</span><a href="https://github.com/LoganDoesThings/open-game-library/blob/main/README.md">View on GitHub ↗</a></footer></main>
+<aside class="page-outline" aria-label="On this page"><div class="outline-title">ON THIS PAGE</div><div class="toc"><ul><li><a href="#attacks-and-charging">Attacks and charging</a></li></ul></div></aside></div></body></html>

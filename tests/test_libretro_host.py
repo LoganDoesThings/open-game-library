@@ -231,6 +231,43 @@ class LibretroHostTests(unittest.TestCase):
         host.keys[15] = 1  # Opposite directions cancel.
         self.assertEqual(host.input_state(0, 5, 1, 0), 0)
 
+    def test_wii_gamecube_movement_and_attacks_can_be_held_independently(self):
+        from emulator_frontend.controllers import normalize_input_bindings
+        host = object.__new__(Host)
+        host.keyboard_bindings = normalize_input_bindings()['keyboard']
+        host.keys = (ctypes.c_uint8 * 512)()
+        host.gamepad = None
+        host.system = 'Wii'
+        host.core_name = b'dolphin-emu'
+        host.settings = {'wii_controller': 'GameCube'}
+        for scancode, axis, expected in ((82, 1, -32767), (81, 1, 32767),
+                                         (80, 0, -32767), (79, 0, 32767)):
+            with self.subTest(scancode=scancode):
+                host.keys[scancode] = 1
+                self.assertEqual(host.input_state(0, 5, 0, axis), expected)
+                host.keys[scancode] = 0
+        host.keys[224] = host.keys[79] = 1  # Left Ctrl + Right: half tilt.
+        self.assertEqual(host.input_state(0, 5, 0, 0), 16384)
+        host.keys[224] = host.keys[79] = 0
+        # Up + B remains held across polls; it must not also send D-pad up.
+        host.keys[82] = 1
+        host.keys[27] = 1
+        host.keys[29] = 1
+        for _ in range(3):
+            self.assertEqual(host.input_state(0, 5, 0, 1), -32767)
+            self.assertEqual(host.input_state(0, 1, 0, 0), 1)
+            self.assertEqual(host.input_state(0, 1, 0, 8), 1)
+            self.assertEqual(host.input_state(0, 1, 0, 4), 0)
+        host.keys[23] = 1  # T is the separate GameCube D-pad up.
+        self.assertEqual(host.input_state(0, 1, 0, 4), 1)
+        host.keys[82] = host.keys[27] = host.keys[29] = host.keys[23] = 0
+        self.assertEqual(host.input_state(0, 5, 0, 1), 0)
+        self.assertEqual(host.input_state(0, 1, 0, 0), 0)
+        # Other cores retain their existing arrow-to-D-pad behavior.
+        host.system = 'Nintendo 3DS'
+        host.keys[82] = 1
+        self.assertEqual(host.input_state(0, 1, 0, 4), 1)
+
     def test_gamecube_device_selection_is_limited_to_wii_dolphin(self):
         from unittest.mock import Mock
         host = object.__new__(Host)
@@ -247,6 +284,18 @@ class LibretroHostTests(unittest.TestCase):
             host.system, host.core_name, host.settings = system, core, {'wii_controller': mode}
             host.configure_wii_controller()
         host.core.retro_set_controller_port_device.assert_not_called()
+
+    def test_dolphin_resolution_uses_only_advertised_core_values(self):
+        from emulator_frontend.libretro_host import Variable
+        host = object.__new__(Host)
+        host.option_overrides = {b'dolphin_efb_scale': b'2'}
+        host.variables = {}
+        advertised = (Variable * 2)(Variable(b'dolphin_efb_scale', b'Resolution; 1|2|3'), Variable(None, None))
+        self.assertTrue(host.environment(16, ctypes.cast(advertised, ctypes.c_void_p)))
+        self.assertEqual(host.variables[b'dolphin_efb_scale'], b'2')
+        unavailable = (Variable * 2)(Variable(b'dolphin_efb_scale', b'Resolution; 1|3'), Variable(None, None))
+        self.assertTrue(host.environment(16, ctypes.cast(unavailable, ctypes.c_void_p)))
+        self.assertEqual(host.variables[b'dolphin_efb_scale'], b'1')
 
     def test_invalid_software_frame_pitch_is_reported(self):
         host = object.__new__(Host)

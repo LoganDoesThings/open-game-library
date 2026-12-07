@@ -142,8 +142,8 @@ def machine_info() -> dict:
             "graphics_warning": graphics_warning}
 
 
-PERFORMANCE_DEFAULTS = {"renderer": "auto", "filter": "nearest", "scale": "2", "dual_screen_layout": "stacked", "ds_threads": "auto", "ds_resolution": "native", "ds_external_bios": "disabled", "wii_controller": "GameCube"}
-PERFORMANCE_VALUES = {"renderer": ("auto", "accelerated", "software"), "filter": ("nearest", "linear"), "scale": ("1", "2", "3", "4"), "dual_screen_layout": ("stacked", "side by side"), "ds_threads": ("auto", "default", "1", "2", "3", "4"), "ds_resolution": ("native", "2x", "3x", "4x"), "ds_external_bios": ("disabled", "enabled"), "wii_controller": ("GameCube", "core default")}
+PERFORMANCE_DEFAULTS = {"renderer": "auto", "filter": "nearest", "scale": "2", "dual_screen_layout": "stacked", "ds_threads": "auto", "ds_resolution": "native", "ds_external_bios": "disabled", "wii_controller": "GameCube", "dolphin_resolution": "native"}
+PERFORMANCE_VALUES = {"renderer": ("auto", "accelerated", "software"), "filter": ("nearest", "linear"), "scale": ("1", "2", "3", "4"), "dual_screen_layout": ("stacked", "side by side"), "ds_threads": ("auto", "default", "1", "2", "3", "4"), "ds_resolution": ("native", "2x", "3x", "4x"), "ds_external_bios": ("disabled", "enabled"), "wii_controller": ("GameCube", "core default"), "dolphin_resolution": ("native", "2x", "3x")}
 
 
 def performance_settings(saved: dict | None, info: dict | None = None) -> dict:

@@ -412,7 +412,7 @@ class App(tk.Tk):
         settings_canvas.bind("<Configure>", lambda event: settings_canvas.itemconfigure(settings_window, width=event.width))
         saved = self.config_data['performance']
         self.performance_vars = {}
-        for key, label in (("renderer", "Display renderer"), ("filter", "Image filter"), ("scale", "Initial window scale"), ("dual_screen_layout", "DS / 3DS screen layout"), ("ds_threads", "DeSmuME 3D renderer threads"), ("ds_resolution", "DeSmuME 3D internal resolution"), ("ds_external_bios", "DeSmuME external BIOS / firmware"), ("wii_controller", "Wii Dolphin controller mode")):
+        for key, label in (("renderer", "Display renderer"), ("filter", "Image filter"), ("scale", "Initial window scale"), ("dual_screen_layout", "DS / 3DS screen layout"), ("ds_threads", "DeSmuME 3D renderer threads"), ("ds_resolution", "DeSmuME 3D internal resolution"), ("ds_external_bios", "DeSmuME external BIOS / firmware"), ("wii_controller", "Wii Dolphin controller mode"), ("dolphin_resolution", "Dolphin internal resolution")):
             ttk.Label(settings_body, text=label, style="Section.TLabel").pack(anchor="w", pady=(7, 2))
             value = saved.get(key, PERFORMANCE_DEFAULTS[key])
             if value not in PERFORMANCE_VALUES[key]:
@@ -420,7 +420,7 @@ class App(tk.Tk):
             variable = tk.StringVar(value=value)
             self.performance_vars[key] = variable
             ttk.Combobox(settings_body, textvariable=variable, values=PERFORMANCE_VALUES[key], state="readonly", width=23).pack(anchor="w")
-        ttk.Label(settings_body, text="Auto uses accelerated display when available and a conservative DS thread setting based on CPU threads. Higher DS 3D resolution costs performance. Core settings apply only when supported and take effect next launch.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(12, 8))
+        ttk.Label(settings_body, text="Auto uses accelerated display when available and a conservative DS thread setting based on CPU threads. Higher internal resolution costs performance. Core settings apply only when supported and take effect next launch.", style="Muted.TLabel", wraplength=560).pack(anchor="w", pady=(12, 8))
         row = ttk.Frame(settings_body)
         row.pack(anchor="w", pady=(0, 8))
         ttk.Button(row, text="Save settings", style="Accent.TButton", command=self.save_performance).pack(side="left")
@@ -875,7 +875,8 @@ class App(tk.Tk):
         keyboard_vars = {}
         keyboard_frame = ttk.LabelFrame(page, text="Keyboard bindings", padding=8)
         keyboard_frame.pack(fill="x", pady=(12, 8))
-        ttk.Label(page, text="Wii Dolphin: GameCube mode is available in Performance. Arrow keys drive the stick and D-pad; right-stick directions are listed below.", style="Muted.TLabel", wraplength=520).pack(anchor="w", before=keyboard_frame, pady=(0, 4))
+        ttk.Label(page, text="Wii Dolphin: GameCube mode is available in Performance. Arrows control the main stick; separate D-pad and right-stick bindings are listed below.", style="Muted.TLabel", wraplength=520).pack(anchor="w", before=keyboard_frame, pady=(0, 4))
+        ttk.Button(page, text="Brawl keyboard guide…", command=self.show_brawl_keyboard_guide).pack(anchor="w", before=keyboard_frame, pady=(0, 4))
         for row, (button_id, label) in enumerate(KEYBOARD_BUTTON_NAMES.items()):
             ttk.Label(keyboard_frame, text=label).grid(row=row, column=0, sticky="w", padx=(0, 12), pady=2)
             key_name = key_by_scancode.get(bindings["keyboard"][button_id], "")
@@ -1063,6 +1064,19 @@ class App(tk.Tk):
             messagebox.showerror("Could not prepare 3DS audio", str(exc), parent=self)
             return
         self.status.set("3DS homebrew audio placeholder created. Relaunch the game to test.")
+
+    def show_brawl_keyboard_guide(self):
+        messagebox.showinfo('Brawl: default keyboard controls',
+            'Move: arrow keys. Up can jump if tap-jump is enabled in Brawl.\n'
+            'Jump: S or A.  Attack / select: Z.  Special / cancel: X.\n'
+            'Shield: Left Shift or E.  Grab: W.  Pause: Enter.\n'
+            'C-stick smash: I / K / J / L = up / down / left / right.\n'
+            'Taunts (D-pad): T / G / F / H = up / down / left / right.\n\n'
+            'Special moves: X alone or arrow + X; some characters can hold X to charge.\n'
+            'Smash charge: tap a direction with Z, keep holding Z, then release.\n'
+            'Hold Left Ctrl with an arrow for a gentler stick tilt.\n'
+            'Dodge: tap a direction while shielding; shield in the air for an air dodge.\n\n'
+            'These are defaults. Custom bindings and Brawl’s own control options can change them.', parent=self)
 
     def import_selected_wii_sd(self):
         if self.setup_busy:

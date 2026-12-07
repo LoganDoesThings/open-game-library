@@ -14,20 +14,27 @@ defaults to a player-one GameCube device. The default keyboard layout is:
 
 | GameCube control | Keyboard |
 | --- | --- |
-| Main stick and D-pad | Arrow keys (both move together) |
+| Main stick | Arrow keys |
 | A / B | Z / X |
 | X / Y | S / A |
 | L / R | Left Shift / E |
 | Z | W |
 | C-stick | I / K / J / L for up / down / left / right |
+| D-pad | T / G / F / H for up / down / left / right |
+| Half-tilt modifier | Hold Left Ctrl with an arrow |
 | Start | Enter |
 
-These are digital keyboard inputs: stick directions are full tilt, and the
-arrow keys currently drive both the main stick and D-pad. The **Controllers**
+These are digital keyboard inputs: stick directions are full tilt unless the
+half-tilt modifier is held. In Wii GameCube mode the main stick and D-pad are
+separate, so moving does not also send D-pad inputs. The **Controllers**
 page lets you change the underlying libretro keyboard bindings, including the
 right-stick directions. Existing saved bindings take precedence over defaults.
 Bindings apply to other cores too; the exact interpretation depends on the
 core. Escape closes the game.
+
+For Brawl's attacks, special moves, charging and defensive controls, see the
+[Brawl keyboard guide](brawl-keyboard.md). Earlier local packages may still map
+the arrows to both the stick and D-pad; the separation requires a newer build.
 
 In **Performance**, set **Wii Dolphin controller mode** to **core default**
 for a game that needs a Wii Remote or for comparison with the core's own

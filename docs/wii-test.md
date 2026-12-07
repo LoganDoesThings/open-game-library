@@ -10,8 +10,8 @@ A synthetic OpenGL libretro core separately tests context initialization, frameb
 
 Pingus Wii stalled when its data was missing from Dolphin's virtual SD card.
 With its bundled data placed in an isolated virtual SD image, it reached its
-menu, completed 120 frames and exited cleanly. Savepoint does not yet prepare
-that image automatically. Input, audio, saves and gameplay were not verified.
+menu, completed 120 frames and exited cleanly. This original test used a
+manually prepared image. Input, audio, saves and gameplay were not verified.
 
 On December 2, after the desktop's NVIDIA driver mismatch was resolved, a
 fresh isolated test initially stalled with an empty SD image. After adding
@@ -79,3 +79,25 @@ requested by the core during that interval. A separate test hook explicitly
 setting a joypad device during initialization crashed the native core; that
 experimental hook is not part of Savepoint. Physical input, audible sound,
 and saving remain unverified.
+
+## December 6 controller and save experiment
+
+On the same Linux desktop, Brawl and Dolphin `2609.0.154+a254275e91` were
+retested with a fresh isolated save directory and SDL's dummy audio backend.
+An unmodified host run again reached the save prompt without the core making
+input-state requests. A **test-only** hook selected Dolphin's GameCube-on-Wii
+device on port 0 after loading and graphics setup, then simulated button
+presses. The core requested input, the game created save files, and after
+3,300 frames reached the character-selection screen. On a second launch using
+the same isolated directory, the game progressed into its intro without
+asking to create a new save. This is evidence of initial save creation and
+recognition, not a full match or a check of changed game progress.
+
+The test hook is **not part of normal Savepoint launches**; the lifecycle and
+device configuration need a safe, cross-core implementation and further tests.
+Physical controllers, motion, gameplay, and real-speaker audio remain unverified.
+The longer run queued 2,640,237 audio frames to the muted dummy backend; a
+sample of 200,200 values contained near-zero values only (peak magnitude 2),
+so it does not establish audible game sound. A separate Wiimote-device trial
+produced input requests but stayed on the save prompt. Earlier initialization
+of a controller device before game loading crashed the tested native core.

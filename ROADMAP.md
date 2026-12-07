@@ -8,7 +8,7 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 - [x] Register and switch libretro cores per system.
 - [x] Catalog selected PlayStation 3–5 and Xbox through Xbox One formats with explicit compatibility status. Limited PS3, original Xbox and Xbox 360 startup tests reached screens; full gameplay is not validated.
 - [x] Experimental standalone libretro host with software frames and desktop OpenGL, SDL window, audio, fixed keyboard controls, pointer input, and isolated save directories.
-- [x] Dolphin OpenGL startup test reaches Brawl’s save-file prompt; controls, saves and gameplay remain unverified.
+- [x] Dolphin OpenGL testing reaches Brawl’s character-selection screen with a test-only controller hook; initial save creation and recognition were observed, but normal-launch input and gameplay remain unverified.
 - [x] Launch logs and a real DeSmuME/SoulSilver intro test without RetroArch.
 - [x] Basic hardware detection, display controls, and validated DeSmuME thread and 3D resolution settings.
 - [x] Prepare documented candidate-core system directories and import selected firmware without overwriting existing files; presence is not compatibility validation.
@@ -30,9 +30,9 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 
 ### Linux work on the project desktop
 
-- [ ] Verify 3DS dual-screen pointer interaction and Wii input, audio, saves,
-  and reload with existing local test content. Record the core and game versions
-  and distinguish a displayed menu from verified interactive gameplay.
+- [ ] Verify physical 3DS dual-screen pointer interaction and Wii input, audio,
+  saves, and reload in normal launches. A test-only Wii controller hook reached
+  character selection and created an initial save; gameplay remains unverified.
 - [x] Provide a non-destructive Wii virtual SD setup flow that preserves existing
   images and shows where they are stored; some homebrew requires a different layout.
 - [ ] Test AppImage and ZIP startup on actual desktop sessions across Linux

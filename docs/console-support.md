@@ -14,7 +14,7 @@ experiments in this project, not every game or platform.
 | Nintendo DS | DeSmuME reached the Pokémon SoulSilver information menu using simulated input; gameplay and saves need testing. |
 | Nintendo 3DS | Azahar homebrew ran with both screens; one title saved and reloaded a score. Commercial games, physical input, and audible sound remain unverified. |
 | Nintendo GameCube | Library and candidate-core path; real-game play not validated here. |
-| Nintendo Wii | Dolphin reached Brawl's save prompt and a homebrew menu with a prepared virtual SD card; gameplay and saves need testing. |
+| Nintendo Wii | Dolphin reached Brawl's character-selection screen and recognized an initial save with a test-only input hook; normal-launch controls and gameplay still need testing. |
 | Nintendo Switch | Library only; launching disabled. |
 | PlayStation 3 | A homebrew application reached its main screen; commercial games and controls not validated. |
 | PlayStation 4 | Library and experimental candidate-core path; games not validated. |

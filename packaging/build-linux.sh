@@ -7,7 +7,7 @@ project_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 : "${SDL_LIBRARY:=/usr/lib/x86_64-linux-gnu/libSDL2-2.0.so.0}"
 if [[ "$(uname -m)" != x86_64 ]]; then echo "Only x86_64 Linux builds are configured." >&2; exit 1; fi
 if [[ ! -f "$SDL_LIBRARY" ]]; then echo "SDL2 runtime not found: $SDL_LIBRARY" >&2; exit 1; fi
-for tool in file mksquashfs zip; do
+for tool in file mksquashfs objdump zip; do
  if ! command -v "$tool" >/dev/null 2>&1; then
   echo "Required build tool not found: $tool. See packaging/README.md for Linux build requirements." >&2
   exit 1
@@ -42,15 +42,18 @@ mkdir -p "$project_dir/dist" "$build_dir/appdir/usr/bin" "$build_dir/zip/Project
 cd "$project_dir"
 "$PYINSTALLER" --noconfirm --clean --onedir --name Savepoint --distpath "$build_dir/py-dist" --workpath "$build_dir/py-work" --specpath "$build_dir" --add-binary "$SDL_LIBRARY:." launcher.py
 cp -a "$build_dir/py-dist/Savepoint/." "$build_dir/appdir/usr/bin/"
+cp packaging/linux-system-libraries.sh "$build_dir/appdir/usr/bin/"
 cp packaging/Savepoint.desktop packaging/project-savepoint.svg packaging/project-savepoint.png "$build_dir/appdir/"
 cat > "$build_dir/appdir/AppRun" <<'RUN'
 #!/bin/sh
 set -eu
 APPDIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+. "$APPDIR/usr/bin/linux-system-libraries.sh"
 exec "$APPDIR/usr/bin/Savepoint" "$@"
 RUN
 chmod +x "$build_dir/appdir/AppRun"
 cp -a "$build_dir/py-dist/Savepoint/." "$build_dir/zip/Project-Savepoint/"
+cp packaging/linux-system-libraries.sh "$build_dir/zip/Project-Savepoint/"
 cp README.md ROADMAP.md LICENSE THIRD-PARTY-NOTICES.md "$build_dir/zip/Project-Savepoint/"
 cp -a docs assets packaging "$build_dir/zip/Project-Savepoint/"
 mkdir -p "$build_dir/zip/Project-Savepoint/integrations/rps5e-inspector"
@@ -65,13 +68,14 @@ cat > "$build_dir/zip/Project-Savepoint/Start-Savepoint.sh" <<'RUN'
 #!/bin/sh
 set -eu
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+. "$DIR/linux-system-libraries.sh"
 exec "$DIR/Savepoint" "$@"
 RUN
 chmod +x "$build_dir/zip/Project-Savepoint/Start-Savepoint.sh"
 cat > "$build_dir/zip/Project-Savepoint/PACKAGE-INFO.txt" <<'INFO'
 Project Savepoint — experimental Linux x86_64 build
 
-Run Start-Savepoint.sh or the Savepoint executable. Cores, firmware and games are not included. This build was made on the builder's Linux distribution and may not run on older distributions; see README.md and docs/getting-started.md. SDL2, Python, and Tk are bundled. Project data and logs are stored in the user's configuration directory.
+Run Start-Savepoint.sh to apply Linux library compatibility handling. Cores, firmware and games are not included. This build was made on the builder's Linux distribution and may not run on older distributions; see README.md and docs/getting-started.md. SDL2, Python, and Tk are bundled. Project data and logs are stored in the user's configuration directory.
 INFO
 mkdir -p "$build_dir/zip/Project-Savepoint/licenses" "$build_dir/appdir/usr/share/licenses/Savepoint"
 cp packaging/licenses/appimage-runtime/* "$build_dir/zip/Project-Savepoint/licenses/"

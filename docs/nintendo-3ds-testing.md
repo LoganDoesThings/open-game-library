@@ -133,6 +133,19 @@ be silent and those profiles did not use the optional placeholder. These tests
 do not establish physical input, physical speaker output, or commercial-game
 compatibility.
 
+## December 7 physical audio follow-up
+
+On the project owner's Linux desktop, an AppImage host test ran the local
+Super Haxagon compatibility copy with Azahar 2127.1 and an isolated profile.
+The owner played the game using the keyboard. An initial test used a temporary
+loopback at 20% volume and the owner heard no audio. A subsequent test sent
+audio through the normal default output using SDL's PulseAudio backend, and
+the owner confirmed hearing game sound. This confirms audible output for that
+homebrew test, not every 3DS title or the complete graphical launch flow. The
+profile used the optional high-level audio placeholder described above; it was
+not a console firmware dump. Earlier silent scenes and other titles still need
+their own audio checks.
+
 ## Encrypted games
 
 If Azahar reports that a game is encrypted, the file's extension or download

@@ -140,8 +140,10 @@ Super Haxagon compatibility copy with Azahar 2127.1 and an isolated profile.
 The owner played the game using the keyboard. An initial test used a temporary
 loopback at 20% volume and the owner heard no audio. A subsequent test sent
 audio through the normal default output using SDL's PulseAudio backend, and
-the owner confirmed hearing game sound. This confirms audible output for that
-homebrew test, not every 3DS title or the complete graphical launch flow. The
+the owner confirmed hearing game sound. In a separate packaged-host test with
+no audio driver or sink forced, SDL selected PulseAudio and the owner again
+confirmed hearing the game. This confirms audible output for that homebrew
+test, not every 3DS title or the complete graphical launch flow. The
 profile used the optional high-level audio placeholder described above; it was
 not a console firmware dump. Earlier silent scenes and other titles still need
 their own audio checks.

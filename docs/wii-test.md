@@ -96,7 +96,7 @@ recognition, not a full match or a check of changed game progress.
 That test-only hook was later replaced by an experimental GameCube device mode
 for normal Wii launches with the Dolphin core. See [controller support](controller-support.md)
 for the keyboard layout and the option to use the core's default device.
-Physical controllers, motion, full-match gameplay, and real-speaker audio remain unverified.
+At that point physical controllers, motion, full-match gameplay, and real-speaker audio were unverified; see the later follow-up below.
 The longer run queued 2,640,237 audio frames to the muted dummy backend; a
 sample of 200,200 values contained near-zero values only (peak magnitude 2),
 so it does not establish audible game sound. A separate Wiimote-device trial
@@ -120,3 +120,18 @@ or play through a full match. After 22,968 frames the host exited cleanly and
 reported 18,390,372 audio frames queued to the muted dummy backend. The separate
 source-host menu run measured non-silent samples. This is one local test, not
 a compatibility guarantee or a physical keyboard or speaker test.
+
+## December 7 physical keyboard and audio follow-up
+
+On the same Linux desktop, the project owner tested Brawl in the rebuilt
+AppImage with Dolphin's GameCube mode and an isolated copy of the test save.
+They confirmed that the revised controls and audible game audio worked after
+being asked to try Up and Down independently and held directional attacks.
+The host used the default audio selection and ran for 9,000 frames, averaging
+59.5 host-loop FPS against a 59.94 target; 17 loop intervals exceeded twice
+the target interval and the longest was 448.6 ms. These timing figures are
+diagnostic, not a display-frame-rate benchmark or a diagnosis of stuttering.
+
+This is one physical keyboard and speaker test of Brawl, not verification of
+every move, physical controller, Wii Remote motion, full-match save/reload,
+or other Wii games. The [Brawl guide](brawl-keyboard.md) explains the layout.

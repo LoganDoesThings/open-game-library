@@ -73,8 +73,9 @@ def function(lib, name, args, result):
     return fn
 
 class Host:
-    def __init__(self, core_path, game_path, root, settings=None, bindings=None):
+    def __init__(self, core_path, game_path, root, settings=None, bindings=None, system=None):
         self.core_path, self.game_path = Path(core_path), Path(game_path)
+        self.system = system
         if not self.core_path.is_file() or not self.game_path.is_file():
             raise RuntimeError('Core or game file does not exist.')
         check_core_requirements(self.core_path)
@@ -368,6 +369,8 @@ class Host:
     def input_state(self, port, device, index, ident):
         # --- RETRO_DEVICE_JOYPAD (1) ---
         if device == 1:
+            if ident > 15:
+                return 0
             # Gamepad has priority; keyboard is a fallback for port 0
             if self.gamepad and self.gamepad.button_state(port, ident):
                 return 1
@@ -378,9 +381,9 @@ class Host:
         # --- RETRO_DEVICE_ANALOG (5) ---
         if device == 5:
             value = self.gamepad.analog_state(port, index, ident) if self.gamepad else 0
-            if value or port != 0 or index != 0 or ident not in (0, 1) or not self.keys:
+            if value or port != 0 or index not in (0, 1) or ident not in (0, 1) or not self.keys:
                 return value
-            negative, positive = (6, 7) if ident == 0 else (4, 5)
+            negative, positive = ((6, 7) if ident == 0 else (4, 5)) if index == 0 else ((18, 19) if ident == 0 else (16, 17))
             def pressed(button):
                 code = self.keyboard_bindings.get(button)
                 return bool(code is not None and self.keys[code])
@@ -395,6 +398,19 @@ class Host:
             if ident == 1: return py
             if ident == 2: return int(inside and bool(buttons & 1))
         return 0
+
+    def configure_wii_controller(self):
+        """Select Dolphin's GameCube-on-Wii device after the core is running."""
+        if (self.system != 'Wii' or not self.core_name.lower().startswith(b'dolphin')
+                or self.settings['wii_controller'] != 'GameCube'):
+            return
+        setter = getattr(self.core, 'retro_set_controller_port_device', None)
+        if setter:
+            setter.argtypes = [U, U]; setter.restype = None
+            setter(0, (6 << 8) | 1)
+            print('Wii Dolphin: GameCube controller selected for player 1.', flush=True)
+        else:
+            print('Wii Dolphin: core does not expose controller selection.', flush=True)
 
     def run(self, max_frames=0, screenshot=None):
         self.capture_frame = bool(screenshot)
@@ -476,14 +492,22 @@ class Host:
             else: print('Audio unavailable:',self.error(),flush=True)
         else:
             print('Audio unavailable: core reported an unsupported sample rate.', flush=True)
-        print('Controls: arrows, Z=A, X=B, A=Y, S=X, Q=L, W=R, Enter=Start, right Shift=Select, Esc=quit.',flush=True)
+        if (self.system == 'Wii' and self.core_name.lower().startswith(b'dolphin')
+                and self.settings['wii_controller'] == 'GameCube'):
+            print('GameCube defaults: arrows=stick/D-pad, Z=A, X=B, S=X, A=Y, left Shift=L, E=R, W=Z, I/J/K/L=C-stick, Enter=Start, Esc=quit. Bindings can be changed in Controllers.', flush=True)
+        else:
+            print('Default controls: arrows, Z=A, X=B, A=Y, S=X, Q=L, W=R, Enter=Start, right Shift=Select, Esc=quit. Bindings can be changed in Controllers.',flush=True)
         event=C.create_string_buffer(64); deadline=time.monotonic(); running=True
+        # Dolphin's GameCube-on-Wii subclass must be selected after its game
+        # and graphics state are live. Calling it before load can crash the core.
         while running and not self.shutdown_requested and (not max_frames or self.frames < max_frames):
             while self.s.SDL_PollEvent(C.byref(event)):
                 if C.cast(event,C.POINTER(U))[0] == 0x100: running=False
             keys=self.s.SDL_GetKeyboardState(None)
             if keys and keys[41]: running=False
             if not running: break
+            if self.frames == 120:
+                self.configure_wii_controller()
             self.core.retro_run(); self.frames += 1
             if self.video_error:
                 raise RuntimeError('Video callback failed: ' + self.video_error)
@@ -583,6 +607,7 @@ def main():
     parser.add_argument('--core',required=True); parser.add_argument('--game',required=True)
     parser.add_argument('--settings', default='{}', help=argparse.SUPPRESS)
     parser.add_argument('--bindings', default='{}', help=argparse.SUPPRESS)
+    parser.add_argument('--system', default=None, help=argparse.SUPPRESS)
     parser.add_argument('--frames',type=int,default=0,help=argparse.SUPPRESS)
     parser.add_argument('--screenshot',help=argparse.SUPPRESS)
     args=parser.parse_args()
@@ -593,7 +618,7 @@ def main():
         if not isinstance(options, dict): raise ValueError('Settings must be a JSON object.')
         bindings = json.loads(args.bindings)
         if not isinstance(bindings, dict): raise ValueError('Bindings must be a JSON object.')
-        host=Host(args.core,args.game,data_dir(), options, bindings)
+        host=Host(args.core,args.game,data_dir(), options, bindings, args.system)
         host.run(args.frames,args.screenshot)
     except Exception as exc:
         print('Host error:',exc,file=sys.stderr,flush=True)

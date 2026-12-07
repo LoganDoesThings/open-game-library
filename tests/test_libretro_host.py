@@ -217,6 +217,37 @@ class LibretroHostTests(unittest.TestCase):
         self.assertEqual(host.input_state(0, 5, 0, 0), -32767)
         self.assertEqual(host.input_state(0, 5, 1, 0), 0)
 
+    def test_gamecube_right_stick_and_trigger_keyboard_bindings(self):
+        from emulator_frontend.controllers import normalize_input_bindings
+        host = object.__new__(Host)
+        host.keyboard_bindings = normalize_input_bindings()['keyboard']
+        host.keys = (ctypes.c_uint8 * 512)()
+        host.gamepad = None
+        host.keys[13] = 1  # J: right stick left
+        host.keys[225] = 1  # left Shift: GameCube L
+        self.assertEqual(host.input_state(0, 5, 1, 0), -32767)
+        self.assertEqual(host.input_state(0, 1, 0, 12), 1)
+        self.assertEqual(host.input_state(0, 1, 0, 16), 0)
+        host.keys[15] = 1  # Opposite directions cancel.
+        self.assertEqual(host.input_state(0, 5, 1, 0), 0)
+
+    def test_gamecube_device_selection_is_limited_to_wii_dolphin(self):
+        from unittest.mock import Mock
+        host = object.__new__(Host)
+        host.core = Mock()
+        host.system = 'Wii'
+        host.core_name = b'dolphin-emu'
+        host.settings = {'wii_controller': 'GameCube'}
+        host.configure_wii_controller()
+        host.core.retro_set_controller_port_device.assert_called_once_with(0, 1537)
+        host.core.reset_mock()
+        for system, core, mode in [('Wii', b'other', 'GameCube'),
+                                   ('GameCube', b'dolphin-emu', 'GameCube'),
+                                   ('Wii', b'dolphin-emu', 'core default')]:
+            host.system, host.core_name, host.settings = system, core, {'wii_controller': mode}
+            host.configure_wii_controller()
+        host.core.retro_set_controller_port_device.assert_not_called()
+
     def test_invalid_software_frame_pitch_is_reported(self):
         host = object.__new__(Host)
         host.pixel_format = 1

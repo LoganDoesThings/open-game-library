@@ -93,11 +93,21 @@ the same isolated directory, the game progressed into its intro without
 asking to create a new save. This is evidence of initial save creation and
 recognition, not a full match or a check of changed game progress.
 
-The test hook is **not part of normal Savepoint launches**; the lifecycle and
-device configuration need a safe, cross-core implementation and further tests.
+That test-only hook was later replaced by an experimental GameCube device mode
+for normal Wii launches with the Dolphin core. See [controller support](controller-support.md)
+for the keyboard layout and the option to use the core's default device.
 Physical controllers, motion, gameplay, and real-speaker audio remain unverified.
 The longer run queued 2,640,237 audio frames to the muted dummy backend; a
 sample of 200,200 values contained near-zero values only (peak magnitude 2),
 so it does not establish audible game sound. A separate Wiimote-device trial
 produced input requests but stayed on the save prompt. Earlier initialization
 of a controller device before game loading crashed the tested native core.
+
+## GameCube keyboard mode
+
+The source host was subsequently tested with the built-in GameCube mode and
+simulated SDL keyboard input, using the same Dolphin core and an isolated copy
+of the Brawl save. Keyboard input navigated menus, moved the character-selection
+cursor, selected a fighter and enabled a CPU opponent. The host queued
+non-silent game audio to SDL's dummy backend. This does not verify physical
+keyboard input, physical speakers, every Wii title or Wii Remote controls.

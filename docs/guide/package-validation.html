@@ -14,7 +14,10 @@ commit <code>9f761fc</code> in Ubuntu 22.04 (glibc 2.35). The AppImage checksum 
 <code>44e8bcd37efb5ed84c26037068e5cc4b82316163cacdd273112d4c415034b82d</code>.
 Both archive checksums and ZIP integrity passed. The desktop window opened on
 the project Linux computer. The ZIP also ran a synthetic core and restored its
-save in a network-disconnected Ubuntu 22.04 build container.</p>
+save in a network-disconnected Ubuntu 22.04 build container.
+On the project desktop, a direct FUSE-mounted AppImage launch failed with
+<code>Operation not permitted</code>; tests used <code>APPIMAGE_EXTRACT_AND_RUN=1</code>. The local
+artifact folder includes <code>Start-Savepoint-AppImage.sh</code> to use that mode.</p>
 <p>With a fresh isolated profile, the AppImage's Dolphin <code>2609.0.154+a254275e91</code>
 host created Brawl save files and reached character selection with simulated
 keyboard input; a second launch progressed into the intro without a new-save

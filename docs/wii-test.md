@@ -96,7 +96,7 @@ recognition, not a full match or a check of changed game progress.
 That test-only hook was later replaced by an experimental GameCube device mode
 for normal Wii launches with the Dolphin core. See [controller support](controller-support.md)
 for the keyboard layout and the option to use the core's default device.
-Physical controllers, motion, gameplay, and real-speaker audio remain unverified.
+Physical controllers, motion, full-match gameplay, and real-speaker audio remain unverified.
 The longer run queued 2,640,237 audio frames to the muted dummy backend; a
 sample of 200,200 values contained near-zero values only (peak magnitude 2),
 so it does not establish audible game sound. A separate Wiimote-device trial
@@ -111,3 +111,12 @@ of the Brawl save. Keyboard input navigated menus, moved the character-selection
 cursor, selected a fighter and enabled a CPU opponent. The host queued
 non-silent game audio to SDL's dummy backend. This does not verify physical
 keyboard input, physical speakers, every Wii title or Wii Remote controls.
+
+A follow-up with a fresh isolated save used the same built-in device mode and
+simulated SDL keyboard state. Brawl created a save, selected Mario and a CPU
+opponent, entered a stage and ran a short portion of a match. The test sent
+movement, attack and jump inputs; it did not independently verify each action
+or play through a full match. After 22,968 frames the host exited cleanly and
+reported 18,390,372 audio frames queued to the muted dummy backend. The separate
+source-host menu run measured non-silent samples. This is one local test, not
+a compatibility guarantee or a physical keyboard or speaker test.

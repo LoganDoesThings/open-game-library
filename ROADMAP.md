@@ -8,7 +8,7 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 - [x] Register and switch libretro cores per system.
 - [x] Catalog selected PlayStation 3–5 and Xbox through Xbox One formats with explicit compatibility status. Limited PS3, original Xbox and Xbox 360 startup tests reached screens; full gameplay is not validated.
 - [x] Experimental standalone libretro host with software frames and desktop OpenGL, SDL window, audio, fixed keyboard controls, pointer input, and isolated save directories.
-- [x] Dolphin OpenGL testing reaches Brawl’s character-selection screen with the built-in GameCube device mode and simulated keyboard input; initial save creation and recognition were observed. Physical input remains unverified.
+- [x] Dolphin OpenGL testing entered a short Brawl match with the built-in GameCube device mode and simulated keyboard input; initial save creation and recognition were observed. Physical input remains unverified.
 - [x] Launch logs and a real DeSmuME/SoulSilver intro test without RetroArch.
 - [x] Basic hardware detection, display controls, and validated DeSmuME thread and 3D resolution settings.
 - [x] Prepare documented candidate-core system directories and import selected firmware without overwriting existing files; presence is not compatibility validation.
@@ -31,8 +31,8 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 ### Linux work on the project desktop
 
 - [ ] Verify physical 3DS dual-screen pointer interaction and Wii input, audio,
-  saves, and reload in normal launches. Simulated Wii keyboard input reached
-  character selection; an earlier test hook created and reloaded an initial save.
+  saves, and reload in normal launches. Simulated Wii keyboard input entered a
+  match; an earlier test hook created and reloaded an initial save.
 - [x] Provide a non-destructive Wii virtual SD setup flow that preserves existing
   images and shows where they are stored; some homebrew requires a different layout.
 - [ ] Test AppImage and ZIP startup on actual desktop sessions across Linux

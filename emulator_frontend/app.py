@@ -412,7 +412,7 @@ class App(tk.Tk):
         settings_canvas.bind("<Configure>", lambda event: settings_canvas.itemconfigure(settings_window, width=event.width))
         saved = self.config_data['performance']
         self.performance_vars = {}
-        for key, label in (("renderer", "Display renderer"), ("filter", "Image filter"), ("scale", "Initial window scale"), ("dual_screen_layout", "DS / 3DS screen layout"), ("ds_threads", "DeSmuME 3D renderer threads"), ("ds_resolution", "DeSmuME 3D internal resolution"), ("ds_external_bios", "DeSmuME external BIOS / firmware")):
+        for key, label in (("renderer", "Display renderer"), ("filter", "Image filter"), ("scale", "Initial window scale"), ("dual_screen_layout", "DS / 3DS screen layout"), ("ds_threads", "DeSmuME 3D renderer threads"), ("ds_resolution", "DeSmuME 3D internal resolution"), ("ds_external_bios", "DeSmuME external BIOS / firmware"), ("wii_controller", "Wii Dolphin controller mode")):
             ttk.Label(settings_body, text=label, style="Section.TLabel").pack(anchor="w", pady=(7, 2))
             value = saved.get(key, PERFORMANCE_DEFAULTS[key])
             if value not in PERFORMANCE_VALUES[key]:
@@ -875,6 +875,7 @@ class App(tk.Tk):
         keyboard_vars = {}
         keyboard_frame = ttk.LabelFrame(page, text="Keyboard bindings", padding=8)
         keyboard_frame.pack(fill="x", pady=(12, 8))
+        ttk.Label(page, text="Wii Dolphin: GameCube mode is available in Performance. Arrow keys drive the stick and D-pad; right-stick directions are listed below.", style="Muted.TLabel", wraplength=520).pack(anchor="w", before=keyboard_frame, pady=(0, 4))
         for row, (button_id, label) in enumerate(KEYBOARD_BUTTON_NAMES.items()):
             ttk.Label(keyboard_frame, text=label).grid(row=row, column=0, sticky="w", padx=(0, 12), pady=2)
             key_name = key_by_scancode.get(bindings["keyboard"][button_id], "")
@@ -1221,6 +1222,7 @@ class App(tk.Tk):
                 args = [sys.executable, "-m", "emulator_frontend.libretro_host", "--core", profile["core"], "--game", game["path"]]
             args += ['--settings', json.dumps(self.config_data['performance'])]
             args += ['--bindings', json.dumps(self.config_data.get('input_bindings', {}))]
+            args += ['--system', system]
             log_dir = data_dir() / "logs"
             log_dir.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", prefix="launch-", suffix=".log", dir=log_dir, delete=False) as log:

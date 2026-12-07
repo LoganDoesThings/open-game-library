@@ -82,6 +82,18 @@ class LaunchTests(unittest.TestCase):
     def test_launch_error_handles_missing_log(self):
         self.assertIsNone(launch_failure_detail(Path('/no/such/savepoint-log')))
 
+    def test_wii_launch_passes_system_to_host(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            core = root / 'core.so'; core.touch()
+            game = root / 'game.rvz'; game.touch()
+            app = FakeApp('Wii', core, game)
+            with patch('emulator_frontend.app.data_dir', return_value=root), \
+                 patch('emulator_frontend.app.subprocess.Popen') as popen:
+                App.launch(app)
+            args = popen.call_args.args[0]
+            self.assertEqual(args[args.index('--system') + 1], 'Wii')
+
     def test_xbox_360_launch_enables_bridge(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -7,6 +7,34 @@ fallback. A virtual-controller test covers that translation. This is a software
 test only: no physical controller or Bluetooth connection has yet been
 validated end to end.
 
+## Wii games with a GameCube-style keyboard
+
+For Wii games that support GameCube controllers, Savepoint's Dolphin core host
+defaults to a player-one GameCube device. The default keyboard layout is:
+
+| GameCube control | Keyboard |
+| --- | --- |
+| Main stick and D-pad | Arrow keys (both move together) |
+| A / B | Z / X |
+| X / Y | S / A |
+| L / R | Left Shift / E |
+| Z | W |
+| C-stick | I / K / J / L for up / down / left / right |
+| Start | Enter |
+
+These are digital keyboard inputs: stick directions are full tilt, and the
+arrow keys currently drive both the main stick and D-pad. The **Controllers**
+page lets you change the underlying libretro keyboard bindings, including the
+right-stick directions. Existing saved bindings take precedence over defaults.
+Bindings apply to other cores too; the exact interpretation depends on the
+core. Escape closes the game.
+
+In **Performance**, set **Wii Dolphin controller mode** to **core default**
+for a game that needs a Wii Remote or for comparison with the core's own
+behavior. That setting does not itself configure a Wii Remote; Wii Remote and
+motion support are not yet validated. The GameCube mode applies only to Wii
+entries launched with a Dolphin libretro core, not to unrelated systems or cores.
+
 ## Controller families
 
 | Controller | Typical connection | Current status and caveats |

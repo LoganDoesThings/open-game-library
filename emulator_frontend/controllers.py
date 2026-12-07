@@ -106,12 +106,16 @@ DEFAULT_KEYBOARD_MAP: Dict[int, int] = {
     0: 27, 1: 4, 2: 229, 3: 40,
     4: 82, 5: 81, 6: 80, 7: 79,
     8: 29, 9: 22, 10: 20, 11: 26,
+    12: 225, 13: 8, 16: 12, 17: 14, 18: 13, 19: 15,
 }
 
 KEYBOARD_BUTTON_NAMES = {
     0: "B", 1: "Y", 2: "Select", 3: "Start",
     4: "Up", 5: "Down", 6: "Left", 7: "Right",
     8: "A", 9: "X", 10: "L", 11: "R",
+    12: "L2 (GameCube L)", 13: "R2 (GameCube R)",
+    16: "Right stick up", 17: "Right stick down",
+    18: "Right stick left", 19: "Right stick right",
 }
 
 SDL_SCANCODES = {

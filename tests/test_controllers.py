@@ -11,6 +11,12 @@ from emulator_frontend.sdl_runtime import find_sdl2
 
 
 class ControllerTests(unittest.TestCase):
+    def test_existing_keyboard_overrides_and_right_stick_remapping(self):
+        bindings = normalize_input_bindings({'keyboard': {'8': 30, '18': 7}})
+        self.assertEqual(bindings['keyboard'][8], 30)
+        self.assertEqual(bindings['keyboard'][18], 7)
+        self.assertEqual(bindings['keyboard'][12], 225)
+
     def test_standard_gamecontroller_mapping_uses_normalized_buttons_and_axes(self):
         class SDLJoystickGUID(ctypes.Structure):
             _fields_ = [("data", ctypes.c_uint8 * 16)]

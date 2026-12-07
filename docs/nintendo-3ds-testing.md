@@ -114,6 +114,23 @@ mouse state passed through Savepoint's pointer mapping and activated the guide
 in each layout. This is simulated input, not a physical mouse test. Existing
 user saves were not used.
 
+### Fresh isolated rerun
+
+A later source-host run on the same Linux desktop used Azahar 2127.1 and the
+local Super Haxagon compatibility copy with simulated button presses and a
+fresh per-game profile. The game entered a round and wrote a score; a second
+launch showed the saved best score. The first run received 653,440 audio
+frames through SDL's muted dummy backend. Of 1,306,880 measured sample values,
+819,315 were nonzero (peak magnitude 30,491). The profile used the optional
+zero-filled HLE placeholder described above, not console firmware.
+
+NSA 1.1.4 also showed its guide after a simulated touch in both stacked and
+side-by-side layouts; both ran 420 frames. Those NSA runs delivered no audio
+frames, which alone does not establish a failure because the tested scene may
+be silent and those profiles did not use the optional placeholder. These tests
+do not establish physical input, physical speaker output, or commercial-game
+compatibility.
+
 ## Encrypted games
 
 If Azahar reports that a game is encrypted, the file's extension or download

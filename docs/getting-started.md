@@ -50,6 +50,8 @@ Open **Performance** to choose the display renderer, filter, window scale, and s
 
 The host creates a per-game save directory under the app configuration directory (`~/.config/open-game-library/saves` on Linux by default). Core-specific files and libretro save RAM stay there; saves from other emulator applications are not automatically imported. The host writes exposed save RAM on normal exit and refuses to overwrite a save with an unexpected size. Real-game save and restore, crashes, and every core's save behavior have not been validated, so retain independent backups of saves.
 
+See [troubleshooting](troubleshooting.md) for common issues and information to collect.
+
 Each launch produces a log under `logs` in the same configuration directory. Use **Diagnostics → View latest launch log** to see the latest log from the current session. Logs may contain file paths and computer details; review before sharing.
 
 For the tested mGBA GBA core, Savepoint supports the observed case where a

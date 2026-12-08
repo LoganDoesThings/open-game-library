@@ -22,6 +22,8 @@ GROUPS = [
  ('Start here', [
   ('Getting started', 'getting-started.md', 'Install Savepoint, add a game and choose a core.'),
   ('Console support', 'console-support.md', 'See what has been tested and what remains experimental.'),
+  ('Compatibility evidence', 'compatibility-matrix.md', 'Review dated, title-specific test results.'),
+  ('Troubleshooting', 'troubleshooting.md', 'Diagnose common launch, audio, input and save issues.'),
   ('Package validation', 'package-validation.md', 'Understand available builds, checks and release status.'),
  ]),
  ('Set up your computer', [

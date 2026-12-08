@@ -127,6 +127,8 @@ On the same Linux desktop, the project owner tested Brawl in the rebuilt
 AppImage with Dolphin's GameCube mode and an isolated copy of the test save.
 They confirmed that the revised controls and audible game audio worked after
 being asked to try Up and Down independently and held directional attacks.
+The owner also reported completing a full match; other game modes remain to be
+tested.
 The host used the default audio selection and ran for 9,000 frames, averaging
 59.5 host-loop FPS against a 59.94 target; 17 loop intervals exceeded twice
 the target interval and the longest was 448.6 ms. These timing figures are

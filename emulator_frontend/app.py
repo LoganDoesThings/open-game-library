@@ -43,6 +43,28 @@ def launch_failure_detail(log_path):
     return None
 
 
+def selected_game_diagnostics(game, active_cores, last_log):
+    """Describe basic launch prerequisites without claiming compatibility."""
+    if not game:
+        return "Select a game in Library to check its launch prerequisites."
+    system = game.get("system", "")
+    path = game.get("path", "")
+    core = active_cores.get(system)
+    lines = [f"Game: {game.get('name', 'Unknown')}", f"System: {system or 'Unknown'}",
+             f"Game file: {'found' if path and Path(path).is_file() else 'missing or unavailable'}"]
+    if system in LIBRARY_ONLY:
+        lines.append("Launching: this system is currently library-only.")
+    if not core:
+        lines.append("Core: none selected. Choose one under Cores.")
+    else:
+        lines.append(f"Selected core: {core}")
+        lines.append(f"Core file: {'found' if Path(core).is_file() else 'missing or unavailable'}")
+    lines.append(f"Latest session log: {last_log}" if last_log else "Latest session log: no game launched this session.")
+    lines.append("File presence does not establish compatibility or confirm required firmware. "
+                 "See the launch log for core, video and audio details; review it for private information before sharing.")
+    return "\n".join(lines)
+
+
 COLORS = {
     "background": "#0b1117",
     "sidebar": "#101820",
@@ -120,6 +142,7 @@ class App(tk.Tk):
             activebackground=COLORS["surface_hover"], activeforeground=COLORS["accent"],
             relief="flat", borderwidth=0,
         )
+        diagnostics.add_command(label="Check selected game", command=self.show_selected_diagnostics)
         diagnostics.add_command(label="View latest launch log", command=self.show_log)
         diagnostics.add_command(label="Prepare selected 3DS homebrew audio…", command=self.prepare_3ds_homebrew_audio)
         menu.add_cascade(label="Diagnostics", menu=diagnostics)
@@ -1277,6 +1300,12 @@ class App(tk.Tk):
             self.status.set(f"{name} {outcome}: {detail} See Diagnostics for the launch log.")
         else:
             self.status.set(f"{name} exited with code {code}. See Diagnostics for the launch log.")
+
+    def show_selected_diagnostics(self):
+        index = self.selected()
+        game = self.config_data["games"][index] if index is not None else None
+        summary = selected_game_diagnostics(game, self.config_data.get("active_cores", {}), self.last_log)
+        messagebox.showinfo("Game diagnostics", summary, parent=self)
 
     def show_log(self):
         if self.last_log is None:

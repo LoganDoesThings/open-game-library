@@ -32,7 +32,7 @@ Cores, games, firmware and BIOS files are **not included**. Use compatible files
 | --- | --- |
 | **Library** | Import games or folders, search, favorite and scan for additions. |
 | **Cores** | Register and switch compatible libretro cores per system. Software rendering and desktop OpenGL are experimental; Xbox 360 has a limited experimental Vulkan path. |
-| **Displays & input** | Configurable keyboard and SDL controller bindings, a GameCube-style keyboard layout for Wii games, stacked or side-by-side DS/3DS screens, and experimental mouse touch. Physical input needs testing. |
+| **Displays & input** | Configurable keyboard and SDL controller bindings, a GameCube-style keyboard layout for Wii games, stacked or side-by-side DS/3DS screens, and experimental mouse touch. The Wii keyboard and 3DS homebrew keyboard have been tested; physical controllers need testing. |
 | **Saves & diagnostics** | Separate per-game data folders, exposed save RAM, and launch logs. Isolated Wii and 3DS tests have restored data; behavior varies by game and core. |
 | **Console setup** | Prepare system folders and import selected firmware. Optional Wii homebrew SD setup can create or import an image without replacing an existing one. |
 | **Performance** | Hardware information, display settings and selected DeSmuME options; automatic settings are starting points, not benchmarks. |
@@ -41,11 +41,11 @@ Cores, games, firmware and BIOS files are **not included**. Use compatible files
 
 | Platform or system | Evidence so far |
 | --- | --- |
-| **Linux** | Primary development target. A local experimental AppImage passed isolated Wii and 3DS save checks and produced non-silent audio through a muted backend. Physical input, speakers and other distributions need testing. |
+| **Linux** | Primary development target. A local experimental AppImage ran Wii and 3DS tests; the owner confirmed keyboard input and audible game audio. Other distributions need testing. |
 | **Windows** | An experimental x64 ZIP has passed build, checksum and packaged-host startup checks. Real games and devices need testing. |
 | **macOS** | Homebrew source preview and selected source CI checks. No tested desktop release. |
-| **DS / 3DS** | SoulSilver reached its information menu. 3DS homebrew responded to simulated touch, saved and restored a score, and produced non-silent muted audio. Commercial 3DS games and physical input remain unverified. |
-| **GameCube / Wii** | GameCube homebrew frame tests passed. Brawl entered a short match with simulated keyboard input; a local AppImage created and recognized an initial save. Full matches, physical input and speakers need testing. |
+| **DS / 3DS** | SoulSilver reached its information menu. 3DS homebrew was played with a keyboard and audible audio; an isolated score was saved and restored with simulated input. Commercial 3DS games remain unverified. |
+| **GameCube / Wii** | GameCube homebrew frame tests passed. The owner completed a Brawl match using the keyboard and confirmed audible audio; additional game modes and save/reload need testing. |
 | **Xbox 360 / PS3** | Limited Linux startup or homebrew tests; gameplay, audio, input and saves remain unverified. Xbox 360 uses an experimental Vulkan bridge. |
 | **Xbox One / PS5 / Switch** | Library entries and, for some formats, inspection only. Normal game launching is disabled. |
 
@@ -76,12 +76,12 @@ See the [getting started guide](docs/getting-started.md) for controls, saves and
 
 ## What's next
 
-- Verify 3DS and Wii input, sound, saves and longer interactive sessions; expand Wii SD setup compatibility.
+- Expand 3DS commercial-game and save testing, test additional Wii modes and save/reload, and continue DS testing.
 - Validate packages on real devices and complete third-party redistribution review.
 - Continue Xbox One Windows bridge research and a trusted compatible title test.
 - Test physical controllers and add player assignments and per-game input profiles.
 
-See the [roadmap](ROADMAP.md) for the full list.
+See the [compatibility evidence matrix](docs/compatibility-matrix.md) and [roadmap](ROADMAP.md) for the full list.
 
 ## Documentation
 
@@ -103,4 +103,4 @@ Run the test suite with `python3 -m unittest discover -s tests -v`. Changes to
 passing CI does not establish game compatibility. Savepoint's own code and
 documentation use the [MIT License](LICENSE); optional integrations and bundled
 dependencies have separate terms described in [third-party notices](THIRD-PARTY-NOTICES.md).
-See [SECURITY.md](SECURITY.md) for private vulnerability reporting.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for reporting and development guidance, and [SECURITY.md](SECURITY.md) for private vulnerability reporting.

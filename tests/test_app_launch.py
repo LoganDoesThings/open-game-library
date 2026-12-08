@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from emulator_frontend.app import App, launch_failure_detail
+from emulator_frontend.app import App, launch_failure_detail, selected_game_diagnostics
 
 
 class Value:
@@ -49,6 +49,24 @@ class FakeInspectionApp:
 
 
 class LaunchTests(unittest.TestCase):
+    def test_selected_game_diagnostics_reports_missing_and_present_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            game = root / 'game.3dsx'
+            core = root / 'core.so'
+            entry = {'name': 'Test', 'system': 'Nintendo 3DS', 'path': str(game)}
+            missing = selected_game_diagnostics(entry, {}, None)
+            self.assertIn('missing or unavailable', missing)
+            self.assertIn('none selected', missing)
+            game.touch()
+            core.touch()
+            present = selected_game_diagnostics(entry, {'Nintendo 3DS': str(core)}, None)
+            self.assertIn('Game file: found', present)
+            self.assertIn('Core file: found', present)
+            self.assertIn('does not establish compatibility', present)
+            self.assertIn('library-only', selected_game_diagnostics(
+                {'name': 'Test', 'system': 'Xbox One', 'path': str(game)}, {}, None))
+
     def test_core_message_survives_successful_host_exit(self):
         with tempfile.TemporaryDirectory() as directory:
             log = Path(directory) / 'launch.log'

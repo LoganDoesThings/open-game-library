@@ -12,9 +12,9 @@ experiments in this project, not every game or platform.
 | Game Boy Color | Library and compatible-core path; real-game play not validated here. |
 | Game Boy Advance | Library and compatible-core path; real-game play not validated here. |
 | Nintendo DS | DeSmuME reached the Pokémon SoulSilver information menu using simulated input; gameplay and saves need testing. |
-| Nintendo 3DS | Azahar homebrew ran with both screens; one title saved and reloaded a score. Commercial games, physical input, and audible sound remain unverified. |
+| Nintendo 3DS | Azahar homebrew ran with both screens; the owner tested keyboard input and heard audio. An isolated homebrew score was saved and restored using simulated input. Commercial games remain unverified. |
 | Nintendo GameCube | Library and candidate-core path; real-game play not validated here. |
-| Nintendo Wii | Dolphin entered a short Brawl match with built-in GameCube mode and simulated keyboard input; full matches, physical controls and speaker audio need testing. |
+| Nintendo Wii | The owner completed a Brawl match using the GameCube-style keyboard layout and heard audio. Other modes, physical controllers and game save/reload need testing. |
 | Nintendo Switch | Library only; launching disabled. |
 | PlayStation 3 | A homebrew application reached its main screen; commercial games and controls not validated. |
 | PlayStation 4 | Library and experimental candidate-core path; games not validated. |
@@ -29,3 +29,5 @@ real hardware, GUI and games are untested. Keyboard and SDL joystick
 input and basic remapping are connected to the host, but physical controllers
 and their behavior in real games still need validation. See [getting started](getting-started.md),
 [modern systems](modern-consoles.md), and [Xbox engineering notes](xbox-engine-path.md).
+
+For dated, title-specific evidence, see the [compatibility matrix](compatibility-matrix.md).

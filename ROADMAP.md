@@ -8,7 +8,7 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 - [x] Register and switch libretro cores per system.
 - [x] Catalog selected PlayStation 3–5 and Xbox through Xbox One formats with explicit compatibility status. Limited PS3, original Xbox and Xbox 360 startup tests reached screens; full gameplay is not validated.
 - [x] Experimental standalone libretro host with software frames and desktop OpenGL, SDL window, audio, fixed keyboard controls, pointer input, and isolated save directories.
-- [x] Dolphin OpenGL testing entered a short Brawl match with the built-in GameCube device mode and simulated keyboard input; initial save creation and recognition were observed. Physical input remains unverified.
+- [x] The owner completed a Brawl match with GameCube-style keyboard input and audible audio; earlier isolated tests created and recognized an initial save. Other modes and full game save/reload remain unverified.
 - [x] Launch logs and a real DeSmuME/SoulSilver intro test without RetroArch.
 - [x] Basic hardware detection, display controls, and validated DeSmuME thread and 3D resolution settings.
 - [x] Prepare documented candidate-core system directories and import selected firmware without overwriting existing files; presence is not compatibility validation.
@@ -18,9 +18,9 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 
 ## Next priorities
 
-1. On Linux, test 3DS and Wii interactively: physical mouse input, audio, saving and
-   reload, plus longer sessions. Expand compatibility of the optional Wii homebrew
-   virtual SD setup. A decrypted 3DS title is needed for the pending Omega Ruby test.
+1. On Linux, test physical 3DS touch, commercial 3DS games, Wii game save/reload
+   and additional Brawl modes. Expand optional Wii homebrew virtual SD support.
+   A compatible decrypted title is needed for the pending Omega Ruby test.
 2. Complete redistribution review for the rebuilt Windows/Linux draft packages,
    then test real games and devices on Windows and macOS as available.
 3. Continue Xbox One bridge preflight and a trusted compatible Windows title
@@ -30,9 +30,9 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 
 ### Linux work on the project desktop
 
-- [ ] Verify physical 3DS dual-screen pointer interaction and Wii input, audio,
-  saves, and reload in normal launches. Simulated Wii keyboard input entered a
-  match; an earlier test hook created and reloaded an initial save.
+- [ ] Verify physical 3DS dual-screen pointer interaction and Wii game saves and
+  reload in normal launches. Brawl keyboard input and audible audio were tested
+  by the owner; additional modes and physical controllers remain unverified.
 - [x] Provide a non-destructive Wii virtual SD setup flow that preserves existing
   images and shows where they are stored; some homebrew requires a different layout.
 - [ ] Test AppImage and ZIP startup on actual desktop sessions across Linux
@@ -56,7 +56,8 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 - [ ] Test full gameplay, audio quality, real save-and-reload, input and long sessions with DeSmuME and other cores.
 - [ ] Implement additional libretro environment callbacks, core options, diagnostics, performance timing, audio buffering and safe teardown.
 - [ ] Expand desktop OpenGL compatibility and implement Vulkan and other hardware contexts for cores that need them.
-- [ ] Design save backups, recovery, atomicity, and import from existing emulators without overwriting originals.
+- [ ] Add per-game save folder access, safe backups and recovery without overwriting originals; then evaluate import from other emulators.
+- [ ] Evaluate core-supported save states separately from in-game saves; verify failure and compatibility behavior before exposing them.
 - [ ] Validate core compatibility, firmware requirements, isolation, and graceful failure; review core licensing before bundling or distribution.
 
 ### Input, library, and accessibility
@@ -66,6 +67,7 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 - [ ] Test Xbox and Switch controllers and GameCube adapters on actual hardware.
 - [ ] Improve scans with progress, incremental updates, and missing-file handling.
 - [ ] Add artwork, per-game settings, and keyboard accessibility throughout the app.
+- [ ] Add a controller-navigable library after physical controller input is validated.
 
 ### More devices
 

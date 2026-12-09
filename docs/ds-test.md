@@ -27,3 +27,12 @@ accepted 882,000 frames. An isolated core save file was created, but an
 in-game save and reload were not verified. Physical controls and sound
 output were not tested. A separate creator-published DS input diagnostic
 showed a blank image with this particular core; its cause is not established.
+
+## December 9 unattended follow-up
+
+The local AppImage ran SoulSilver for 3,900 frames using simulated Start and A
+presses, an isolated profile, SDL's dummy audio backend, and the separately
+supplied TinyXML dependency. The captured screen showed the game's information
+screen. The core created a `.dsv` file, but no in-game save was made or
+reloaded. This is not evidence of normal gameplay, physical controls, touch, or
+audible output. Test artifacts remain local.

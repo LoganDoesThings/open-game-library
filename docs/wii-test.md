@@ -137,3 +137,12 @@ diagnostic, not a display-frame-rate benchmark or a diagnosis of stuttering.
 This is one physical keyboard and speaker test of Brawl, not verification of
 every move, physical controller, Wii Remote motion, full-match save/reload,
 or other Wii games. The [Brawl guide](brawl-keyboard.md) explains the layout.
+
+## December 9 unattended restart check
+
+The local AppImage launched Brawl twice using the same isolated copy of prior
+test data and simulated button presses. Both 3,900-frame runs reached the
+character-selection screen. The copied `autosv0.bin` and `autosv1.bin` files
+had matching checksums before, between, and after the runs. Audio used the SDL
+dummy device. This does not establish that newly earned match progress was
+written or reloaded; no changed game state was independently verified.

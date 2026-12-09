@@ -10,7 +10,7 @@ import json
 import tempfile
 from datetime import datetime
 from pathlib import Path
-from .core import SYSTEMS, CONSOLE_NOTES, LIBRARY_ONLY, PERFORMANCE_DEFAULTS, PERFORMANCE_VALUES, ScanCancelled, data_dir, game_name, is_game_file, load_config, machine_info, recommendation, save_config, scan_folder
+from .core import SYSTEMS, CONSOLE_NOTES, LIBRARY_ONLY, PERFORMANCE_DEFAULTS, PERFORMANCE_VALUES, ScanCancelled, data_dir, game_name, game_save_directory, is_game_file, load_config, machine_info, recommendation, save_config, scan_folder
 from .modern_inspection import inspect_game
 from .wii_sd import create_homebrew_sd, import_wii_sd, wii_sd_path
 from .three_ds_audio import create_homebrew_audio_marker
@@ -143,6 +143,7 @@ class App(tk.Tk):
             relief="flat", borderwidth=0,
         )
         diagnostics.add_command(label="Check selected game", command=self.show_selected_diagnostics)
+        diagnostics.add_command(label="Open selected game save folder", command=self.open_selected_save_folder)
         diagnostics.add_command(label="View latest launch log", command=self.show_log)
         diagnostics.add_command(label="Prepare selected 3DS homebrew audio…", command=self.prepare_3ds_homebrew_audio)
         menu.add_cascade(label="Diagnostics", menu=diagnostics)
@@ -1300,6 +1301,21 @@ class App(tk.Tk):
             self.status.set(f"{name} {outcome}: {detail} See Diagnostics for the launch log.")
         else:
             self.status.set(f"{name} exited with code {code}. See Diagnostics for the launch log.")
+
+    def open_selected_save_folder(self):
+        index = self.selected()
+        if index is None:
+            messagebox.showinfo("Save folder", "Select a game in Library first.", parent=self)
+            return
+        try:
+            folder = game_save_directory(data_dir(), self.config_data["games"][index].get("path", ""))
+            if not folder.is_dir():
+                messagebox.showinfo("Save folder", "No save folder exists for this game yet. "
+                                    "It may be created when a compatible core launches the game.", parent=self)
+                return
+            self.open_external(str(folder))
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Could not open save folder", str(exc), parent=self)
 
     def show_selected_diagnostics(self):
         index = self.selected()

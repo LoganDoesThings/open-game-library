@@ -6,14 +6,13 @@ support. It does not load RetroArch. Unsupported environment requests return fal
 from __future__ import annotations
 import argparse
 import ctypes as C
-import hashlib
 import json
 import os
 import sys
 import time
 from pathlib import Path
 
-from .core import data_dir, performance_settings
+from .core import data_dir, game_save_directory, performance_settings
 from .three_ds_audio import missing_homebrew_audio_marker
 from .sdl_runtime import find_sdl2
 from .libretro_types import HardwareRender
@@ -154,8 +153,7 @@ class Host:
             self.gamepad = None
         self.system_dir = Path(root) / 'system'
         self.assets_dir = Path(root) / 'assets'
-        identity = hashlib.sha256(os.fsencode(str(self.game_path.absolute()))).hexdigest()[:20]
-        self.save_dir = Path(root) / 'saves' / identity
+        self.save_dir = game_save_directory(root, str(self.game_path))
         self.system_dir.mkdir(parents=True, exist_ok=True)
         self.assets_dir.mkdir(parents=True, exist_ok=True)
         self.save_dir.mkdir(parents=True, exist_ok=True)

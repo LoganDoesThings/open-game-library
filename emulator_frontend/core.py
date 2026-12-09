@@ -1,6 +1,7 @@
 """Library, machine information and safe emulator launch helpers."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import platform
@@ -92,6 +93,18 @@ def data_dir() -> Path:
     else:
         root = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
     return root / "open-game-library"
+
+
+def game_save_directory(root: Path, game: str) -> Path:
+    """Return the host's per-game folder, rejecting links outside the saves root."""
+    if not game:
+        raise ValueError("The selected game has no file path.")
+    base = (Path(root) / "saves").resolve()
+    identity = hashlib.sha256(os.fsencode(str(Path(game).absolute()))).hexdigest()[:20]
+    folder = base / identity
+    if not folder.resolve().is_relative_to(base):
+        raise ValueError("The game's save folder points outside the saves directory.")
+    return folder
 
 
 def machine_info() -> dict:

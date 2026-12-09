@@ -88,3 +88,23 @@ wrote save RAM, then restored and updated it on a second launch.
 The automated native-library notice inventory found no unmatched files. This
 is not a complete redistribution review. The local build was not uploaded
 or published.
+
+## December 9 local build follow-up
+
+A Linux AppImage and ZIP were built from main commit `71d2e1c` on an Ubuntu
+22.04-based builder and their SHA-256 checksums verified. The AppImage's
+Diagnostics → Check selected game menu opened on the project desktop. With
+isolated profiles and SDL's dummy audio device, DeSmuME ran SoulSilver's intro
+for 1,200 frames after providing the existing TinyXML dependency; Azahar ran
+Super Haxagon homebrew and displayed a previous score after relaunch. Simulated
+pointer input opened the NSA homebrew guide in both stacked and side-by-side
+layouts; Dolphin
+ran Brawl for 600 frames. Input was simulated where used. These checks do not
+establish DS gameplay, physical touch, audible audio, Wii game save/reload, or
+compatibility with other titles or machines. The new AppImage is local only.
+
+A Windows x64 ZIP was built from the same commit on a GitHub Windows runner,
+passed automated tests, packaged-host startup and checksum validation, and was
+saved to a separate unpublished validation draft. It has not been tested with
+real games or devices on the owner's laptop. Distribution and third-party
+license review remain pending. Existing releases were not replaced.

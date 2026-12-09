@@ -67,6 +67,22 @@ class LaunchTests(unittest.TestCase):
             self.assertIn('library-only', selected_game_diagnostics(
                 {'name': 'Test', 'system': 'Xbox One', 'path': str(game)}, {}, None))
 
+    def test_open_save_folder_never_creates_missing_folder(self):
+        from emulator_frontend.core import game_save_directory
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            game = root / 'game.nds'
+            app = FakeApp('Nintendo DS', root / 'core.so', game)
+            app.open_external = lambda target: setattr(app, 'opened', target)
+            with patch('emulator_frontend.app.data_dir', return_value=root), \
+                 patch('emulator_frontend.app.messagebox.showinfo'):
+                App.open_selected_save_folder(app)
+                folder = game_save_directory(root, str(game))
+                self.assertFalse(folder.exists())
+                folder.mkdir(parents=True)
+                App.open_selected_save_folder(app)
+            self.assertEqual(app.opened, str(folder))
+
     def test_core_message_survives_successful_host_exit(self):
         with tempfile.TemporaryDirectory() as directory:
             log = Path(directory) / 'launch.log'

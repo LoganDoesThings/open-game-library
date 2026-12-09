@@ -2,11 +2,33 @@ import tempfile
 import unittest
 import threading
 from pathlib import Path
-from emulator_frontend.core import LIBRARY_ONLY, SYSTEMS, ScanCancelled, game_name, is_game_file, load_config, performance_settings, recommendation, save_config, scan_folder
+from emulator_frontend.core import LIBRARY_ONLY, SYSTEMS, ScanCancelled, game_name, game_save_directory, is_game_file, load_config, performance_settings, recommendation, save_config, scan_folder
 from emulator_frontend.libretro_host import MAX_IN_MEMORY_CONTENT, read_in_memory_content
 
 
 class CoreTests(unittest.TestCase):
+    def test_game_save_directory_matches_host_identity_and_rejects_escape(self):
+        import hashlib
+        import os
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            game = root / 'game.nds'
+            expected = hashlib.sha256(os.fsencode(str(game.absolute()))).hexdigest()[:20]
+            folder = game_save_directory(root, str(game))
+            self.assertEqual(folder, (root / 'saves' / expected).resolve())
+            self.assertFalse(folder.exists())
+            with self.assertRaises(ValueError):
+                game_save_directory(root, '')
+            folder.parent.mkdir()
+            outside = root / 'outside'
+            outside.mkdir()
+            try:
+                folder.symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest('directory symlinks are unavailable')
+            with self.assertRaises(ValueError):
+                game_save_directory(root, str(game))
+
     def test_nvidia_driver_mismatch_is_reported(self):
         from types import SimpleNamespace
         from unittest.mock import patch

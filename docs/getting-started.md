@@ -48,6 +48,8 @@ Open **Performance** to choose the display renderer, filter, window scale, and s
 
 ## Saves and diagnostics
 
+Choose a game in Library, then use **Diagnostics → Open selected game save folder** to open an existing save folder. The app does not create one just to open it. Back up files only after closing the game; backup and restore are not yet built in.
+
 The host creates a per-game save directory under the app configuration directory (`~/.config/open-game-library/saves` on Linux by default). Core-specific files and libretro save RAM stay there; saves from other emulator applications are not automatically imported. The host writes exposed save RAM on normal exit and refuses to overwrite a save with an unexpected size. Real-game save and restore, crashes, and every core's save behavior have not been validated, so retain independent backups of saves.
 
 See [troubleshooting](troubleshooting.md) for common issues and information to collect.

@@ -96,7 +96,9 @@ A Linux AppImage and ZIP were built from main commit `71d2e1c` on an Ubuntu
 Diagnostics → Check selected game menu opened on the project desktop. With
 isolated profiles and SDL's dummy audio device, DeSmuME ran SoulSilver's intro
 for 1,200 frames after providing the existing TinyXML dependency; Azahar ran
-Super Haxagon homebrew and displayed a previous score after relaunch; Dolphin
+Super Haxagon homebrew and displayed a previous score after relaunch. Simulated
+pointer input opened the NSA homebrew guide in both stacked and side-by-side
+layouts; Dolphin
 ran Brawl for 600 frames. Input was simulated where used. These checks do not
 establish DS gameplay, physical touch, audible audio, Wii game save/reload, or
 compatibility with other titles or machines. The new AppImage is local only.

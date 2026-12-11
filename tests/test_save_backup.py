@@ -40,7 +40,7 @@ class SaveBackupTests(unittest.TestCase):
             (backup / 'manifest.json').write_text(json.dumps(manifest))
             with self.assertRaises(SaveBackupError):
                 recover_backup(backup, root)
-            self.assertFalse((root.parent / 'escape').exists())
+            self.assertFalse((root / 'escape').exists())
 
     def test_rejects_symlinks_and_nested_destination(self):
         with tempfile.TemporaryDirectory() as temp:

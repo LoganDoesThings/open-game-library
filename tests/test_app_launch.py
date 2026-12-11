@@ -67,6 +67,16 @@ class LaunchTests(unittest.TestCase):
             self.assertIn('library-only', selected_game_diagnostics(
                 {'name': 'Test', 'system': 'Xbox One', 'path': str(game)}, {}, None))
 
+    def test_save_copy_destination_must_be_outside_live_saves(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            app = SimpleNamespace(save_job_busy=False, status=Value())
+            with patch('emulator_frontend.app.data_dir', return_value=root), \
+                 patch('emulator_frontend.app.messagebox.showerror') as error:
+                App._start_save_job(app, lambda *_: None, root / 'backup', root / 'saves' / 'game')
+            self.assertFalse(app.save_job_busy)
+            error.assert_called_once()
+
     def test_save_operations_block_running_game_and_concurrent_launch(self):
         app = SimpleNamespace(save_job_busy=False,
                               active_game_processes=[SimpleNamespace(poll=lambda: None)],

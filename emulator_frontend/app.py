@@ -1322,6 +1322,13 @@ class App(tk.Tk):
         if self.save_job_busy:
             self.status.set("A save copy operation is already running.")
             return
+        try:
+            if Path(destination).resolve().is_relative_to((data_dir() / "saves").resolve()):
+                messagebox.showerror("Choose another destination", "Choose a folder outside Savepoint's live saves directory.", parent=self)
+                return
+        except OSError as exc:
+            messagebox.showerror("Cannot use destination", str(exc), parent=self)
+            return
         self.save_job_busy = True
         self.status.set("Copying save data in the background…")
         def work():

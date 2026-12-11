@@ -67,6 +67,19 @@ class LaunchTests(unittest.TestCase):
             self.assertIn('library-only', selected_game_diagnostics(
                 {'name': 'Test', 'system': 'Xbox One', 'path': str(game)}, {}, None))
 
+    def test_save_operations_block_running_game_and_concurrent_launch(self):
+        app = SimpleNamespace(save_job_busy=False,
+                              active_game_processes=[SimpleNamespace(poll=lambda: None)],
+                              status=Value())
+        with patch('emulator_frontend.app.messagebox.showinfo') as notice, \
+             patch('emulator_frontend.app.messagebox.askokcancel') as confirm:
+            self.assertFalse(App._save_copy_ready(app))
+            notice.assert_called_once()
+            confirm.assert_not_called()
+        app.save_job_busy = True
+        App.launch(app)
+        self.assertIn('Wait for the save copy', app.status.value)
+
     def test_open_save_folder_never_creates_missing_folder(self):
         from emulator_frontend.core import game_save_directory
         with tempfile.TemporaryDirectory() as directory:

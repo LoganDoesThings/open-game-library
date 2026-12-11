@@ -14,6 +14,7 @@ from .core import SYSTEMS, CONSOLE_NOTES, LIBRARY_ONLY, PERFORMANCE_DEFAULTS, PE
 from .modern_inspection import inspect_game
 from .wii_sd import create_homebrew_sd, import_wii_sd, wii_sd_path
 from .three_ds_audio import create_homebrew_audio_marker
+from .save_backup import create_backup, recover_backup
 from .controllers import (
     ControllerError,
     ControllerMonitor,
@@ -106,6 +107,10 @@ class App(tk.Tk):
         self.scan_cancel = None
         self.scan_results = queue.Queue()
         self.last_log = None
+        self.save_job_busy = False
+        self.save_job_results = queue.Queue()
+        self.save_job_timer = None
+        self.active_game_processes = []
         self.vulkan_results = queue.Queue()
         self.vulkan_busy = False
         self.setup_busy = False
@@ -128,6 +133,9 @@ class App(tk.Tk):
         if getattr(self, "inspect_timer", None) is not None:
             self.after_cancel(self.inspect_timer)
             self.inspect_timer = None
+        if getattr(self, "save_job_timer", None) is not None:
+            self.after_cancel(self.save_job_timer)
+            self.save_job_timer = None
         super().destroy()
 
     def _build(self):
@@ -144,6 +152,8 @@ class App(tk.Tk):
         )
         diagnostics.add_command(label="Check selected game", command=self.show_selected_diagnostics)
         diagnostics.add_command(label="Open selected game save folder", command=self.open_selected_save_folder)
+        diagnostics.add_command(label="Back up selected game saves…", command=self.backup_selected_saves)
+        diagnostics.add_command(label="Recover save backup to new folder…", command=self.recover_save_backup)
         diagnostics.add_command(label="View latest launch log", command=self.show_log)
         diagnostics.add_command(label="Prepare selected 3DS homebrew audio…", command=self.prepare_3ds_homebrew_audio)
         menu.add_cascade(label="Diagnostics", menu=diagnostics)
@@ -1238,6 +1248,9 @@ class App(tk.Tk):
         ttk.Button(frame, text="Save options", style="Accent.TButton", command=save).pack(anchor="w", pady=(14, 0))
 
     def launch(self):
+        if getattr(self, "save_job_busy", False):
+            self.status.set("Wait for the save copy operation to finish before launching a game.")
+            return
         index = self.selected()
         if index is None:
             self.status.set("Select a game first.")
@@ -1277,6 +1290,9 @@ class App(tk.Tk):
                     env["LD_LIBRARY_PATH"] = str(local_lib) + os.pathsep + env.get("LD_LIBRARY_PATH", "")
                 process = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT,
                                            cwd=Path(__file__).resolve().parent.parent, env=env)
+            if hasattr(self, "active_game_processes"):
+                self.active_game_processes = [p for p in self.active_game_processes if p.poll() is None]
+                self.active_game_processes.append(process)
             self.status.set("Started " + game["name"] + ". View the launch log under Diagnostics.")
             log_path = self.last_log
             self.after(1000, lambda: self.check_process(process, game["name"], log_path))
@@ -1301,6 +1317,74 @@ class App(tk.Tk):
             self.status.set(f"{name} {outcome}: {detail} See Diagnostics for the launch log.")
         else:
             self.status.set(f"{name} exited with code {code}. See Diagnostics for the launch log.")
+
+    def _start_save_job(self, operation, source, destination):
+        if self.save_job_busy:
+            self.status.set("A save copy operation is already running.")
+            return
+        self.save_job_busy = True
+        self.status.set("Copying save data in the background…")
+        def work():
+            try:
+                result = operation(source, destination)
+                self.save_job_results.put((True, str(result)))
+            except Exception as exc:
+                self.save_job_results.put((False, str(exc)))
+        threading.Thread(target=work, daemon=True).start()
+        self.save_job_timer = self.after(100, self._poll_save_job)
+
+    def _poll_save_job(self):
+        self.save_job_timer = None
+        try:
+            success, detail = self.save_job_results.get_nowait()
+        except queue.Empty:
+            self.save_job_timer = self.after(100, self._poll_save_job)
+            return
+        self.save_job_busy = False
+        if success:
+            self.status.set("Save copy completed.")
+            messagebox.showinfo("Save copy completed", f"Saved to:\n{detail}\n\nRecovery creates a separate folder; it does not install files over a live save.", parent=self)
+        else:
+            self.status.set("Save copy failed. An incomplete folder may remain in the destination.")
+            messagebox.showerror("Save copy failed", detail + "\n\nAny incomplete folder is marked INCOMPLETE and must not be used for recovery.", parent=self)
+
+    def _save_copy_ready(self):
+        if self.save_job_busy:
+            self.status.set("A save copy operation is already running.")
+            return False
+        if any(process.poll() is None for process in self.active_game_processes):
+            messagebox.showinfo("Close running games", "Close all games launched from this Savepoint window before copying save data.", parent=self)
+            return False
+        return messagebox.askokcancel("Close games before copying", "Close the game in every Savepoint window and other emulator before copying. Savepoint cannot detect other programs. A running game can change its files during copying.", parent=self)
+
+    def backup_selected_saves(self):
+        index = self.selected()
+        if index is None:
+            messagebox.showinfo("Back up saves", "Select a game in Library first.", parent=self)
+            return
+        try:
+            source = game_save_directory(data_dir(), self.config_data["games"][index].get("path", ""))
+            if not source.is_dir():
+                messagebox.showinfo("Back up saves", "No save folder exists for this game yet.", parent=self)
+                return
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Cannot back up saves", str(exc), parent=self)
+            return
+        if not self._save_copy_ready():
+            return
+        destination = filedialog.askdirectory(parent=self, title="Choose where to create a new save backup")
+        if destination:
+            self._start_save_job(create_backup, source, Path(destination))
+
+    def recover_save_backup(self):
+        if not self._save_copy_ready():
+            return
+        source = filedialog.askdirectory(parent=self, title="Select a Savepoint backup folder")
+        if not source:
+            return
+        destination = filedialog.askdirectory(parent=self, title="Choose where to create recovered files")
+        if destination:
+            self._start_save_job(recover_backup, Path(source), Path(destination))
 
     def open_selected_save_folder(self):
         index = self.selected()

@@ -57,7 +57,8 @@ Project Savepoint is a working title. The following describes a Linux-first prot
 - [ ] Implement additional libretro environment callbacks, core options, diagnostics, performance timing, audio buffering and safe teardown.
 - [ ] Expand desktop OpenGL compatibility and implement Vulkan and other hardware contexts for cores that need them.
 - [x] Open an existing per-game save folder without creating or changing save data.
-- [ ] Add safe backups and recovery without overwriting originals; then evaluate import from other emulators.
+- [x] Copy and verify per-game saves; recover to a new folder without overwriting live saves.
+- [ ] Evaluate guided save import and recovery into live folders with safeguards, including import from other emulators.
 - [ ] Evaluate core-supported save states separately from in-game saves; verify failure and compatibility behavior before exposing them.
 - [ ] Validate core compatibility, firmware requirements, isolation, and graceful failure; review core licensing before bundling or distribution.
 

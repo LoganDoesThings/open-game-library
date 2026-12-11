@@ -71,6 +71,40 @@ class SaveBackupTests(unittest.TestCase):
             partial = next(root.glob('Savepoint-backup-*'))
             self.assertTrue((partial / 'INCOMPLETE.txt').exists())
 
+    def test_source_content_changed_after_earlier_copy_is_rejected(self):
+        from emulator_frontend import save_backup
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp); source = root / 'live'; source.mkdir()
+            (source / 'a').write_bytes(b'old')
+            (source / 'b').write_bytes(b'later')
+            original = save_backup._copy_file
+            def mutate_earlier(src, dst, expected=None):
+                result = original(src, dst, expected)
+                if Path(src).name == 'b':
+                    (source / 'a').write_bytes(b'new')
+                return result
+            with patch('emulator_frontend.save_backup._copy_file', side_effect=mutate_earlier):
+                with self.assertRaises(SaveBackupError):
+                    create_backup(source, root)
+            self.assertTrue(next(root.glob('Savepoint-backup-*')).joinpath('INCOMPLETE.txt').exists())
+
+    def test_recovery_detects_corrupted_written_copy(self):
+        from emulator_frontend import save_backup
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp); source = root / 'live'; source.mkdir()
+            (source / 'save').write_bytes(b'good')
+            backup = create_backup(source, root)
+            original = save_backup._copy_file
+            def corrupt_destination(src, dst, expected=None):
+                result = original(src, dst, expected)
+                Path(dst).write_bytes(b'evil')
+                return result
+            with patch('emulator_frontend.save_backup._copy_file', side_effect=corrupt_destination):
+                with self.assertRaises(SaveBackupError):
+                    recover_backup(backup, root)
+            self.assertTrue(next(root.glob('Savepoint-recovered-*')).joinpath('INCOMPLETE.txt').exists())
+            self.assertEqual((source / 'save').read_bytes(), b'good')
+
     def test_failed_copy_leaves_incomplete_marker(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp); source = root / 'live'; source.mkdir()

@@ -71,20 +71,29 @@ def _copy_file(source, destination, expected=None):
 
 
 def _verify_copy(path, expected):
-    """Read back a newly written file before reporting backup success."""
+    """Read a regular file without following a final symlink and check its hash."""
     path = Path(path)
-    if path.is_symlink():
-        raise SaveBackupError('A copied file was replaced by a symbolic link.')
+    before_path = path.lstat()
+    if not stat.S_ISREG(before_path.st_mode):
+        raise SaveBackupError('A file to verify is not a regular file.')
+    flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
+    fd = os.open(path, flags)
     digest, size = hashlib.sha256(), 0
-    with path.open('rb') as src:
+    with os.fdopen(fd, 'rb') as src:
+        before = os.fstat(src.fileno())
+        if not stat.S_ISREG(before.st_mode) or (before.st_dev, before.st_ino) != (before_path.st_dev, before_path.st_ino):
+            raise SaveBackupError('A file changed while being opened for verification.')
         while True:
             chunk = src.read(1024 * 1024)
             if not chunk:
                 break
             digest.update(chunk)
             size += len(chunk)
+        after = os.fstat(src.fileno())
+        if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
+            raise SaveBackupError('A file changed while being verified.')
     if {'size': size, 'sha256': digest.hexdigest()} != expected:
-        raise SaveBackupError('A copied file failed its size or checksum check.')
+        raise SaveBackupError('A file failed its size or checksum check.')
 
 
 def _new_folder(parent, source, prefix):
@@ -113,6 +122,8 @@ def create_backup(source, destination_parent):
         _verify_copy(data / relative, manifest['files'][relative])
     if _tree(source) != (directories, files):
         raise SaveBackupError('The save folder changed during copying. Close the game and try again.')
+    for relative in files:
+        _verify_copy(source / relative, manifest['files'][relative])
     (destination / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     marker.unlink()
     return destination
@@ -145,5 +156,6 @@ def recover_backup(backup, destination_parent):
         (recovered_data / relative).mkdir(parents=True, exist_ok=True)
     for relative in files:
         _copy_file(data / relative, recovered_data / relative, manifest['files'][relative])
+        _verify_copy(recovered_data / relative, manifest['files'][relative])
     marker.unlink()
     return recovered_data

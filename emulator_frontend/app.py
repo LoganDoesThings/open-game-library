@@ -11,6 +11,7 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 from .core import SYSTEMS, CONSOLE_NOTES, LIBRARY_ONLY, PERFORMANCE_DEFAULTS, PERFORMANCE_VALUES, ScanCancelled, data_dir, game_name, game_save_directory, is_game_file, load_config, machine_info, recommendation, save_config, scan_folder
+from .library_cards import GameCard
 from .modern_inspection import inspect_game
 from .wii_sd import create_homebrew_sd, import_wii_sd, wii_sd_path
 from .three_ds_audio import create_homebrew_audio_marker
@@ -67,17 +68,17 @@ def selected_game_diagnostics(game, active_cores, last_log):
 
 
 COLORS = {
-    "background": "#0b1117",
-    "sidebar": "#101820",
-    "surface": "#151f29",
-    "surface_hover": "#1c2b35",
-    "border": "#2a3945",
+    "background": "#0d1015",
+    "sidebar": "#141820",
+    "surface": "#20252d",
+    "surface_hover": "#2b3239",
+    "border": "#39434a",
     "text": "#e6edf3",
     "muted": "#9aabb8",
-    "accent": "#d6fb4a",
-    "accent_hover": "#c5e83e",
+    "accent": "#b6f072",
+    "accent_hover": "#d0ff9f",
     "accent_ink": "#151b0d",
-    "selected": "#203b3d",
+    "selected": "#304238",
 }
 
 
@@ -308,10 +309,10 @@ class App(tk.Tk):
         page = self.pages["library"]
         top = ttk.Frame(page)
         top.pack(fill="x")
-        ttk.Label(top, text="Library", style="Heading.TLabel").pack(side="left")
+        ttk.Label(top, text="Your games, together.", style="Heading.TLabel").pack(side="left")
         ttk.Button(top, text="+  Add folder", style="Accent.TButton", command=self.add_folder).pack(side="right")
         ttk.Button(top, text="Add game", command=self.add_game).pack(side="right", padx=(0, 8))
-        ttk.Label(page, text="All your games, together in one place.", style="Muted.TLabel").pack(anchor="w", pady=(4, 18))
+        ttk.Label(page, text="Choose a game to start playing, or add one to your library.", style="Muted.TLabel").pack(anchor="w", pady=(4, 18))
         tools = ttk.Frame(page)
         tools.pack(fill="x", pady=(0, 12))
         ttk.Label(tools, text="System for new folder", style="Muted.TLabel").pack(side="left")
@@ -329,7 +330,19 @@ class App(tk.Tk):
         self.favorites_only = tk.BooleanVar(value=False)
         ttk.Checkbutton(searchrow, text="Favorites", variable=self.favorites_only, command=self.refresh).pack(side="left", padx=(10, 0))
         self.search.trace_add("write", lambda *_: self.refresh())
-        table = ttk.Frame(page, style="Card.TFrame")
+        self.library_view = tk.StringVar(value="cards")
+        ttk.Button(searchrow, text="Cards / list", command=self.toggle_library_view).pack(side="left", padx=(10, 0))
+        self.library_area = ttk.Frame(page)
+        self.card_canvas = tk.Canvas(self.library_area, bg=COLORS["background"], highlightthickness=0)
+        self.card_scroll = ttk.Scrollbar(self.library_area, orient="vertical", command=self.card_canvas.yview)
+        self.card_canvas.configure(yscrollcommand=self.card_scroll.set)
+        self.card_frame = ttk.Frame(self.card_canvas)
+        self.card_window = self.card_canvas.create_window((0, 0), window=self.card_frame, anchor="nw")
+        self.card_frame.bind("<Configure>", lambda _: self.card_canvas.configure(scrollregion=self.card_canvas.bbox("all")))
+        self.card_canvas.bind("<Configure>", self.layout_cards)
+        self.cards = {}
+        table = ttk.Frame(self.library_area, style="Card.TFrame")
+        self.library_table = table
         self.tree = ttk.Treeview(table, columns=("system", "path"), show="tree headings", selectmode="browse")
         self.tree.heading("#0", text="GAME")
         self.tree.heading("system", text="SYSTEM")
@@ -342,6 +355,7 @@ class App(tk.Tk):
         scroll.pack(side="right", fill="y")
         self.tree.pack(side="left", fill="both", expand=True)
         self.tree.bind("<Double-1>", lambda _: self.launch())
+        self.tree.bind("<<TreeviewSelect>>", lambda _: self.update_card_selection())
         actions = ttk.Frame(page)
         ttk.Button(actions, text="Play selected", style="Accent.TButton", command=self.launch).pack(side="right")
         ttk.Button(actions, text="Remove", command=self.remove).pack(side="left")
@@ -351,7 +365,9 @@ class App(tk.Tk):
         ttk.Button(actions, text="Wii SD (optional)…", command=self.import_selected_wii_sd).pack(side="left")
         ttk.Label(page, textvariable=self.status, style="Muted.TLabel", wraplength=600).pack(side="bottom", anchor="w", pady=(10, 0))
         actions.pack(side="bottom", fill="x", pady=(14, 0))
-        table.pack(fill="both", expand=True)
+        self.library_area.pack(fill="both", expand=True)
+        self.card_scroll.pack(side="right", fill="y")
+        self.card_canvas.pack(side="left", fill="both", expand=True)
 
         page = self.pages["cores"]
         ttk.Label(page, text="Cores", style="Heading.TLabel").pack(anchor="w")
@@ -1063,6 +1079,9 @@ class App(tk.Tk):
 
     def refresh(self):
         self.tree.delete(*self.tree.get_children())
+        for card in self.cards.values():
+            card.destroy()
+        self.cards.clear()
         query = self.search.get().strip().casefold()
         for index, game in enumerate(self.config_data["games"]):
             if self.favorites_only.get() and not game.get("favorite", False):
@@ -1071,6 +1090,42 @@ class App(tk.Tk):
                 continue
             title = ("★  " if game.get("favorite", False) else "") + game["name"]
             self.tree.insert("", "end", iid=str(index), text=title, values=(game["system"], game["path"]))
+            self.cards[index] = GameCard(self.card_frame, title, game["system"],
+                                         lambda i=index: self.select_card(i), self.launch, COLORS)
+        self.layout_cards()
+
+    def toggle_library_view(self):
+        if self.library_view.get() == "cards":
+            self.card_canvas.pack_forget()
+            self.card_scroll.pack_forget()
+            self.library_table.pack(fill="both", expand=True)
+            self.library_view.set("list")
+        else:
+            self.library_table.pack_forget()
+            self.card_scroll.pack(side="right", fill="y")
+            self.card_canvas.pack(side="left", fill="both", expand=True)
+            self.library_view.set("cards")
+            self.layout_cards()
+
+    def layout_cards(self, event=None):
+        width = event.width if event is not None else self.card_canvas.winfo_width()
+        if width < 2:
+            return
+        self.card_canvas.itemconfigure(self.card_window, width=width)
+        columns = max(1, width // 235)
+        for column in range(12):
+            self.card_frame.columnconfigure(column, weight=1 if column < columns else 0, uniform="games" if column < columns else "")
+        for offset, card in enumerate(self.cards.values()):
+            card.grid(row=offset // columns, column=offset % columns, sticky="ew", padx=(0, 12), pady=(0, 12))
+
+    def select_card(self, index):
+        self.tree.selection_set(str(index))
+        self.update_card_selection()
+
+    def update_card_selection(self):
+        selected = self.tree.selection()
+        for index, card in self.cards.items():
+            card.set_selected(bool(selected and selected[0] == str(index)))
 
     def selected(self):
         selection = self.tree.selection()

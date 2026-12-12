@@ -44,7 +44,7 @@ Cores, games, firmware and BIOS files are **not included**. Use compatible files
 | **Linux** | Primary development target. A local experimental AppImage ran Wii and 3DS tests; the owner confirmed keyboard input and audible game audio. Other distributions need testing. |
 | **Windows** | An experimental x64 ZIP has passed build, checksum and packaged-host startup checks. Real games and devices need testing. |
 | **macOS** | Homebrew source preview and selected source CI checks. No tested desktop release. |
-| **DS / 3DS** | SoulSilver reached its information menu. 3DS homebrew was played with a keyboard and audible audio; an isolated score was saved and restored with simulated input. Commercial 3DS games remain unverified. |
+| **DS / 3DS** | The owner reported saving and reloading SoulSilver successfully. 3DS homebrew was played with a keyboard and audible audio; an isolated score was saved and restored with simulated input. Commercial 3DS games remain unverified. |
 | **GameCube / Wii** | GameCube homebrew frame tests passed. The owner completed a Brawl match using the keyboard and confirmed audible audio; additional game modes and save/reload need testing. |
 | **Xbox 360 / PS3** | Limited Linux startup or homebrew tests; gameplay, audio, input and saves remain unverified. Xbox 360 uses an experimental Vulkan bridge. |
 | **Xbox One / PS5 / Switch** | Library entries and, for some formats, inspection only. Normal game launching is disabled. |

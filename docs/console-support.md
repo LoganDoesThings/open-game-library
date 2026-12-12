@@ -11,7 +11,7 @@ experiments in this project, not every game or platform.
 | Game Boy | Library and compatible-core path; real-game play not validated here. |
 | Game Boy Color | Library and compatible-core path; real-game play not validated here. |
 | Game Boy Advance | Library and compatible-core path; real-game play not validated here. |
-| Nintendo DS | DeSmuME reached the Pokémon SoulSilver information menu using simulated input; gameplay and saves need testing. |
+| Nintendo DS | The owner reported saving and reloading Pokémon SoulSilver to the expected point with DeSmuME on Linux. Other games, touch and audio need separate testing. |
 | Nintendo 3DS | Azahar homebrew ran with both screens; the owner tested keyboard input and heard audio. An isolated homebrew score was saved and restored using simulated input. Commercial games remain unverified. |
 | Nintendo GameCube | Library and candidate-core path; real-game play not validated here. |
 | Nintendo Wii | The owner completed a Brawl match using the GameCube-style keyboard layout and heard audio. Other modes, physical controllers and game save/reload need testing. |

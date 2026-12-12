@@ -36,3 +36,11 @@ supplied TinyXML dependency. The captured screen showed the game's information
 screen. The core created a `.dsv` file, but no in-game save was made or
 reloaded. This is not evidence of normal gameplay, physical controls, touch, or
 audible output. Test artifacts remain local.
+
+## December 11 owner save-and-reload test
+
+On the project owner's Linux desktop, the owner reported saving in Pokémon
+SoulSilver, closing and reopening the game, and loading the save back to the
+expected point. The local Savepoint AppImage used the DeSmuME core. This is
+owner-reported evidence for that game and setup, not a full playthrough or
+verification of other titles, physical touch, audio, or long-term stability.

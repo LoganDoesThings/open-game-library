@@ -340,6 +340,8 @@ class App(tk.Tk):
         self.card_window = self.card_canvas.create_window((0, 0), window=self.card_frame, anchor="nw")
         self.card_frame.bind("<Configure>", lambda _: self.card_canvas.configure(scrollregion=self.card_canvas.bbox("all")))
         self.card_canvas.bind("<Configure>", self.layout_cards)
+        self.bind_card_scroll(self.card_canvas)
+        self.bind_card_scroll(self.card_frame)
         self.cards = {}
         table = ttk.Frame(self.library_area, style="Card.TFrame")
         self.library_table = table
@@ -1092,7 +1094,23 @@ class App(tk.Tk):
             self.tree.insert("", "end", iid=str(index), text=title, values=(game["system"], game["path"]))
             self.cards[index] = GameCard(self.card_frame, title, game["system"],
                                          lambda i=index: self.select_card(i), self.launch, COLORS)
+            self.bind_card_scroll(self.cards[index])
         self.layout_cards()
+
+    def bind_card_scroll(self, widget):
+        widget.bind("<MouseWheel>", self.scroll_cards)
+        widget.bind("<Button-4>", self.scroll_cards)
+        widget.bind("<Button-5>", self.scroll_cards)
+
+    def scroll_cards(self, event):
+        if getattr(event, "num", None) == 4:
+            direction = -1
+        elif getattr(event, "num", None) == 5:
+            direction = 1
+        else:
+            direction = -1 if getattr(event, "delta", 0) > 0 else 1
+        self.card_canvas.yview_scroll(direction, "units")
+        return "break"
 
     def toggle_library_view(self):
         if self.library_view.get() == "cards":

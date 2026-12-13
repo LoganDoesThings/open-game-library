@@ -14,7 +14,7 @@ Select a library card to see its system and selected core. Use **Cards / list** 
 
 PlayStation 3–5 and Xbox through Xbox One are available as library categories, but are not validated as playable. Some are explicitly library-only. See [modern-console status](modern-consoles.md).
 
-For published downloads, see [GitHub Releases](https://github.com/LoganDoesThings/open-game-library/releases). The public alpha.1 is older than the alpha.4 draft and the more recently tested local Linux build; neither newer build is published. Redistribution review is pending. The Windows ZIP must be extracted in full before running `Savepoint/Savepoint.exe`; it is not a standalone executable. See the [package validation notes](package-validation.md) for the exact checks and limitations.
+For published downloads, see the [alpha.5 Linux preview](https://github.com/LoganDoesThings/open-game-library/releases/tag/v0.1.0-alpha.5). Windows builds remain private validation drafts while redistribution requirements are reviewed. A Windows ZIP must be extracted in full before running `Savepoint/Savepoint.exe`; it is not a standalone executable. See the [package validation notes](package-validation.md) for the exact checks and limitations.
 
 ## Console setup
 

@@ -6,6 +6,8 @@ Savepoint runs libretro cores in its own experimental host; RetroArch is not nee
 python3 -m emulator_frontend.app
 ```
 
+Select a library card to see its system and selected core. Use **Cards / list** to change the view; in compact windows this action is under **More**.
+
 1. In **Library**, choose the game system and select **Add game** or **Add folder**. Folder scanning uses file extensions and cannot identify an unknown console from its contents. GameCube and Wii share extensions, so select the correct system.
 2. In **Cores**, choose the same system, select **Add core**, and pick its installed libretro core library. Select it and choose **Use selected**. You may add and switch between multiple cores for a system. The app does not verify compatibility or install firmware.
 3. Return to **Library**, choose the game and select **Play selected**. The host runs in a separate Savepoint process; it does not start another emulator application. This process separation is not a security sandbox.
@@ -66,4 +68,4 @@ this check is not a guarantee of compatibility with every core or game.
 
 ## Library behavior
 
-Scans run in the background and can be cancelled. Successfully scanned folders are remembered; **Refresh** adds new games but does not remove missing ones. A removed game can reappear on refresh. **Manage folders** stops future scanning of a folder. If a remembered folder is unavailable, refresh reports an error and leaves the library unchanged. A game file is never deleted when removed from the library.
+Scans run in the background and can be cancelled. Successfully scanned folders are remembered; **Refresh** adds new games but does not remove missing ones. A removed game can reappear on refresh. **More → Manage folders** stops future scanning of a folder. The **More** menu also keeps secondary actions accessible in compact windows. If a remembered folder is unavailable, refresh reports an error and leaves the library unchanged. A game file is never deleted when removed from the library.

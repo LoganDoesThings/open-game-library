@@ -9,6 +9,42 @@ from emulator_frontend.app import App
 
 @unittest.skipUnless(os.environ.get('DISPLAY'), 'Requires a graphical desktop')
 class LibraryUITests(unittest.TestCase):
+    def test_sidebar_collapse_preserves_navigation_and_selection(self):
+        config = {'games': [{'name': 'Example', 'system': 'Nintendo DS', 'path': '/tmp/example.nds'}],
+                  'folders': [], 'commands': {}, 'control_commands': {}, 'core_profiles': {},
+                  'active_cores': {}, 'performance': {}, 'input_bindings': {}}
+        with patch('emulator_frontend.app.load_config', return_value=config):
+            app = App()
+            try:
+                app.withdraw()
+                app.update()
+                app.cards[0].click()
+                app.show_page('cores')
+                app.toggle_sidebar()
+                app.update()
+                self.assertTrue(app.sidebar_collapsed)
+                self.assertEqual(int(app.sidebar.cget('width')), 64)
+                self.assertEqual(app.current_page, 'cores')
+                self.assertEqual(app.nav_buttons['cores'].cget('text'), 'EN')
+                self.assertEqual(app.nav_buttons['cores'].cget('style'), 'CompactNavSelected.TButton')
+                self.assertFalse(app.sidebar_brand.winfo_manager())
+                app.show_nav_tooltip('cores', app.nav_buttons['cores'])
+                self.assertIsNotNone(app.nav_tooltip)
+                app.hide_nav_tooltip()
+                app.show_page('library')
+                self.assertEqual(app.selected(), 0)
+                app.toggle_sidebar()
+                self.assertEqual(app.nav_buttons['cores'].cget('text'), 'Cores & engines')
+                self.assertEqual(app.nav_buttons['library'].cget('style'), 'NavSelected.TButton')
+                self.assertTrue(app.sidebar_brand.winfo_manager())
+                app.resize_library_header(SimpleNamespace(widget=app, width=480, height=360))
+                self.assertFalse(app.library_selected_panel.winfo_manager())
+                app.resize_library_header(SimpleNamespace(widget=app, width=1120, height=760))
+                self.assertEqual(app.library_selected_panel.winfo_manager(), 'pack')
+                self.assertEqual(app.library_subtitle.winfo_manager(), 'pack')
+            finally:
+                app.destroy()
+
     def test_cards_use_real_selection_and_launch_action(self):
         config = {'games': [{'name': 'Example', 'system': 'Nintendo DS', 'path': '/tmp/example.nds'},
                             {'name': 'Other', 'system': 'Wii', 'path': '/tmp/other.rvz'}],

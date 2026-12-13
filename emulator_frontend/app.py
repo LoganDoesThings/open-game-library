@@ -191,7 +191,7 @@ class App(tk.Tk):
             font=("TkDefaultFont", 8, "bold"),
         )
         style.configure(
-            "Nav.TButton", anchor="w", padding=(14, 9), background=COLORS["sidebar"],
+            "Nav.TButton", anchor="w", padding=(14, 6), background=COLORS["sidebar"],
             foreground=COLORS["muted"], borderwidth=0, font=("TkDefaultFont", 10, "bold"),
         )
         style.map(
@@ -200,7 +200,7 @@ class App(tk.Tk):
             foreground=[("active", COLORS["text"]), ("focus", COLORS["text"])],
         )
         style.configure(
-            "NavSelected.TButton", anchor="w", padding=(14, 9),
+            "NavSelected.TButton", anchor="w", padding=(14, 6),
             background=COLORS["selected"], foreground=COLORS["accent"],
             borderwidth=0, font=("TkDefaultFont", 10, "bold"),
         )
@@ -208,6 +208,20 @@ class App(tk.Tk):
             "NavSelected.TButton",
             background=[("active", COLORS["selected"]), ("focus", COLORS["selected"])],
         )
+        for name, selected in (("CompactNav.TButton", False), ("CompactNavSelected.TButton", True)):
+            style.configure(
+                name, anchor="center", padding=(2, 7), borderwidth=0,
+                background=COLORS["selected"] if selected else COLORS["sidebar"],
+                foreground=COLORS["accent"] if selected else COLORS["muted"],
+                font=("TkDefaultFont", 9, "bold"),
+            )
+            style.map(name, background=[("active", COLORS["selected"] if selected else COLORS["surface_hover"])],
+                      foreground=[("active", COLORS["accent"] if selected else COLORS["text"])])
+        style.configure("SidebarToggle.TButton", padding=(6, 4), borderwidth=0,
+                        background=COLORS["sidebar"], foreground=COLORS["muted"],
+                        font=("TkDefaultFont", 12, "bold"))
+        style.map("SidebarToggle.TButton", background=[("active", COLORS["surface_hover"])],
+                  foreground=[("active", COLORS["text"])])
         style.configure(
             "SidebarFooter.TLabel", background=COLORS["sidebar"], foreground=COLORS["muted"],
             font=("TkDefaultFont", 8, "bold"),
@@ -281,26 +295,50 @@ class App(tk.Tk):
 
         shell = ttk.Frame(self)
         shell.pack(fill="both", expand=True)
-        sidebar = ttk.Frame(shell, style="Sidebar.TFrame", width=190)
-        sidebar.pack(side="left", fill="y")
-        sidebar.pack_propagate(False)
-        ttk.Label(sidebar, text="S", style="BrandMark.TLabel").pack(anchor="w", padx=22, pady=(24, 0))
-        ttk.Label(sidebar, text="SAVEPOINT", style="Brand.TLabel").pack(anchor="w", padx=24, pady=(10, 0))
-        ttk.Label(sidebar, text="GAME LIBRARY", style="BrandSub.TLabel").pack(anchor="w", padx=24, pady=(2, 20))
+        self.sidebar = ttk.Frame(shell, style="Sidebar.TFrame", width=202)
+        self.sidebar.pack(side="left", fill="y")
+        self.sidebar.pack_propagate(False)
+        self.sidebar.grid_propagate(False)
+        self.sidebar.grid_columnconfigure(0, weight=1)
+        self.sidebar_collapsed = False
+        self.current_page = "library"
+        self.nav_tooltip = None
+        self.sidebar_brand = ttk.Label(self.sidebar, text="SAVEPOINT", style="Brand.TLabel")
+        self.sidebar_brand.grid(row=0, column=0, sticky="w", padx=(18, 0), pady=(16, 10))
+        self.sidebar_toggle = ttk.Button(self.sidebar, text="‹", width=2, style="SidebarToggle.TButton",
+                                         command=self.toggle_sidebar, takefocus=True)
+        self.sidebar_toggle.grid(row=0, column=1, padx=(0, 12), pady=(16, 10))
+        self.sidebar_toggle.bind("<Enter>", self.show_sidebar_toggle_tooltip)
+        self.sidebar_toggle.bind("<FocusIn>", self.show_sidebar_toggle_tooltip)
+        self.sidebar_toggle.bind("<Leave>", self.hide_nav_tooltip)
+        self.sidebar_toggle.bind("<FocusOut>", self.hide_nav_tooltip)
+        self.sidebar_sections = []
         self.nav_buttons = {}
-        for key, label in ((None, "PLAY"), ("library", "Game library"),
+        self.nav_labels = {"library": ("Game library", "LB"), "cores": ("Cores & engines", "EN"),
+                           "setup": ("Console files", "CF"), "input": ("Controllers", "IN"),
+                           "performance": ("Performance", "PF"), "computer": ("This computer", "PC")}
+        for row, (key, label) in enumerate(((None, "PLAY"), ("library", "Game library"),
                            (None, "SETUP"), ("cores", "Cores & engines"), ("setup", "Console files"),
                            ("input", "Controllers"), (None, "SYSTEM"),
-                           ("performance", "Performance"), ("computer", "This computer")):
+                           ("performance", "Performance"), ("computer", "This computer")), start=1):
             if key is None:
-                ttk.Label(sidebar, text=label, style="NavSection.TLabel").pack(fill="x", padx=26, pady=(9, 0))
+                section = ttk.Label(self.sidebar, text=label, style="NavSection.TLabel")
+                section.grid(row=row, column=0, columnspan=2, sticky="ew", padx=22, pady=(6, 0))
+                self.sidebar_sections.append(section)
                 continue
-            button = ttk.Button(sidebar, text=label, style="Nav.TButton", command=lambda page=key: self.show_page(page))
-            button.pack(fill="x", padx=12, pady=2)
+            button = ttk.Button(self.sidebar, text=label, width=18, style="Nav.TButton", command=lambda page=key: self.show_page(page))
+            button.grid(row=row, column=0, columnspan=2, sticky="ew", padx=10, pady=1)
+            button.bind("<Enter>", lambda event, page=key: self.show_nav_tooltip(page, event.widget))
+            button.bind("<FocusIn>", lambda event, page=key: self.show_nav_tooltip(page, event.widget))
+            button.bind("<Leave>", self.hide_nav_tooltip)
+            button.bind("<FocusOut>", self.hide_nav_tooltip)
             self.nav_buttons[key] = button
-        ttk.Label(sidebar, text="YOUR GAMES.\nYOUR SPACE.", style="SidebarFooter.TLabel", justify="left").pack(side="bottom", anchor="w", padx=24, pady=24)
+        self.sidebar.grid_rowconfigure(10, weight=1)
+        self.sidebar_footer = ttk.Label(self.sidebar, text="YOUR GAMES. YOUR SPACE.", style="SidebarFooter.TLabel")
+        self.sidebar_footer.grid(row=11, column=0, columnspan=2, sticky="sw", padx=18, pady=16)
 
         content = ttk.Frame(shell, padding=(32, 28))
+        self.content = content
         content.pack(side="left", fill="both", expand=True)
         self.pages = {}
         for key in ("library", "cores", "setup", "input", "performance", "computer"):
@@ -321,6 +359,7 @@ class App(tk.Tk):
         self.library_subtitle = ttk.Label(page, text="Choose a game to start playing, or add one to your library.", style="Muted.TLabel")
         self.library_subtitle.pack(anchor="w", pady=(4, 18))
         tools = ttk.Frame(page)
+        self.library_tools = tools
         tools.pack(fill="x", pady=(0, 12))
         self.folder_system_label = ttk.Label(tools, text="System for new folder", style="Muted.TLabel")
         self.folder_system_label.pack(side="left")
@@ -398,6 +437,7 @@ class App(tk.Tk):
         self.library_status_label.pack(side="bottom", anchor="w", pady=(10, 0))
         actions.pack(side="bottom", fill="x", pady=(10, 0))
         selected_panel = ttk.Frame(page, style="Card.TFrame", padding=(16, 12))
+        self.library_selected_panel = selected_panel
         self.selected_title = tk.StringVar(value="Select a game")
         self.selected_detail = tk.StringVar(value="Choose a card to see its system and selected core.")
         ttk.Label(selected_panel, textvariable=self.selected_title, style="CardTitle.TLabel", wraplength=550).pack(anchor="w")
@@ -671,9 +711,57 @@ class App(tk.Tk):
     def show_page(self, page):
         if page == "input" and not self.input_ready:
             self.input_setup()
+        self.current_page = page
         self.pages[page].tkraise()
         for key, button in self.nav_buttons.items():
-            button.configure(style="NavSelected.TButton" if key == page else "Nav.TButton")
+            prefix = "CompactNav" if self.sidebar_collapsed else "Nav"
+            button.configure(style=f"{prefix}Selected.TButton" if key == page else f"{prefix}.TButton")
+
+    def toggle_sidebar(self):
+        """Switch navigation width without rebuilding pages or changing selection."""
+        self.hide_nav_tooltip()
+        self.sidebar_collapsed = not self.sidebar_collapsed
+        collapsed = self.sidebar_collapsed
+        self.sidebar.configure(width=64 if collapsed else 202)
+        self.sidebar_toggle.configure(text="›" if collapsed else "‹")
+        for widget in (self.sidebar_brand, self.sidebar_footer, *self.sidebar_sections):
+            if collapsed:
+                widget.grid_remove()
+            else:
+                widget.grid()
+        for key, button in self.nav_buttons.items():
+            button.configure(text=self.nav_labels[key][1 if collapsed else 0], width=2 if collapsed else 18)
+        self.show_page(self.current_page)
+
+    def show_nav_tooltip(self, page, widget):
+        """Show full names on hover and keyboard focus in compact mode."""
+        if not self.sidebar_collapsed:
+            return
+        self._show_sidebar_tooltip(self.nav_labels[page][0], widget)
+
+    def show_sidebar_toggle_tooltip(self, event):
+        self._show_sidebar_tooltip("Expand sidebar" if self.sidebar_collapsed else "Collapse sidebar", event.widget)
+
+    def _show_sidebar_tooltip(self, text, widget):
+        self.hide_nav_tooltip()
+        tip = tk.Toplevel(self)
+        tip.withdraw()
+        tip.overrideredirect(True)
+        label = tk.Label(tip, text=text, bg=COLORS["surface"],
+                         fg=COLORS["text"], padx=10, pady=6, relief="solid", borderwidth=1)
+        label.pack()
+        tip.update_idletasks()
+        x = min(widget.winfo_rootx() + widget.winfo_width() + 8,
+                max(0, self.winfo_screenwidth() - tip.winfo_reqwidth()))
+        y = min(widget.winfo_rooty(), max(0, self.winfo_screenheight() - tip.winfo_reqheight()))
+        tip.geometry(f"+{max(0, x)}+{max(0, y)}")
+        tip.deiconify()
+        self.nav_tooltip = tip
+
+    def hide_nav_tooltip(self, event=None):
+        if self.nav_tooltip is not None:
+            self.nav_tooltip.destroy()
+            self.nav_tooltip = None
 
     def change_system(self):
         self.system_note.set(CONSOLE_NOTES.get(self.system.get(), ""))
@@ -1149,6 +1237,16 @@ class App(tk.Tk):
             return
         narrow = event.width < 950
         compact = event.width < 740
+        short = getattr(event, "height", self.winfo_height()) < 510
+        self.content.configure(padding=(16, 12) if short else (32, 28))
+        if short:
+            self.library_subtitle.pack_forget()
+            self.library_selected_panel.pack_forget()
+        else:
+            if not self.library_subtitle.winfo_manager():
+                self.library_subtitle.pack(anchor="w", pady=(4, 18), before=self.library_tools)
+            if not self.library_selected_panel.winfo_manager():
+                self.library_selected_panel.pack(side="bottom", fill="x", pady=(10, 0), before=self.library_area)
         self.library_heading.set("Library" if narrow else "Your games, together.")
         self.library_subtitle.configure(wraplength=max(180, event.width - 265))
         self.selected_detail_label.configure(wraplength=max(160, event.width - 300))

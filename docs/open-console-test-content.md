@@ -55,3 +55,7 @@ backend accepted 272,512 frames. A second 720-frame run delivered simulated
 A and Start callback values but remained on the menu. This confirms neither
 audible sound nor gameplay, physical controls, saving, or compatibility with
 other Xbox 360 titles.
+
+## December 12 creator-published 3DS homebrew checks
+
+On the project owner's Linux desktop, creator releases of [PocketFarm v1.3.1](https://github.com/jonatasfernandespimenta/PocketFarm3DS/releases/tag/v1.3.1) and [flow3ds v1.1.0](https://github.com/xpxcd-14/flow3ds/releases/tag/v1.1.0) were downloaded separately from the project and checked against their GitHub release SHA-256 digests. Azahar 2127.1 ran each for 600 frames using isolated profiles, simulated input, and SDL's dummy audio device. PocketFarm reached character creation; flow3ds reached its level menu. Both runs reported zero audio frames. These are startup checks, not proof of gameplay, save/reload, audible sound, or absence of malicious behavior. Test files and screenshots are local and are not included in Savepoint.

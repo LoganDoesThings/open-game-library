@@ -1,5 +1,6 @@
 """Keyboard-accessible rounded game tiles for the library."""
 import tkinter as tk
+import textwrap
 
 
 class GameCard(tk.Canvas):
@@ -54,9 +55,10 @@ class GameCard(tk.Canvas):
                   width-2, radius, width-2, height-radius, width-2, height-2,
                   width-radius, height-2, radius, height-2, 2, height-2, 2, height-radius)
         self.create_polygon(points, smooth=True, splinesteps=24, fill=fill, outline=outline, width=1)
-        self.create_text(18, 22, text=self.system.upper(), fill=c['accent'], anchor='nw',
-                         width=max(1, width-36), font=('TkDefaultFont', 9, 'bold'))
-        self.create_text(18, 49, text=self.title, fill=c['text'], anchor='nw',
+        self.create_oval(18, 17, 28, 27, fill=c['accent'], outline='')
+        self.create_text(36, 16, text=self.system.upper(), fill=c['accent'], anchor='nw',
+                         width=max(1, width-54), font=('TkDefaultFont', 9, 'bold'))
+        self.create_text(18, 43, text=textwrap.shorten(self.title, width=55, placeholder='…'), fill=c['text'], anchor='nw',
                          width=max(1, width-36), font=('TkDefaultFont', 12, 'bold'))
-        self.create_text(18, height-20, text='Selected' if self.selected else 'Select game',
+        self.create_text(18, height-20, text='Selected · Enter to play' if self.selected else 'Select to play',
                          fill=c['muted'], anchor='sw', font=('TkDefaultFont', 9))

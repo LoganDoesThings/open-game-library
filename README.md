@@ -65,7 +65,7 @@ python3 -m emulator_frontend.app
 2. In **Cores**, select the same system, add a compatible core and choose **Use selected**.
 3. Return to **Library**, select the game and choose **Play selected**. Check **Diagnostics** if it fails to start.
 
-See the [getting started guide](docs/getting-started.md) for controls, saves and troubleshooting, or the [Linux distribution guide](docs/linux-distributions.md) for installation details. The public [GitHub Releases](https://github.com/LoganDoesThings/open-game-library/releases) page currently has the older alpha.1 prerelease; alpha.4 remains a draft pending redistribution review. A newer tested Linux build is local only. A Windows ZIP contains an EXE **and supporting files** and must be extracted in full. See [package validation](docs/package-validation.md) for the differences.
+See the [getting started guide](docs/getting-started.md) for controls, saves and troubleshooting, or the [Linux distribution guide](docs/linux-distributions.md) for installation details. The public [alpha.5 preview](https://github.com/LoganDoesThings/open-game-library/releases/tag/v0.1.0-alpha.5) provides Linux x86-64 downloads. Windows packages remain in private validation while redistribution requirements are reviewed; a Windows ZIP contains an EXE **and supporting files** and must be extracted in full. See [package validation](docs/package-validation.md) for the differences.
 
 <details>
 <summary><strong>How the pieces connect</strong></summary>

@@ -46,7 +46,7 @@ Choose **Xbox 360** in the library, add your game and register a compatible Xeni
 
 ## Performance
 
-Open **Performance** to choose the display renderer, filter, window scale, and supported DeSmuME 3D settings. Auto is a conservative starting point; settings apply to the next launch. See the [performance guide](performance.md) for behavior, limits, and local test results.
+Open **Performance** to choose the display renderer, filter, window scale, and supported DeSmuME, Azahar 3DS, and Dolphin internal-resolution settings. Auto is a conservative starting point; settings apply to the next launch. See the [performance guide](performance.md) for behavior, limits, and local test results.
 
 ## Saves and diagnostics
 

@@ -127,6 +127,9 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(load_config(path)["input_bindings"], {})
 
     def test_performance_auto_and_invalid_values(self):
+        self.assertEqual(performance_settings({})['three_ds_resolution'], 'native')
+        self.assertEqual(performance_settings({'three_ds_resolution': '2x'})['three_ds_resolution'], '2x')
+        self.assertEqual(performance_settings({'three_ds_resolution': '99x'})['three_ds_resolution'], 'native')
         self.assertEqual(performance_settings({}, {"threads": 8})['ds_threads'], '2')
         self.assertEqual(performance_settings({}, {"threads": 2})['ds_threads'], 'default')
         settings = performance_settings({'renderer': 'invalid', 'scale': '99', 'ds_threads': '4'}, {'threads': 8})

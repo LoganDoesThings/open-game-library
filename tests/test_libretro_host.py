@@ -297,6 +297,18 @@ class LibretroHostTests(unittest.TestCase):
         self.assertTrue(host.environment(16, ctypes.cast(unavailable, ctypes.c_void_p)))
         self.assertEqual(host.variables[b'dolphin_efb_scale'], b'1')
 
+    def test_azahar_resolution_uses_only_advertised_core_values(self):
+        from emulator_frontend.libretro_host import Variable
+        host = object.__new__(Host)
+        host.option_overrides = {b'citra_resolution_factor': b'2'}
+        host.variables = {}
+        supported = (Variable * 2)(Variable(b'citra_resolution_factor', b'Resolution; 1|2|3|4'), Variable(None, None))
+        self.assertTrue(host.environment(16, ctypes.cast(supported, ctypes.c_void_p)))
+        self.assertEqual(host.variables[b'citra_resolution_factor'], b'2')
+        unsupported = (Variable * 2)(Variable(b'citra_resolution_factor', b'Resolution; 1|3'), Variable(None, None))
+        self.assertTrue(host.environment(16, ctypes.cast(unsupported, ctypes.c_void_p)))
+        self.assertEqual(host.variables[b'citra_resolution_factor'], b'1')
+
     def test_invalid_software_frame_pitch_is_reported(self):
         host = object.__new__(Host)
         host.pixel_format = 1

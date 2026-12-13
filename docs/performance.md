@@ -7,6 +7,7 @@ The **Performance** page contains display and selected core settings. Changes ap
 - **Initial window scale:** opens the window at 1x–4x the core-reported image size (bounded to 4096 pixels per dimension). It changes the window, not the core's graphics detail.
 - **DS / 3DS screen layout:** selects stacked or side-by-side screens for supported cores.
 - **DeSmuME 3D renderer threads:** `auto` selects two when the OS reports at least four logical CPUs, otherwise uses the core default. You can select the core default or 1–4 threads explicitly. More workers may use more CPU and are not necessarily faster for every game.
+- **Azahar 3DS internal resolution:** choose native, 2x, 3x, or 4x for compatible 3DS cores. Native uses 400×240 for the top screen; 2x renders it at 800×480. This improves 3D edges, not the detail of every texture or 2D element. Higher settings cost GPU resources and can make a game less smooth. Start at 2x and return to native if performance drops.
 - **DeSmuME 3D internal resolution:** native, 2x, 3x, or 4x. Higher values can improve 3D detail but use more resources; some DS elements may not benefit. Set back to native if performance suffers.
 - **DeSmuME external BIOS / firmware:** requests the core's external files when enabled; supply compatible files separately.
 - **Wii Dolphin controller mode:** selects the experimental GameCube device for Wii launches or leaves the core's default. See the [keyboard layout and limitations](controller-support.md#wii-games-with-a-gamecube-style-keyboard).

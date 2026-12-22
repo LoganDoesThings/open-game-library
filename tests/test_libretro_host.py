@@ -309,6 +309,18 @@ class LibretroHostTests(unittest.TestCase):
         self.assertTrue(host.environment(16, ctypes.cast(unsupported, ctypes.c_void_p)))
         self.assertEqual(host.variables[b'citra_resolution_factor'], b'1')
 
+    def test_azahar_custom_textures_use_advertised_value(self):
+        from emulator_frontend.libretro_host import Variable
+        host = object.__new__(Host)
+        host.option_overrides = {b'citra_custom_textures': b'enabled'}
+        host.variables = {}
+        advertised = (Variable * 2)(Variable(b'citra_custom_textures', b'Custom textures; disabled|enabled'), Variable(None, None))
+        self.assertTrue(host.environment(16, ctypes.cast(advertised, ctypes.c_void_p)))
+        self.assertEqual(host.variables[b'citra_custom_textures'], b'enabled')
+        unavailable = (Variable * 2)(Variable(b'citra_custom_textures', b'Custom textures; disabled'), Variable(None, None))
+        self.assertTrue(host.environment(16, ctypes.cast(unavailable, ctypes.c_void_p)))
+        self.assertEqual(host.variables[b'citra_custom_textures'], b'disabled')
+
     def test_invalid_software_frame_pitch_is_reported(self):
         host = object.__new__(Host)
         host.pixel_format = 1

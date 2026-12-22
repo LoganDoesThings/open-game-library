@@ -127,6 +127,9 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(load_config(path)["input_bindings"], {})
 
     def test_performance_auto_and_invalid_values(self):
+        self.assertEqual(performance_settings({})['three_ds_custom_textures'], 'disabled')
+        self.assertEqual(performance_settings({'three_ds_custom_textures': 'enabled'})['three_ds_custom_textures'], 'enabled')
+        self.assertEqual(performance_settings({'three_ds_custom_textures': 'unexpected'})['three_ds_custom_textures'], 'disabled')
         self.assertEqual(performance_settings({})['three_ds_resolution'], 'native')
         self.assertEqual(performance_settings({'three_ds_resolution': '2x'})['three_ds_resolution'], '2x')
         self.assertEqual(performance_settings({'three_ds_resolution': '99x'})['three_ds_resolution'], 'native')

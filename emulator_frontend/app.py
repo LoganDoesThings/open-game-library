@@ -153,6 +153,7 @@ class App(tk.Tk):
         )
         diagnostics.add_command(label="Check selected game", command=self.show_selected_diagnostics)
         diagnostics.add_command(label="Open selected game save folder", command=self.open_selected_save_folder)
+        diagnostics.add_command(label="Open selected 3DS texture folder", command=self.open_selected_3ds_texture_folder)
         diagnostics.add_command(label="Back up selected game saves…", command=self.backup_selected_saves)
         diagnostics.add_command(label="Recover save backup to new folder…", command=self.recover_save_backup)
         diagnostics.add_command(label="View latest launch log", command=self.show_log)
@@ -426,6 +427,7 @@ class App(tk.Tk):
         more_menu.add_command(label="Cancel scan", command=self.cancel_scan)
         more_menu.add_separator()
         more_menu.add_command(label="Open save folder", command=self.open_selected_save_folder)
+        more_menu.add_command(label="Open 3DS texture folder", command=self.open_selected_3ds_texture_folder)
         more_menu.add_command(label="Back up saves…", command=self.backup_selected_saves)
         more_menu.add_command(label="Inspect game", command=self.inspect_selected)
         more_menu.add_command(label="Wii SD (optional)…", command=self.import_selected_wii_sd)
@@ -542,7 +544,7 @@ class App(tk.Tk):
         settings_canvas.bind("<Configure>", lambda event: settings_canvas.itemconfigure(settings_window, width=event.width))
         saved = self.config_data['performance']
         self.performance_vars = {}
-        for key, label in (("renderer", "Display renderer"), ("filter", "Image filter"), ("scale", "Initial window scale"), ("dual_screen_layout", "DS / 3DS screen layout"), ("ds_threads", "DeSmuME 3D renderer threads"), ("ds_resolution", "DeSmuME 3D internal resolution"), ("three_ds_resolution", "Azahar 3DS internal resolution"), ("ds_external_bios", "DeSmuME external BIOS / firmware"), ("wii_controller", "Wii Dolphin controller mode"), ("dolphin_resolution", "Dolphin internal resolution")):
+        for key, label in (("renderer", "Display renderer"), ("filter", "Image filter"), ("scale", "Initial window scale"), ("dual_screen_layout", "DS / 3DS screen layout"), ("ds_threads", "DeSmuME 3D renderer threads"), ("ds_resolution", "DeSmuME 3D internal resolution"), ("three_ds_resolution", "Azahar 3DS internal resolution"), ("three_ds_custom_textures", "Azahar 3DS custom textures"), ("ds_external_bios", "DeSmuME external BIOS / firmware"), ("wii_controller", "Wii Dolphin controller mode"), ("dolphin_resolution", "Dolphin internal resolution")):
             ttk.Label(settings_body, text=label, style="Section.TLabel").pack(anchor="w", pady=(7, 2))
             value = saved.get(key, PERFORMANCE_DEFAULTS[key])
             if value not in PERFORMANCE_VALUES[key]:
@@ -1649,6 +1651,21 @@ class App(tk.Tk):
         destination = filedialog.askdirectory(parent=self, title="Choose where to create recovered files")
         if destination:
             self._start_save_job(recover_backup, Path(source), Path(destination))
+
+    def open_selected_3ds_texture_folder(self):
+        index = self.selected()
+        if index is None or self.config_data['games'][index].get('system') != 'Nintendo 3DS':
+            messagebox.showinfo('3DS textures', 'Select a Nintendo 3DS game in Library first.', parent=self)
+            return
+        try:
+            save = game_save_directory(data_dir(), self.config_data['games'][index].get('path', ''))
+            folder = save / 'Azahar' / 'load' / 'textures'
+            if not folder.resolve().is_relative_to(save.resolve()):
+                raise ValueError('The texture folder points outside this game’s data folder.')
+            folder.mkdir(parents=True, exist_ok=True)
+            self.open_external(str(folder))
+        except (OSError, ValueError) as exc:
+            messagebox.showerror('Could not open 3DS texture folder', str(exc), parent=self)
 
     def open_selected_save_folder(self):
         index = self.selected()

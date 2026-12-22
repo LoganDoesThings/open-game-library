@@ -1,4 +1,5 @@
 import json
+import os
 import queue
 import tempfile
 import unittest
@@ -89,6 +90,32 @@ class LaunchTests(unittest.TestCase):
         app.save_job_busy = True
         App.launch(app)
         self.assertIn('Wait for the save copy', app.status.value)
+
+    def test_open_3ds_texture_folder_and_reject_escape(self):
+        from emulator_frontend.core import game_save_directory
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            game = root / 'game.3ds'
+            app = FakeApp('Nintendo 3DS', root / 'core.so', game)
+            app.open_external = lambda target: setattr(app, 'opened', target)
+            with patch('emulator_frontend.app.data_dir', return_value=root):
+                App.open_selected_3ds_texture_folder(app)
+                folder = game_save_directory(root, str(game)) / 'Azahar' / 'load' / 'textures'
+                self.assertEqual(app.opened, str(folder))
+                self.assertTrue(folder.is_dir())
+        if os.name == 'nt':
+            return  # Creating symlinks may require Windows developer privileges.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            game = root / 'game.3ds'
+            app = FakeApp('Nintendo 3DS', root / 'core.so', game)
+            app.open_external = lambda target: self.fail('Should not open an escaped folder')
+            save = game_save_directory(root, str(game)); save.mkdir(parents=True)
+            (save / 'Azahar').symlink_to(root, target_is_directory=True)
+            with patch('emulator_frontend.app.data_dir', return_value=root), \
+                 patch('emulator_frontend.app.messagebox.showerror') as error:
+                App.open_selected_3ds_texture_folder(app)
+                error.assert_called_once()
 
     def test_open_save_folder_never_creates_missing_folder(self):
         from emulator_frontend.core import game_save_directory

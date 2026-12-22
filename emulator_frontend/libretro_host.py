@@ -106,6 +106,7 @@ class Host:
             b'desmume_screens_layout': b'left/right' if self.settings['dual_screen_layout'] == 'side by side' else b'top/bottom',
             b'citra_layout_option': b'side_by_side' if self.settings['dual_screen_layout'] == 'side by side' else b'default',
             b'citra_resolution_factor': {'native': b'1', '2x': b'2', '3x': b'3', '4x': b'4'}[self.settings['three_ds_resolution']],
+            b'citra_custom_textures': self.settings['three_ds_custom_textures'].encode(),
             b'dolphin_efb_scale': {'native': b'1', '2x': b'2', '3x': b'3'}[self.settings['dolphin_resolution']],
         }
         if self.settings['ds_threads'] != 'default':
